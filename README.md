@@ -36,6 +36,7 @@ Weighted by capacity, the central case is 1.23 ¢. Awards above the range would 
 | `deck/NREP_Tariff_Replicability.pptx` and `.pdf` | 28 slides: 22 in three sections (what Saudi Arabia built, what the bids imply, what Oman can copy) plus a 6-slide appendix. Every number is read from the model |
 | `onepager/NREP_onepager.pdf` | One-page summary |
 | `docs/model-guide.md` | Tab-by-tab and formula-by-formula walkthrough, with a worked Najran example |
+| `docs/maintainer-notes.md` | How the build fits together, what the checks and tests guard, how to make common changes, and problems already solved |
 | `docs/map.png` | Resource map: PVGIS tracked yield on a 1° grid with awarded projects and Round 7 sites |
 | `data/tracker.csv` | 43 rows: Saudi PV awards of 200 MW and above since 2018 from both buying tracks, with lead sponsor; the four Round 7 sites; Oman's four solar IPPs; UAE and Qatar comparators |
 | `data/capex_evidence.csv` | Disclosed project costs from ACWA Power and Masdar filings |
