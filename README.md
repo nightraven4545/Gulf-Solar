@@ -1,5 +1,7 @@
 # Saudi solar tariffs: what drives a 1.1 ¢/kWh bid, and can Oman match it?
 
+Live case page and calculator: https://gulf-solar-web.vercel.app
+
 An outside-in case on public data. A Gulf utility (Oman's single buyer, Nama PWP) wants to know whether Saudi Arabia's record solar tariffs are replicable in its market: what drives a bid of about 1.1 US cents per kWh, and how sensitive is it to capital cost, capacity factor and financing?
 
 ## The answer

@@ -46,6 +46,7 @@ p { margin: 0 0 1em; }
 .bar { border-bottom: 1px solid var(--rule); font-family: var(--sans); font-size: 15px; }
 .bar .wrap { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: baseline; justify-content: space-between; padding-top: 14px; padding-bottom: 14px; }
 .bar strong { font-weight: 650; letter-spacing: -0.01em; }
+.bar strong a { text-decoration: none; }
 .bar nav { display: flex; flex-wrap: wrap; gap: 6px 20px; }
 
 /* Hero: the award as SPPC publishes it, to five decimals */

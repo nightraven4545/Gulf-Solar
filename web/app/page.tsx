@@ -6,6 +6,7 @@ import { cents, fix, pct } from "@/lib/format";
 import data from "@/public/data/case.json";
 
 const REPO = "https://github.com/nightraven4545/Gulf-Solar";
+const SITE = "https://gulf-solar-web.vercel.app";
 const SOURCES = data.sources as Record<string, { publisher: string; title: string; date: string; url: string }>;
 const src = (...ids: string[]): Source[] => ids.map((id) => ({ id, url: SOURCES[id].url, title: `${SOURCES[id].publisher}: ${SOURCES[id].title}` }));
 
@@ -70,7 +71,7 @@ export default function Page() {
     <>
       <header className="bar">
         <div className="wrap">
-          <strong>Gulf solar tariffs</strong>
+          <strong><a href={SITE}>Gulf solar tariffs</a></strong>
           <nav aria-label="Downloads">
             <a href="/downloads/NREP_Tariff_Replicability.pdf">Deck (PDF)</a>
             <a href="/downloads/NREP_Tariff_LCOE_Model.xlsx">Model (Excel)</a>
@@ -349,7 +350,7 @@ export default function Page() {
       <footer className="foot">
         <div className="wrap">
           Outside-in analysis on public data, as of {new Date(data.asOf).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })}. Not affiliated with or endorsed by any buyer,
-          sponsor or firm named. Code MIT licensed; figures belong to the sources cited. Built by Shreshtha.
+          sponsor or firm named. Code MIT licensed; figures belong to the sources cited. Live at <a href={SITE}>gulf-solar-web.vercel.app</a>. Built by Shreshtha.
         </div>
       </footer>
     </>
