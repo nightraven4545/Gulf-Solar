@@ -55,10 +55,14 @@ export function HistoryChart({ points, irena, irenaKsa }: { points: Award[]; ire
               channels: { Project: "project", Awarded: "date", "US¢/kWh": "tariff", MWac: "mw" },
               tip: { format: { x: false, y: false, fill: false, Project: true, Awarded: true, "US¢/kWh": (v: number) => v.toFixed(3), MWac: true } },
             }),
-            Plot.text(points.filter((d) => show.has(d.id)), {
-              x: "t", y: "tariff", text: (d: Award) => `${d.project} ${d.tariff.toFixed(2)}¢`, dx: 9, textAnchor: "start",
-              fill: C.ink, stroke: "#fff", strokeWidth: 3,
-            }),
+            // On phones the right margin is too thin for a label right of a late dot, so those sit below-left instead
+            ...[false, true].map((flip) =>
+              Plot.text(points.filter((d) => show.has(d.id) && flip === (narrow(w) && d.t > 2025)), {
+                x: "t", y: "tariff", text: (d: Award) => `${d.project} ${d.tariff.toFixed(2)}¢`,
+                dx: flip ? 0 : 9, dy: flip ? 20 : 0, textAnchor: flip ? "end" : "start",
+                fill: C.ink, stroke: "#fff", strokeWidth: 3,
+              }),
+            ),
           ],
         })
       }
