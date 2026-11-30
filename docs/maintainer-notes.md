@@ -46,7 +46,7 @@ Run them in that order after any data change: `make model && make deck && make s
   - `src/nrep/lcoe.py` independently reproduces the Cover outputs, the Oman case, the impact chain, the cost before financing, the breakeven gas price and every Round 7 forecast cell.
   - The deck has the expected slide count and no "None" or "nan" text.
   - Every source ID referenced in the data exists in `data/sources.csv`.
-- **Web tests (`npm --prefix web test`, 5).** `web/lib/lcoe.ts` is a port of `lcoe.py`. The test checks that each calculator preset and each Round 7 forecast cell equals the workbook to nine decimal places.
+- **Web tests (`npm --prefix web test`, 6).** `web/lib/lcoe.ts` is a port of `lcoe.py`. The test checks that each calculator preset, each Round 7 forecast cell and each credit-ladder rung equals the workbook to nine decimal places.
 
 ## Common changes
 

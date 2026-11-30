@@ -19,3 +19,11 @@ test("calculator reproduces every Round 7 forecast cell", () => {
     }
   }
 });
+
+test("calculator reproduces every credit ladder rung", () => {
+  const base = data.presets[3]; // Oman case 3: GW-scale tender, 25-year PPA; only the WACC changes by rating
+  for (const s of data.credit.ladder) {
+    const got = tariff({ ...base, wacc: s.wacc });
+    assert.ok(Math.abs(got - s.tariff) < 1e-9, `${s.rating}: ${got} vs ${s.tariff}`);
+  }
+});

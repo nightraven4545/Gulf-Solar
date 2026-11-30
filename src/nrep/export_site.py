@@ -1,7 +1,9 @@
 """Export the recalculated workbook to JSON for the web case page, and copy the downloads next to it."""
 
 import csv
+import itertools
 import json
+import math
 import shutil
 from pathlib import Path
 
@@ -25,6 +27,10 @@ def r(x, n=6):
     return round(x, n) if isinstance(x, float) else x
 
 
+def keyed(m, name, keys):
+    return [dict(zip(keys, row)) for row in m.rows(name)]
+
+
 def case(m):
     eng = m.table("Engine", 4)
     tr = m.table("Tracker", 4)
@@ -33,11 +39,15 @@ def case(m):
     wf = dict(m.rows("WATERFALL"))
     ob = {k: v for k, v, _ in m.rows("OMN_BRIDGE")}
     cases = [m[f"OMN_CASE{i}"] for i in range(1, 5)]
-    oman = m.wb["Oman"]
-    scen = [[c.value for c in row] for row in oman["A41:Q44"]]
+    scen = m.rows("OMN_CASES")
     twh31 = m["OMN_SOLAR_TWH_2031"]
     omn_pv = sorted((t for t in tr if t["Country"] == "Oman" and t["Tech"] in ("PV", "PV+BESS")), key=lambda t: str(t["Date"]))
     ppa = [int(t["PPA yrs"]) for t in omn_pv if t["PPA yrs"]]
+    ratings = keyed(m, "CR_RATINGS", ("entity", "role", "agency", "rating", "outlook", "date", "sources"))
+    moodys = {x["entity"]: x["rating"] for x in ratings if x["agency"] == "Moody's" and x["role"] == "Sovereign"}
+    pif25 = [t["MWac"] / 1000 for t in tr if t["Track"] == "PIF" and str(t["Date"]).startswith(str(najran["Vintage"]))]
+    pif_ppa = [t["PPA yrs"] for t in tr if t["Track"] == "PIF" and t["PPA yrs"]]
+    road = keyed(m, "ROADMAP", ("id", "date", "country", "stream", "event", "value", "unit", "month", "status", "sources"))
 
     base = {"opex": m["OPEX"], "degr": m["DEGR"], "esc": m["OPEX_ESC"]}
     presets = [
@@ -54,12 +64,14 @@ def case(m):
                         "expected": s[16]})
 
     moves = [("Credit support for the buyer", "Debt and equity priced nearer Saudi terms", cases[0] - cases[1],
-              "SPPC: sovereign-backed single buyer", "Buyer backed by a Baa3 sovereign; Saudi Arabia is Aa3"),
+              "SPPC: sovereign-backed single buyer",
+              f"Buyer backed by a {moodys['Oman']} sovereign; Saudi Arabia is {moodys['Saudi Arabia']}"),
              ("GW-scale, state-prepared sites", "Capex per kW; land and grid outside the bid", ob["Capex and scale"],
-              "Najran 1.4 GW; PIF sites of 2-3 GW",
+              f"Najran {najran['MWac'] / 1000:.1f} GW; PIF sites of {min(pif25):.0f}-{max(pif25):.0f} GW",
               f"{len(omn_pv)} projects of {min(t['MWac'] for t in omn_pv):.0f} MW each since {str(omn_pv[0]['Date'])[:4]}"),
-             ("25-year PPAs (or longer)", "Spreads capex over more years", ob["Contract tenor"],
-              "SPPC 25 years; three PIF projects at 35", f"PPAs of {min(ppa)} to {max(ppa)} years"),
+             (f"{m['PPA_YEARS']:.0f}-year PPAs (or longer)", "Spreads capex over more years", ob["Contract tenor"],
+              f"SPPC {m['PPA_YEARS']:.0f} years; {pif_ppa.count(max(pif_ppa))} PIF projects at {max(pif_ppa):.0f}",
+              f"PPAs of {min(ppa)} to {max(ppa)} years"),
              ("Widen the bidder pool", "Lets strategic sponsors price below commercial returns", cases[2] - cases[3],
               "Masdar, ACWA, EDF, KEPCO, SPIC, Jinko Power", ", ".join(t["Lead sponsor"] for t in omn_pv))]
 
@@ -68,21 +80,44 @@ def case(m):
     country = {t["ID"]: t["Country"] for t in tr}
     r6 = [e["Tariff USc/kWh"] for e in eng if e["Round"] == "R6"]
     imp = lambda p: {k.lower(): m[f"IMP_{p}_{k}"] for k in ("GW", "TWH", "KBD", "SHARE", "VALUE", "VALUE_HI", "COST", "RATIO", "CO2")}
+    ksa_vintage = max(e["Vintage"] for e in eng if e["Country"] == "KSA")
+    band = [e["Tariff USc/kWh"] for e in eng if e["Country"] == "KSA" and e["Vintage"] == ksa_vintage]
+    mk = dict(zip(("ksa", "oman"), m.rows("OMN_MARKETS")))
+    offtaker = {t["ID"]: t["Offtaker"] for t in tr}
+    cmp_rows = [("Buyer", offtaker["NAJRAN"], offtaker["IBRI3"], ""),
+                ("Sovereign rating (Moody's)", moodys["Saudi Arabia"], moodys["Oman"], ""),
+                ("Default spread", m["DS_KSA"], m["DS_OMN"], "share"), ("Country risk premium", m["CRP_KSA"], m["CRP_OMN"], "share"),
+                ("Typical award size", najran["MWac"], min(t["MWac"] for t in omn_pv), "MW")]
+    cmp_rows += [(label, mk["ksa"][i], mk["oman"][i], unit) for label, i, unit in (
+        ("Capex", 1, "USD/kWac"), ("Energy", 2, "kWh/kWac"), ("Cost of debt", 6, "share"), ("Cost of equity", 7, "share"),
+        ("Tax rate", 9, "share"), ("PPA term", 10, "years"), ("WACC", 12, "share"),
+        ("Tariff at hurdle returns", 16, "USc/kWh"))]
+    lad_ws, lad_ref = m.ref("CR_LADDER")
+    spreads = [lad_ws.cell(row=c[0].row, column=18).value for c in lad_ws[lad_ref]]
+    step = lambda name, col: [{"step": x[0], "value": x[col], "delta": x[col + 1]} for x in m.rows(name)]
+    deals = keyed(m, "DEALS", ("id", "project", "country", "mw", "award", "fc", "cod", "months", "debtUsdm", "debtPerKw",
+                               "epc", "lenders", "sources"))
 
     return {
-        "asOf": "2026-11-19",
+        "asOf": m["ASOF"],
+        "meta": {"asOf": m["ASOF"], "tabs": len(m.wb.sheetnames), "checks": m["N_CHECKS"]},
         "headline": {
             "tariff": m["T_NAJRAN"], "real": m["REAL_NAJRAN"], "irr": m["IRR_NAJRAN"], "kd": m["KD_KSA"],
             "wacc": m["WACC_KSA"], "capexDisclosed": m["CX_DISCLOSED_2025"], "capexImplied": m["IMPL_NAJRAN"],
             "irena": m["IRENA_LCOE"] / 10, "irenaKsa": m["IRENA_LCOE_KSA"] / 10, "contractedGw": m["KSA_PV_AWARDED_GW"],
             "omanCommercial": cases[0], "omanMoves": cases[2], "gas": m["OMN_AVOIDED_GAS"], "lng": m["OMN_AVOIDED_LNG"],
             "preFin": m["VC_PRE_FIN"], "left": m["VC_LEFT"], "required": m["VC_TOTAL"],
+            "najran": {"mw": najran["MWac"], "round": najran["Round"], "date": str(najran["Date"])},
         },
+        "tariffBand": {"low": min(band), "high": max(band), "year": ksa_vintage, "count": len(band)},
+        "omanRecord": {"gw": sum(t["MWac"] for t in omn_pv) / 1000, "mw": min(t["MWac"] for t in omn_pv),
+                       "projects": len(omn_pv), "ppaMin": min(ppa), "ppaMax": max(ppa), "since": int(str(omn_pv[0]["Date"])[:4])},
+        "compare": [{"label": a, "ksa": b, "oman": c, "unit": u} for a, b, c, u in cmp_rows],
         "history": [{"id": e["ID"], "project": e["Project"], "country": e["Country"], "track": e["Track"],
                      "round": e["Round"], "date": str(e["Date"]), "t": r(year(e["Date"]), 4), "mw": e["MWac"],
                      "tariff": e["Tariff USc/kWh"]} for e in eng],
         "impact": {"operating": imp("OP"), "contracted": imp("CT"), "brent": m["BRENT"], "brentHi": m["BRENT_HI"],
-                   "burn": m["CRUDE_BURN_2025"]},
+                   "burn": m["CRUDE_BURN_2025"], "liquidsShare": m["LIQ_SHARE"]},
         "valueChain": {
             "parts": [{"name": n, "value": sum(vcd[k] for k in ks)} for n, ks in (
                 ("Modules", ["Modules"]), ("Single-axis trackers", ["Single-axis trackers"]),
@@ -90,32 +125,90 @@ def case(m):
                 ("Balance of system, civils, freight", ["Electrical BoS and civils", "Freight and duties"]),
                 ("EPC margin, development, financing fees",
                  ["Installation and EPC margin", "Development and owner's costs", "Financing fees and IDC"]),
-                ("O&M over 25 years", ["O&M (25 years)"]))],
+                (f"O&M over {m['PPA_YEARS']:.0f} years", ["O&M (25 years)"]))],
             "ret": vcd["Return on capital at the hurdle WACC"], "tax": vcd["Tax and Zakat"],
-            "who": [["Hardware", "Chinese makers: LONGi supplied 1.29 GW of modules for L&T's Saudi plant"],
-                    ["EPC and fees", "L&T (Sudair), PowerChina, CPECC (Ibri III); sponsors' development fees"],
-                    ["O&M", "Plant operator, often a sponsor affiliate"],
-                    ["Return on capital", ("Banks (SNB, Riyad Bank, HSBC, KEXIM, Mizuho) and sponsors: ACWA with "
-                                           "PIF's Badeel and Aramco's SAPCO; Masdar")],
-                    ["Tax and Zakat", "The state (ZATCA)"]],
+            "who": [list(x) for x in m.rows("VC_WHO")],
         },
         "whtbt": {"waccs": m.rows("WHTBT")[0][1:], "lives": [[int(x[0])] + x[1:] for x in m.rows("WHTBT")[1:]],
                   "hurdle": m["WACC_KSA"], "mw": najran["MWac"]},
         "bridge": [{"name": k, "value": v} for k, v in wf.items()],
         "round7": {"rates": {"low": m["R7_RATE_LO"], "mid": m["R7_RATE_MID"], "high": m["R7_RATE_HI"]},
                    "midAvg": m["R7_MID_AVG"], "r6": [min(r6), max(r6)],
+                   "bidsClosed": next(e["date"] for e in road if e["id"] == "R7_BIDS"),
                    "sites": [{"id": x[0], "project": x[1], "region": region[x[0]], "mw": x[2], "energy": x[3],
                               "low": x[4], "mid": x[5], "high": x[6]} for x in r7]},
         "oman": {"cases": [{"label": s[0], "value": s[16]} for s in scen], "gasPrice": m["OMN_GAS"], "heatRate": m["OMN_HR"],
                  "breakeven": [m["OMN_BE_GAS1"], m["OMN_BE_GAS3"]], "twh2031": twh31, "per01": m["OMN_IMP_PER01_2031"],
                  "gasValue": m["OMN_IMP_GAS_2031"], "lngValue": m["OMN_IMP_LNG_2031"], "movesValue": m["OMN_IMP_MOVES_2031"],
+                 "wacc": [w for (w,) in m.rows("OMN_WACC")],
                  "moves": [{"move": a, "what": b, "cents": c, "usdm": c * twh31 * 10, "saudi": d, "oman": e}
                            for a, b, c, d, e in moves]},
+        "credit": {
+            "matrix": keyed(m, "RISK_MATRIX", ("risk", "market", "buyer", "sponsor", "lender", "government", "mechanism")),
+            "ratings": ratings,
+            "ladder": [{"rating": x[0], "spread": s, "kd": x[6], "ke": x[7], "wacc": x[12], "tariff": x[16]}
+                       for x, s in zip(m.rows("CR_LADDER"), spreads)],
+            "notches": m["CR_NOTCHES"], "perNotch": m["CR_PER_NOTCH"], "support": m["CR_SUPPORT"],
+            "supportUsdm": m["CR_SUPPORT_USDM"], "downgrade": m["CR_DOWNGRADE"],
+        },
+        "drivers": {
+            "bridge": step("DRV_BRIDGE", 1), "omanBridge": step("DRV_BRIDGE", 3),
+            "scenarios": [{"name": a, "warRisk": b, "tariff": c} for a, b, c in m.rows("DRV_SCEN")],
+            "rates": {"fedUpper": m["FED_UPPER"], "fedLower": m["FED_LOWER"], "sama": m["SAMA_REPO"], "cbo": m["OMN_REPO"],
+                      "ust2025": m["UST10_2025"], "ust2026": m["UST10_2026"], "move": m["DRV_RATE_MOVE"],
+                      "toReturn": m["DRV_RATE_ADD"]},
+            "inputs": {"moduleStep": m["DRV_MOD_STEP"], "modMar26": m["MOD_MAR26"], "modNov26": m["MOD_NOV26"],
+                       "moduleBuild": m["MODULE_PRICE"], "warRisk": m["WAR_RISK"], "warRiskHi": m["WAR_RISK_HI"],
+                       "r7Energy": m["DRV_R7_E"], "najranEnergy": najran["Energy kWh/kWac"]},
+            "r8Now": m["DRV_R8_NOW"], "omanNow": m["DRV_OMN_NOW"],
+        },
+        "roadmap": {
+            "events": [{**e, "t": r(year(e["date"]), 4)} for e in road if e["id"] != "ASOF"],
+            "grid": {k: m[n] for k, n in (
+                ("peak2024", "OMN_PEAK_2024"), ("peak2025", "OMN_PEAK_2025"), ("peak2031", "OMN_PEAK_2031"),
+                ("cagr", "OMN_PEAK_CAGR_CALC"), ("cagrReported", "OMN_PEAK_CAGR"), ("growth2025", "OMN_PEAK_GROWTH_2025"),
+                ("solarTwh2031", "OMN_SOLAR_TWH_2031"), ("demandTwh2031", "OMN_DEMAND_2031"),
+                ("solarShare2031", "OMN_SOLAR_SHARE_2031"), ("reShare2031", "OMN_RE_SHARE_2031"),
+                ("solarGw2031", "OMN_SOLAR_GW_2031"), ("solarPeakShare", "OMN_SOLAR_PEAK_SHARE"),
+                ("linkMw", "GCCIA_OMN_MW"), ("linkPeakShare", "OMN_LINK_PEAK_SHARE"),
+                ("bessHours", "KSA_BESS_HOURS"), ("bessGwhPerSolarGw", "KSA_BESS_PER_SOLAR"))},
+        },
+        "trade": {
+            "deals": deals,
+            "oil": {"rows": [{"fleet": x[0], "mbbl": x[1], "base": x[4], "nov26": x[5], "peak": x[6]} for x in m.rows("TR_OIL")],
+                    "brent": {"base": m["BRENT"], "nov26": m["BRENT_NOV26"], "peak": m["BRENT_PEAK26"]},
+                    "discount": m["OIL_DISC"], "hormuzMbd": m["HORMUZ_MBD"], "bypassMbd": m["HORMUZ_BYPASS_MBD"],
+                    "pipelineMbd": m["EW_PIPE_MBD"], "bypassShare": m["TR_BYPASS_SHARE"]},
+            "gas": {"lngMt2025": m["OMN_LNG_MT_2025"], "lngMmbtu": m["TR_LNG_MMBTU"], "savedMmbtu": m["TR_GAS_SAVED"],
+                    "share": m["TR_LNG_SHARE"], "base": m["TR_GAS_BASE"], "nov26": m["TR_GAS_NOV26"], "jkm": m["TR_GAS_JKM"],
+                    "jkmPrice": m["JKM_OCT26"]},
+            "nama": {"avgC": m["NAMA_AVG_C"], "xNajran": m["NAMA_X_NAJRAN"], "xOman3": m["NAMA_X_OMN3"],
+                     "costOmrM": m["NAMA_COST_OMR_M"], "gwh": m["NAMA_GWH_2025"]},
+            "hydrom": {"gw": m["HYDROM_GW"], "mtpa": m["HYDROM_MTPA"], "x": m["HYDROM_X"]},
+            "link": {"mw": m["GCCIA_OMN_MW"], "loadFactor": m["LINK_LF"], "twh": m["LINK_TWH"], "valueUsdm": m["LINK_VALUE_USDM"],
+                     "ceiling": True},
+        },
         "presets": presets,
         "sites": sorted(({"id": y["ID"], "project": y["Project"].split(" (")[0], "energy": y["AC energy kWh/kWac-yr"]}
                          for y in m.table("Yield", 4) if country.get(y["ID"]) in ("KSA", "Oman")), key=lambda x: x["project"]),
+        "images": [{k: (int(i[k]) if k in ("width", "height") else i[k]) for k in (
+            "file", "kind", "subject", "alt", "credit", "license", "license_url", "source_url", "width", "height")}
+            for i in rows("images.csv")],
         "sources": {s["id"]: {k: s[k] for k in ("publisher", "title", "date", "url")} for s in rows("sources.csv")},
     }
+
+
+def arc(a, b, n=32):
+    """Great-circle points from a to b (lon, lat in degrees), n segments."""
+    va, vb = ((math.cos(la) * math.cos(lo), math.cos(la) * math.sin(lo), math.sin(la))
+              for lo, la in (map(math.radians, p) for p in (a, b)))
+    d = math.acos(max(-1.0, min(1.0, sum(x * y for x, y in zip(va, vb)))))
+    out = []
+    for i in range(n + 1):
+        f1, f2 = (1 - i / n, i / n) if d == 0 else (math.sin((1 - i / n) * d) / math.sin(d), math.sin(i / n * d) / math.sin(d))
+        x, y, z = (f1 * p + f2 * q for p, q in zip(va, vb))
+        out.append([round(math.degrees(math.atan2(y, x)), 3), round(math.degrees(math.atan2(z, math.hypot(x, y))), 3)])
+    return out
 
 
 def site_map(m):
@@ -125,8 +218,7 @@ def site_map(m):
     rnd = lambda c: [rnd(x) for x in c] if isinstance(c[0], list) else [round(c[0], 2), round(c[1], 2)]
     for f in feats:
         f["geometry"]["coordinates"] = rnd(f["geometry"]["coordinates"])
-    grid = rows("yield_grid.csv")
-    pts = [(float(g["lon"]), float(g["lat"]), float(g["yield_kwh_kwp_yr"])) for g in grid]
+    pts = [(lon, lat, z) for lat, lon, _, z in m.rows("YIELD_GRID")]
     # Display lattice: every half-degree point near the samples takes its nearest sample's value, so the
     # clipped map has no holes at coasts or at the one cell PVGIS left empty. Stats use the samples only.
     lattice = []
@@ -136,21 +228,30 @@ def site_map(m):
             d, z = min(((x - px) ** 2 + (y - py) ** 2, pz) for px, py, pz in pts)
             if d <= 1.6**2:
                 lattice.append({"lon": x, "lat": y, "y": z})
-    projects = [{"id": t["id"], "project": t["project"], "country": t["country"], "track": t["track"],
-                 "status": t["status"], "round": t["round"], "mw": float(t["mw_ac"]), "lat": float(t["lat"]),
-                 "lon": float(t["lon"]), "sponsor": t["lead_sponsor"], "tariff": r(tariffs.get(t["id"]), 5),
-                 "yield": y_by.get(t["id"])}
-                for t in rows("tracker.csv")
-                if t["lat"] and t["tech"] in ("PV", "PV+BESS") and t["country"] in ("KSA", "Oman")]
-    sau = sorted(float(g["yield_kwh_kwp_yr"]) for g in grid if g["country"] == "SAU")
-    omn = sorted(float(g["yield_kwh_kwp_yr"]) for g in grid if g["country"] == "OMN")
-    beats = lambda v, cells: sum(x < v for x in cells) / len(cells)
-    stats = {"sauMin": sau[0], "sauMax": sau[-1], "omnMax": omn[-1], "najran": y_by["NAJRAN"], "samtah": y_by["SAMTAH"],
-             "ibri": y_by["IBRI3"], "najranBeats": beats(y_by["NAJRAN"], sau), "samtahBeats": beats(y_by["SAMTAH"], sau),
-             "ibriBeatsSau": beats(y_by["IBRI3"], sau), "ibriBeatsOmn": beats(y_by["IBRI3"], omn), "cells": len(grid)}
+    img = {i["subject"]: i for i in rows("images.csv")}
+    projects = [{"id": t["ID"], "project": t["Project"], "country": t["Country"], "track": t["Track"] or "",
+                 "status": t["Status"] or "", "round": t["Round"] or "", "mw": float(t["MWac"]), "lat": float(t["Lat"]),
+                 "lon": float(t["Lon"]), "sponsor": t["Lead sponsor"] or "", "tariff": r(tariffs.get(t["ID"]), 5),
+                 "yield": y_by.get(t["ID"]), "image": img[t["ID"]]["file"] if t["ID"] in img else None,
+                 "credit": img[t["ID"]]["credit"] if t["ID"] in img else None}
+                for t in m.table("Tracker", 4)
+                if t["Lat"] is not None and t["Tech"] in ("PV", "PV+BESS") and t["Country"] in ("KSA", "Oman")]
+    stats = {"sauMin": m["GRID_SAU_MIN"], "sauMax": m["GRID_SAU_MAX"], "omnMax": m["GRID_OMN_MAX"], "najran": y_by["NAJRAN"],
+             "samtah": y_by["SAMTAH"], "ibri": y_by["IBRI3"], "najranBeats": m["GRID_NAJRAN_BEATS"],
+             "samtahBeats": m["GRID_SAMTAH_BEATS"], "ibriBeatsSau": m["GRID_IBRI_BEATS_SAU"],
+             "ibriBeatsOmn": m["GRID_IBRI_BEATS_OMN"], "cells": m["GRID_CELLS"]}
+    routes = []
+    for rid, name, kind, status, cap, unit, via, *_, path, _src in m.rows("ROUTES"):
+        way = [[float(v) for v in p.split()] for p in path.split(";")]
+        line = [pt for k, (a, b) in enumerate(itertools.pairwise(way)) for pt in arc(a, b)[k > 0:]]
+        geom = {"type": "Point", "coordinates": way[0]} if len(way) == 1 else {"type": "LineString", "coordinates": line}
+        routes.append({"type": "Feature", "geometry": geom,
+                       "properties": {"id": rid, "kind": kind, "name": name, "via": via or "", "status": status,
+                                      "capacity": cap, "capacityUnit": unit}})
     return {"stats": stats, "borders": {"type": "FeatureCollection", "features": feats},
             "grid": lattice,
-            "projects": projects}
+            "projects": projects,
+            "routes": {"type": "FeatureCollection", "features": routes}}
 
 
 def export(out=WEB):
