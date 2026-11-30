@@ -14,8 +14,8 @@ export default function ChapterNav({ chapters }: { chapters: Chapter[] }) {
       (entries) => {
         for (const e of entries) {
           if (e.isIntersecting) setActive(e.target.id);
-          // Scrolled back above the first chapter: nothing is current
-          else if (e.target.id === chapters[0].id && e.boundingClientRect.top > 0) setActive("");
+          // The current chapter dropped below the band (scrolling up, or a jump to the top): clear it until the next one enters
+          else if (e.boundingClientRect.top > 0) setActive((cur) => (cur === e.target.id ? "" : cur));
         }
       },
       { rootMargin: "-35% 0px -60% 0px" },
