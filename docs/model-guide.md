@@ -26,7 +26,7 @@ Every input sits on one row of `Inputs` with a base value, a low and a high, a u
 
 Every input has a workbook name equal to its ID, so formulas read `=CAPEX` rather than `=Inputs!$D$9`. The `_LO` and `_HI` names point at the range ends.
 
-The derived block at the bottom of `Inputs` holds six formulas:
+The derived block below the main inputs holds six formulas. Inputs for the `Credit`, `Drivers`, `Roadmap` and `Trade` tabs sit in a second table under it.
 
 | Name | Formula | Najran case value |
 |---|---|---|
@@ -40,6 +40,10 @@ The derived block at the bottom of `Inputs` holds six formulas:
 ### Why the yield calibration matters
 
 PVGIS gives the output of 1 kWp of modules on a single-axis tracker at each site, after temperature, angle and spectral losses but before soiling, inverter, clipping and availability. A tariff is paid per kWh delivered per kWac of plant. Sakaka is a 300 MWac tracker plant whose measured 2022 output GASTAT publishes, so dividing that output by its PVGIS yield gives one factor that converts "PVGIS kWh per kWp" into "delivered kWh per kWac". The factor (1.209) bundles the plant's DC/AC ratio (about 1.35) and its net losses (about 10%). It is one plant from 2020, so the sensitivity tab runs it from 1.15 to 1.35.
+
+### The PVGIS grid on Yield
+
+Below the site table, `Yield` holds PVGIS's one-degree grid over Saudi Arabia and Oman, run with the same tracker settings as the sites: 198 samples, named `YIELD_GRID`. Eight named cells above it summarise the grid. Saudi samples run from 2,138 to 2,788 kWh/kWp and the best Omani sample is 2,692. Najran beats 88% of Saudi samples and Samtah 2%; Ibri beats 11% of Saudi samples and 23% of Omani ones. The statistics are `MINIFS`, `MAXIFS` and `COUNTIFS` over the grid, so they follow a refetch. `export_site.py` reads `YIELD_GRID` and the statistics for the web map.
 
 ## 4. The engine, column by column (Najran row)
 
@@ -120,7 +124,7 @@ The cases table then stacks the levers Nama PWP controls: credit support that gi
 
 Two rows below the avoided costs turn the unknown gas price into a threshold. Dividing each case's tariff by the CCGT heat rate (7.0 MMBtu/MWh) gives the gas price at which solar and gas fuel cost the same: USD 3.36/MMBtu for case 1 and USD 2.62 for case 3. Oman's 2015 regulated price escalated to 2026 is USD 4.15, so solar wins with room to spare even before the design moves.
 
-Oman's real tariffs are not published, so these are estimates, not a back-test. The tracker does record what Oman has bought: Ibri II (ACWA Power, 2019, 15-year PPA, USD 400m), Manah I (EDF and KOWEPO, 2023, 20 years, USD 459m), Manah II (Sembcorp and Jinko Power, 2023, 20 years) and Ibri III (Masdar, 2025, with batteries). All four are 500 MW.
+Oman's real tariffs are not published, so these are estimates, not a back-test. The tracker does record what Oman has bought: Ibri II (ACWA Power, 2019, 15-year PPA, USD 400m), Manah I (EDF and KOWEPO, 2023, 20 years, USD 459m), Manah II (Sembcorp and Jinko Power, 2023, 20 years), Ibri III (Masdar, 2025, with batteries) and Al Kamil I (EDF with ONEIC and OQ Alternative Energy, July 2026). All five are 500 MW.
 
 ## 10. Impact
 
@@ -165,9 +169,9 @@ South Al Ula's site is not published. The town itself sits in terrain PVGIS shad
 
 Who carries each risk, and what the buyer's rating is worth.
 
-- The risk matrix lists eight risks for each market (volume, price, curtailment, FX, change in law, termination, buyer payment, construction). Each party cell says `Carries` (bears the loss), `Shares` or nothing, with the mechanism in plain words. Where PPA clauses are not public the row says "typical Gulf IPP practice" and cites the closest source, usually Moody's credit opinion on Nama PWP.
+- The risk matrix lists eight risks for each market (volume, price, curtailment, FX, change in law, termination, buyer payment, construction). Each party cell says `Carries` (bears the loss), `Shares` or nothing, with the mechanism in plain words. Where PPA clauses are not public the row says "typical Gulf IPP practice" and cites the closest public source; for Oman that is usually Moody's credit opinion on Nama PWP.
 - The ratings table holds the sovereign and buyer ratings as text: Saudi Arabia Aa3, Oman Baa3 (Moody's) and BBB- (S&P), Nama PWP Baa3.
-- The ladder re-prices Oman case 3 (GW-scale tender, 25-year PPA) at every Moody's notch from Aa3 to Ba1. Debt costs `KD_KSA + DS_x - DS_KSA`; equity costs `EQ_HURDLE + (DS_x - DS_KSA) x (CRP_OMN - CRP_KSA) / (DS_OMN - DS_KSA)`. At Aa3 that is case 3 exactly (1.831 cents); at Baa3 it is Oman's own financing (2.045 cents). Checks 24 and 25 test both ends.
+- The ladder re-prices Oman case 3 (GW-scale tender, 25-year PPA) at every Moody's notch from Aa3 to Ba1. Debt costs `KD_KSA + DS_x - DS_KSA`; equity costs `EQ_HURDLE + (DS_x - DS_KSA) * (CRP_OMN - CRP_KSA) / (DS_OMN - DS_KSA)`. At Aa3 that is case 3 exactly (1.831 cents); at Baa3 it is Oman's own financing (2.045 cents). Both ends reproduce existing figures by construction. At Aa3, `DS_x` equals `DS_KSA`, so debt costs `KD_KSA` and equity `EQ_HURDLE`, the terms case 3 already uses. At Baa3, `DS_x` equals `DS_OMN`, so debt costs `KD_OMN` and the scaling turns the equity add-on into `CRP_OMN - CRP_KSA`, which makes equity `KE_OMN`. Between the ends, equity moves in proportion to the default spread. Checks 24 and 25 test both ends, and Check 26 that the tariff rises at every notch.
 - Results: Saudi-grade credit support saves 0.215 cents (`CR_SUPPORT`), about USD 50m a year on Oman's 2031 solar output. One notch costs 0.036 cents on average (`CR_PER_NOTCH`). A downgrade to Ba1 would add 0.042 cents (`CR_DOWNGRADE`).
 
 ## 15. Drivers
@@ -182,17 +186,19 @@ Najran's bid re-priced for what has moved since October 2025, one driver at a ti
 | Long rates: the 2026 US 10-year average less 2025, weighted by gearing and tax | +0.025 | 1.150 |
 | Round 7 sun, MW-weighted | +0.026 | 1.177 (`DRV_R8_NOW`) |
 
-The same steps lift Oman case 3 from 1.831 to 1.922 cents (`DRV_OMN_NOW`); Ibri keeps its own sun. The Hormuz rows change only the war-risk premium: 1.161 cents with open shipping, 1.177 with partial disruption, 1.208 with the strait closed for the whole build.
+The same steps lift Oman case 3 from 1.831 to 1.922 cents (`DRV_OMN_NOW`); Ibri keeps its own sun. The Hormuz rows change only the war-risk premium: 1.161 cents with open shipping (no premium), 1.177 with partial disruption (USD 10/kWac), 1.208 with the strait closed for the whole build (USD 30/kWac). Check 28 ties the partial case to the bridge end.
+
+The bridge is cumulative: each row keeps every change above it and adds one more, so the steps sum to the end value. Unlike the Shapley bridge, the order is fixed, so each step's size depends on the steps before it. Every row is the closed form of Engine column U. Najran's row has no gearing, so its WACC is its own return, and the rate move enters weighted by gearing and tax: 0.26 points on the long rate add 0.24 points to the return. Oman case 3 adds the full move to both its debt and equity costs.
 
 ## 16. Roadmap
 
-A dated list of tender, regulation, credit, grid, storage and trade events. Event text carries no numbers; each quantity links to an input (`value_id`). The `ASOF` row (30 November 2026) is the analysis cut-off.
+A dated list of tender, regulation, credit, grid, storage and trade events. Event text carries no numbers; each quantity links to an input (`value_id`). The `ASOF` row (30 November 2026) is the analysis cut-off. Column H turns each date into a month index (`=VALUE(LEFT(B,4))*12+VALUE(MID(B,6,2))`), the same index the Value_chain timeline uses, so dates given to the month and to the day sort on one scale.
 
 The grid block recomputes Nama PWP's 7.2% peak growth from the 2024 and 2031 peaks (7.19%; Check 31). Peak demand grew 4.8% in 2025. Solar is 34% of 2031 demand, which is 23 TWh: the "16 to 23" figures quoted for Oman are TWh, not percent. At Ibri's yield that output needs about 7.9 GW of solar, 65% of the 2031 peak, so midday surplus and curtailment become real without storage or export. The GCCIA link's 1,200 MW is 10% of that peak. Saudi battery groups carry four hours of storage per MW.
 
 ## 17. Trade
 
-- Deals: financial close, COD, months from award to close, debt per kWac, EPC and lenders, from public closes. Debt is shown only where it is disclosed for one project (Ibri II USD 550/kWac, Manah I USD 604/kWac). PIF-track projects closed five months after their PPAs; Shuaibah 1 took 28 months because ownership changed. Check 32 confirms no close precedes its award.
+- Deals: financial close, COD, months from award to close, debt per kWac, EPC and lenders, from public closes. Debt is shown only where it is disclosed for one project (Ibri II USD 550/kWac, Manah I USD 604/kWac). PIF-track projects closed five months after their PPAs; Shuaibah 1 took 28 months and closed after Badeel and SAPCO joined. Check 32 confirms no close precedes its award.
 - Oil: the crude Saudi solar frees is worth USD 6.3bn a year at the base Brent (equal to `Impact`, Check 29), 7.4bn at the November EIA path and 9.3bn at the April peak. It equals 7% of the oil that bypass routes moved during the closure.
 - Gas: Oman's 2031 solar frees 163 million MMBtu, 26% of 2025 LNG exports (`TR_LNG_SHARE`). That gas is worth USD 1.27bn a year at the oil-linked netback, 1.55bn at the November Brent path and 4.60bn at the October JKM.
 - Nama PWP paid 4.34 cents/kWh on average for MIS power in 2025 (`NAMA_AVG_C`): four times Najran and 2.4 times Oman case 3.
@@ -202,7 +208,22 @@ The grid block recomputes Nama PWP's 7.2% peak growth from the 2024 and 2031 pea
 
 ## 18. Checks
 
-Twenty-five tests, all of which must show TRUE. Rows 5 to 19: engine and cash-flow parity, sensitivity base equals the engine, both bridges reconcile and sum, the PF debt is repaid and respects its covenants, every analysed tariff is present, the value-chain stack sums to the required tariff, there are no error values on the engine, impact, value-chain and changes tabs, and the forecast formula reproduces Najran's tariff. Row 20 stays blank because the deck counts checks down to the first blank row. Rows 24 to 33 test the credit ladder's ends and slope, the drivers bridge start and Hormuz case, the trade oil rows, the risk matrix, the Oman growth rate, deal dates and error values on the four new tabs. `N_CHECKS` counts them; `Cover` shows the combined result.
+Twenty-five tests, all of which must show TRUE. Rows 5 to 19: engine and cash-flow parity, sensitivity base equals the engine, both bridges reconcile and sum, the PF debt is repaid and respects its covenants, every analysed tariff is present, the value-chain stack sums to the required tariff, there are no error values on the engine, impact, value-chain and changes tabs, and the forecast formula reproduces Najran's tariff. Row 20 stays blank because the deck counts checks from row 5 down to the first blank cell in column A; text in A20 would run that count into the summary rows below. Rows 21 and 22 hold the combined result (`ALL_CHECKS`) and the count (`N_CHECKS`); `Cover` shows the combined result.
+
+Rows 24 to 33, under their own heading, test the four new tabs:
+
+| Row | Test |
+|---|---|
+| 24 | The credit ladder at Aa3 equals Oman case 3 |
+| 25 | The ladder at Baa3 uses `KD_OMN` and `KE_OMN` |
+| 26 | The ladder tariff rises at every notch |
+| 27 | The drivers bridge starts at Najran's awarded tariff |
+| 28 | The partial-disruption Hormuz case equals the bridge end |
+| 29 | Trade's oil value at the base Brent equals `Impact`, for both the operating and contracted fleets |
+| 30 | Every risk has at least one party that carries it, in each market |
+| 31 | Oman's peak growth recomputes within 0.1 point of the reported rate |
+| 32 | No financial close precedes its award |
+| 33 | No error values on `Credit`, `Drivers`, `Roadmap` and `Trade` |
 
 ## 19. Known limits
 
@@ -212,4 +233,5 @@ Twenty-five tests, all of which must show TRUE. Rows 5 to 19: engine and cash-fl
 - Tax is a single blended rate. The real mix of 20% corporate tax and 2.5% Zakat depends on each consortium's ownership.
 - Debt margin, O&M and equity hurdle are assumptions with ranges, not observed terms.
 - Oil displacement rests on one heat rate and an assumed liquids share of 80%. At 50% the barrels and their value fall by three-eighths. A saved barrel is valued at export prices; with Hormuz shut in 2026, that depends on room on the Red Sea route.
-- War risk and the GCCIA link load factor are assumptions. The credit ladder interpolates equity cost between two observed points; real spreads between notches need not be linear.
+- PPA clause text is not public, so the risk matrix follows typical Gulf IPP practice and rating reports, not the contracts.
+- War risk, the energy in a tonne of LNG and the GCCIA link load factor are assumptions, and the link value is a ceiling. The credit ladder interpolates equity cost between two observed points; real spreads between notches need not be linear.
