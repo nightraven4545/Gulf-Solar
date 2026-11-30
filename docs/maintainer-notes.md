@@ -39,8 +39,8 @@ Run them in that order after any data change: `make model && make deck && make s
 
 ## What keeps it correct
 
-- **Workbook checks.** The Checks tab holds 15 tests, combined in `ALL_CHECKS` (Checks!C21, shown on Cover C22). They cover engine and cash-flow parity, both bridges reconciling, the project-finance covenants, the value-chain stack summing to the required tariff, the forecast formula reproducing Najran's tariff, and no error values on the calculation tabs.
-- **Python tests (`tests/`, 25).**
+- **Workbook checks.** The Checks tab holds 25 tests (rows 5 to 19 and 24 to 33; row 20 stays blank for the deck's counter), combined in `ALL_CHECKS` (Checks!C21, shown on Cover C22) and counted in `N_CHECKS`. They cover engine and cash-flow parity, both bridges reconciling, the project-finance covenants, the value-chain stack summing to the required tariff, the forecast formula reproducing Najran's tariff, and no error values on the calculation tabs.
+- **Python tests (`tests/`, 33).**
   - The committed workbook's formulas equal a fresh build, cell by cell.
   - The calculation tabs contain no hardcoded numbers outside an allowed list.
   - `src/nrep/lcoe.py` independently reproduces the Cover outputs, the Oman case, the impact chain, the cost before financing, the breakeven gas price and every Round 7 forecast cell.
@@ -57,7 +57,8 @@ Run them in that order after any data change: `make model && make deck && make s
   4. Rebuild.
 
   Prefer `fetch_yields()` over `make data` unless the KAPSARC snapshot is meant to be refreshed, since `make data` writes a new dated file each time.
-- **Add an input.** Add a row to `data/assumptions.csv`. Its ID becomes a workbook name, with `_LO` and `_HI` names for the range.
+- **Add an input.** Add a row to `data/assumptions.csv`. Its ID becomes a workbook name, with `_LO` and `_HI` names for the range. Rows in the Credit, Drivers, Roadmap and Trade sections are written below the Derived block, so adding one never moves an existing cell.
+- **Known moves.** Appending a tracker row shifts the sponsor league at the foot of `Tracker` down one row; its names move with it and keep their values.
 - **Add a slide.** Add it in `build()` in `src/nrep/build_deck.py`. Then update the slide count in `tests/test_deck.py`, and check the page number in the Makefile's `pdftoppm` line that crops the bridge exhibit (currently page 15).
 - **Change the web page.** Data comes from `src/nrep/export_site.py`, copy and layout from `web/app/page.tsx`, charts from `web/components/`. Rebuild with `make site`.
 
@@ -68,7 +69,7 @@ Run them in that order after any data change: `make model && make deck && make s
 - **Observable Plot's types.** The package exports only `dist/plot.js`, which has no types. `web/lib/plot.ts` re-exports the runtime typed with the declarations Plot ships in `src/`, through the `plot-types` path in `web/tsconfig.json`. `web/types/plot.d.ts` covers the bare import.
 - **Map cells need clockwise rings.** d3-geo reads an anticlockwise ring as the whole globe minus the square, which paints the entire clip area one colour.
 - **Map lattice.** The web map draws a half-degree lattice in which each point takes its nearest PVGIS sample. This fills coasts and the one empty PVGIS cell without inventing values. All statistics use the 198 real samples.
-- **Line endings.** `data/tracker.csv` uses CRLF (written by Python's csv module) and `data/sources.csv` uses LF. Keep each file's style when editing, or diffs fill with noise.
+- **Line endings.** `data/yield.csv` and `data/yield_grid.csv` use CRLF (written by Python's csv module); the other CSVs use LF. Keep each file's style when editing, or diffs fill with noise.
 - **Sponsor order.** The sponsor league sorts by GW with the name as a tiebreak. Without it, two sponsors tied at 0.7 GW swapped order between builds.
 - **South Al Ula.** The site's exact location is not published. The town sits in terrain PVGIS shades (2,445 kWh/kWp), so the tracker uses open ground about 20 km south (2,584), flagged as approximate.
 - **npm and Vitest 4.** Vitest 4's optional peer set crashes npm's resolver, and every Vitest 3 release carries published advisories. The web tests use Node's built-in runner instead, so `web/` has no test dependency.

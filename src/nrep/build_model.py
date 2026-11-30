@@ -150,8 +150,9 @@ def build(out=OUT):
                   widths=[16, 11, 42, 11, 11, 11, 20, 10, 12, 80])
     header(ws, 4, ["ID", "Section", "Parameter", "Value", "Low", "High", "Unit", "Type", "Source", "Rationale"])
     fmt_for = {"per yr": PCT2, "share": PCT2, "share of capex": PCT, "AC output per kWdc": PCT}
-    r = 5
-    for a in assumptions:
+    late = ("Credit", "Drivers", "Roadmap", "Trade")  # written after the Derived block so existing cells keep their place
+
+    def input_row(a, r):
         fmt = fmt_for.get(a["unit"], "#,##0.000" if float(a["value"]) < 10 else NUM0)
         put(ws, f"A{r}", a["id"])
         put(ws, f"B{r}", a["section"])
@@ -163,7 +164,12 @@ def build(out=OUT):
         bk.name(a["id"], f"Inputs!$D${r}")
         bk.name(a["id"] + "_LO", f"Inputs!$E${r}")
         bk.name(a["id"] + "_HI", f"Inputs!$F${r}")
-        r += 1
+
+    r = 5
+    for a in assumptions:
+        if a["section"] not in late:
+            input_row(a, r)
+            r += 1
 
     r += 1
     put(ws, f"A{r}", "Derived", bold=True)
@@ -188,6 +194,15 @@ def build(out=OUT):
         put(ws, f"G{r}", unit)
         put(ws, f"J{r}", logic, F_NOTE)
         bk.name(name, f"Inputs!$D${r}")
+    r += 2
+    put(ws, f"A{r}", "Credit, cost drivers, roadmap and trade", bold=True)
+    header(ws, r + 1, ["ID", "Section", "Parameter", "Value", "Low", "High", "Unit", "Type", "Source", "Rationale"])
+    r += 1
+    for a in assumptions:
+        if a["section"] in late:
+            r += 1
+            input_row(a, r)
+    units = {a["id"]: a["unit"] for a in assumptions}
     ws.freeze_panes = "D5"
 
     # Tracker ----------------------------------------------------------
@@ -261,6 +276,33 @@ def build(out=OUT):
         put(ws, f"G{r}", float(yv["poa_kwh_m2_yr"]), F_INPUT, NUM0)
         put(ws, f"H{r}", f"=F{r}*YIELD_CAL", fmt=NUM0)
         put(ws, f"I{r}", f"=H{r}/8760", fmt=PCT)
+    g = 4 + len(y_rows) + 3
+    put(ws, f"A{g}", "PVGIS grid: one-degree samples over Saudi Arabia and Oman (same settings as column F)", bold=True)
+    grid = load("yield_grid.csv")
+    g_top, g_bot = g + 12, g + 11 + len(grid)
+    gr = lambda c: f"${c}${g_top}:${c}${g_bot}"
+    site = lambda i: f'INDEX($F$5:$F${4 + len(y_rows)},MATCH("{i}",$A$5:$A${4 + len(y_rows)},0))'
+    beats = lambda i, cty: f'=COUNTIFS({gr("C")},"{cty}",{gr("D")},"<"&{site(i)})/COUNTIF({gr("C")},"{cty}")'
+    stats = [("GRID_CELLS", "Grid samples", f'=COUNT({gr("D")})', "0"),
+             ("GRID_SAU_MIN", "Lowest Saudi sample", f'=_xlfn.MINIFS({gr("D")},{gr("C")},"SAU")', NUM0),
+             ("GRID_SAU_MAX", "Highest Saudi sample", f'=_xlfn.MAXIFS({gr("D")},{gr("C")},"SAU")', NUM0),
+             ("GRID_OMN_MAX", "Highest Omani sample", f'=_xlfn.MAXIFS({gr("D")},{gr("C")},"OMN")', NUM0),
+             ("GRID_NAJRAN_BEATS", "Share of Saudi samples Najran beats", beats("NAJRAN", "SAU"), PCT),
+             ("GRID_SAMTAH_BEATS", "Share of Saudi samples Samtah beats", beats("SAMTAH", "SAU"), PCT),
+             ("GRID_IBRI_BEATS_SAU", "Share of Saudi samples Ibri beats", beats("IBRI3", "SAU"), PCT),
+             ("GRID_IBRI_BEATS_OMN", "Share of Omani samples Ibri beats", beats("IBRI3", "OMN"), PCT)]
+    for i, (name, label, f, fmt) in enumerate(stats):
+        put(ws, f"B{g + 1 + i}", label)
+        put(ws, f"F{g + 1 + i}", f, fmt=fmt, fill=FILL_OUT)
+        bk.name(name, f"Yield!$F${g + 1 + i}")
+    header(ws, g_top - 1, ["Lat", "Lon", "Country", "PVGIS yield kWh/kWp-yr"])
+    for i, p in enumerate(grid):
+        rr = g_top + i
+        put(ws, f"A{rr}", float(p["lat"]), F_INPUT, "0.0")
+        put(ws, f"B{rr}", float(p["lon"]), F_INPUT, "0.0")
+        put(ws, f"C{rr}", p["country"])
+        put(ws, f"D{rr}", float(p["yield_kwh_kwp_yr"]), F_INPUT, NUM0)
+    bk.name("YIELD_GRID", f"Yield!$A${g_top}:$D${g_bot}")
     ws.freeze_panes = "C5"
 
     # Capex ------------------------------------------------------------
@@ -685,6 +727,9 @@ def build(out=OUT):
     ])
     for i, k in enumerate(cases):
         bk.name(f"OMN_CASE{i + 1}", cases[k])
+    bk.name("OMN_CASES", "Oman!$A$41:$Q$44")
+    bk.name("OMN_WACC", "Oman!$M$41:$M$44")
+    bk.name("OMN_MARKETS", "Oman!$A$5:$Q$6")
 
     put(ws, "A47", "Avoided cost of gas-fired power in Oman (USc/kWh)", bold=True)
     put(ws, "A48", "Fuel at the regulated power-sector gas price")
@@ -830,6 +875,15 @@ def build(out=OUT):
         put(ws, f"F{rr}", f"=E{rr}-_xlfn.MINIFS($E${ms_top}:$E${ms_bot},$A${ms_top}:$A${ms_bot},A{rr})", fmt="0")
         put(ws, f"G{rr}", mrow["source_id"])
     bk.name("TIMELINE", f"Value_chain!$A${ms_top}:$G${ms_bot}")
+    r = ms_bot + 3
+    put(ws, f"A{r}", "Who captures each part (text for the case page)", bold=True)
+    header(ws, r + 1, ["Part", "Who", "", "", "", "", "", "Sources"])
+    who_rows = [v for v in load("value_chain.csv") if v["part"]]
+    for i, v in enumerate(who_rows):
+        put(ws, f"A{r + 2 + i}", v["part"])
+        put(ws, f"B{r + 2 + i}", v["page"])
+        put(ws, f"H{r + 2 + i}", v["source_id"], F_NOTE)
+    bk.name("VC_WHO", f"Value_chain!$A${r + 2}:$B${r + 1 + len(who_rows)}")
 
     # Changes ----------------------------------------------------------
     ws = bk.sheet("Changes", "What changed 2018-2026: rates, costs, delivery and storage",
@@ -846,6 +900,8 @@ def build(out=OUT):
         put(ws, f"C{rr}", f'=IFERROR(AVERAGEIFS({eng_rng("J")},{eng_rng("G")},A{rr},{eng_rng("C")},"KSA"),"")', fmt=CENTS)
         put(ws, f"D{rr}", f'=IFERROR(INDEX(CX_AVG,MATCH(A{rr},CX_VIN,0)),"")', F_LINK, NUM0)
         put(ws, f"E{rr}", f'=COUNTIFS({eng_rng("G")},A{rr},{eng_rng("C")},"KSA")', fmt="0")
+        if yr >= 2025:
+            bk.name(f"UST10_{yr}", f"Changes!$B${rr}")
     bk.name("CHANGES_TABLE", "Changes!$A$5:$E$13")
     put(ws, "A16", "Delivery: contracted is not connected (Aug 2026, GW)", bold=True)
     deliv = [("Installed (solar and wind)", "=KSA_RE_INSTALLED"), ("Under development", "=KSA_RE_DEV"),
@@ -929,6 +985,269 @@ def build(out=OUT):
     put(ws, f"E{s_bot + 2}", f"=MIN(E{s_top + 1}:E{s_bot})", fmt=CENTS)
     put(ws, f"G{s_bot + 2}", f"=MAX(G{s_top + 1}:G{s_bot})", fmt=CENTS)
 
+    extents = {}  # tab -> used range, for the error check
+
+    # Credit -----------------------------------------------------------
+    ws = bk.sheet("Credit", "Credit: the buyer's rating moves Oman's tariff more than any single cost lever",
+                  "Who carries each risk under a Gulf solar PPA, the ratings behind the buyer, and Oman case 3 re-priced "
+                  "at every notch from Saudi Arabia's Aa3 to one notch below Oman.",
+                  widths=[16, 10, 10, 10, 10, 11, 10, 10, 10, 11, 10, 10, 10, 10, 10, 10, 11, 10])
+    put(ws, "A4", "Who carries each risk (Carries = bears the loss; Shares = takes part of it)", bold=True)
+    header(ws, 5, ["Risk", "Market", "Buyer", "Sponsor", "Lender", "Government", "Mechanism", "", "", "", "", "",
+                   "Sources", "Carriers"])
+    risks = load("risks.csv")
+    rk_top, rk_bot = 6, 5 + len(risks)
+    for i, k in enumerate(risks):
+        rr = rk_top + i
+        for c, key in zip("ABCDEFGM", ("risk", "market", "buyer", "sponsor", "lender", "government", "mechanism", "source_ids")):
+            put(ws, f"{c}{rr}", k[key], F_NOTE if c == "M" else F_BASE)
+        put(ws, f"N{rr}", f'=COUNTIF(C{rr}:F{rr},"Carries")', fmt="0")
+    bk.name("RISK_MATRIX", f"Credit!$A${rk_top}:$G${rk_bot}")
+    r = rk_bot + 2
+    put(ws, f"A{r}", "Ratings behind each market's buyer", bold=True)
+    header(ws, r + 1, ["Entity", "Role", "Agency", "Rating", "Outlook", "Date", "Sources"])
+    ratings = load("ratings.csv")
+    for i, k in enumerate(ratings):
+        for c, key in zip("ABCDEFG", ("entity", "role", "agency", "rating", "outlook", "date", "source_ids")):
+            put(ws, f"{c}{r + 2 + i}", k[key])
+    bk.name("CR_RATINGS", f"Credit!$A${r + 2}:$G${r + 1 + len(ratings)}")
+    r += 3 + len(ratings)
+    put(ws, f"A{r}", "Rating ladder on Oman case 3 (GW-scale tender, 25-yr PPA): only the buyer's credit changes", bold=True)
+    put(ws, f"A{r + 1}", "Debt pays the Saudi cost plus the default spread gap; equity adds the same gap scaled by Oman's "
+                         "country-risk-to-spread ratio, so Aa3 is case 3 and Baa3 is Oman's own financing.", F_NOTE)
+    rungs = [("Aa3", "DS_KSA"), ("A1", "DS_A1"), ("A2", "DS_A2"), ("A3", "DS_A3"), ("Baa1", "DS_BAA1"),
+             ("Baa2", "DS_BAA2"), ("Baa3", "DS_OMN"), ("Ba1", "DS_BA1")]
+    lad = []
+    for rating, ds in rungs:
+        v = list(scaled)
+        v[5] = f"=KD_KSA+{ds}-DS_KSA"
+        v[6] = f"=EQ_HURDLE+({ds}-DS_KSA)*(CRP_OMN-CRP_KSA)/(DS_OMN-DS_KSA)"
+        lad.append((rating, v))
+    lt = r + 2
+    ladder = scenario_table(ws, lt, lad)
+    put(ws, f"R{lt}", "Default spread", F_HEAD, fill=FILL_HEAD)
+    for i, (_, ds) in enumerate(rungs):
+        put(ws, f"R{lt + 1 + i}", f"={ds}", F_LINK, PCT2)
+    l_top, l_bot = lt + 1, lt + len(rungs)
+    bk.name("CR_LADDER", f"Credit!$A${l_top}:$Q${l_bot}")
+    aa3, baa3, ba1 = ladder["Aa3"], ladder["Baa3"], ladder["Ba1"]
+    baa3_row = l_top + [k for k, _ in rungs].index("Baa3")
+    r = l_bot + 2
+    cr = [("CR_NOTCHES", "Notches from Aa3 to Baa3", f'=MATCH("Baa3",$A${l_top}:$A${l_bot},0)-MATCH("Aa3",$A${l_top}:$A${l_bot},0)', "0"),
+          ("CR_SUPPORT", "Tariff saved by Saudi-grade credit support (Baa3 less Aa3, USc/kWh)", f"={baa3}-{aa3}", CENTS),
+          ("CR_PER_NOTCH", "Average cost of one notch (USc/kWh)", "=CR_SUPPORT/CR_NOTCHES", CENTS),
+          ("CR_SUPPORT_USDM", "Credit support on Oman's 2031 solar output (USD m/yr)", "=CR_SUPPORT*OMN_SOLAR_TWH_2031*10", NUM0),
+          ("CR_DOWNGRADE", "Cost of a downgrade from Baa3 to Ba1 (USc/kWh)", f"={ba1}-{baa3}", CENTS)]
+    for i, (name, label, f, fmt) in enumerate(cr):
+        put(ws, f"A{r + i}", label)
+        put(ws, f"B{r + i}", f, fmt=fmt, fill=FILL_OUT)
+        bk.name(name, f"Credit!$B${r + i}")
+    extents["Credit"] = f"A1:R{r + len(cr)}"
+
+    # Drivers ----------------------------------------------------------
+    ws = bk.sheet("Drivers", "Drivers: dearer modules, war risk and higher rates lift the next Saudi round above Najran",
+                  "Najran's bid re-priced one driver at a time from its own return and 2025 cost, then Oman case 3 with "
+                  "the same steps. Every row is the closed form of Engine column U.",
+                  widths=[44] + [11] * 17)
+    put(ws, "A4", "What moved since the Najran bid", bold=True)
+    header(ws, 5, ["Driver", "Value"])
+    mv = [("DRV_MOD_STEP", "Module price move, InfoLink Nov 2026 less the capex build price (USD/kWac)",
+           "=(MOD_NOV26-MODULE_PRICE)*1000*DCAC", NUM1),
+          ("DRV_MOD_YTD", "Memo: InfoLink module price, Mar to Nov 2026 (USD/Wdc)", "=MOD_NOV26-MOD_MAR26", "0.000"),
+          ("DRV_RATE_MOVE", "US 10-yr Treasury, 2026 average less 2025", "=UST10_2026-UST10_2025", PCT2),
+          ("DRV_RATE_ADD", "Added to the return (both debt and equity move with the long rate)",
+           "=DRV_RATE_MOVE*(GEAR_WACC*(1-TAX_KSA)+1-GEAR_WACC)", PCT2),
+          ("DRV_R7_E", "Round 7 sites, MW-weighted energy (kWh/kWac)",
+           "=SUMPRODUCT(INDEX(R7_TABLE,0,3),INDEX(R7_TABLE,0,4))/SUM(INDEX(R7_TABLE,0,3))", NUM0),
+          ("DRV_FED", "Memo: US fed funds upper bound", "=FED_UPPER", PCT2),
+          ("DRV_SAMA", "Memo: SAMA repo rate", "=SAMA_REPO", PCT2),
+          ("DRV_CBO", "Memo: Central Bank of Oman repo rate", "=OMN_REPO", PCT2)]
+    for i, (name, label, f, fmt) in enumerate(mv):
+        put(ws, f"A{6 + i}", label)
+        put(ws, f"B{6 + i}", f, F_LINK if f[1:].isidentifier() else F_BASE, fmt)
+        bk.name(name, f"Drivers!$B${6 + i}")
+    # Najran at its bid return: no gearing, so the scenario WACC is the return itself.
+    bid = ["=CX_DISCLOSED_2025", "=E_NAJRAN", "=OPEX", "=DEGR", "=OPEX_ESC", "=KD_KSA", "=IRR_NAJRAN", "=0", "=TAX_KSA",
+           "=PPA_YEARS", "=DEP_YEARS"]
+    steps = ["Start", "Module price", "War-risk premium", "Long rates", "Site sun"]
+
+    def walk(start, rate, sun, war="WAR_RISK"):
+        """Cumulative rows: each step changes one driver; `rate` maps input column -> name added for the rate move."""
+        v, out = list(start), [("Start", list(start))]
+        v[0] += "+DRV_MOD_STEP"
+        out.append(("Module price", list(v)))
+        v[0] += "+" + war
+        out.append(("War-risk premium", list(v)))
+        for k, add in rate.items():
+            v[k] += "+" + add
+        out.append(("Long rates", list(v)))
+        v[1] = sun or v[1]
+        out.append(("Site sun", list(v)))
+        return out
+
+    put(ws, "A15", "Saudi Arabia: Najran's bid re-priced one driver at a time", bold=True)
+    ksa_bridge = scenario_table(ws, 16, walk(bid, {6: "DRV_RATE_ADD"}, "=DRV_R7_E"))
+    put(ws, "A23", "Oman case 3 with the same steps (Ibri keeps its own sun)", bold=True)
+    omn_bridge = scenario_table(ws, 24, walk(scaled, {5: "DRV_RATE_MOVE", 6: "DRV_RATE_MOVE"}, None))
+    put(ws, "A31", "Hormuz scenarios for the next Saudi round (war-risk premium only)", bold=True)
+    scen = [(label, walk(bid, {6: "DRV_RATE_ADD"}, "=DRV_R7_E", war)[-1][1]) for label, war in
+            (("Normal shipping", "WAR_RISK_LO"), ("Partial disruption", "WAR_RISK"), ("Strait closed", "WAR_RISK_HI"))]
+    scen_out = scenario_table(ws, 32, scen)
+    r = 37
+    put(ws, f"A{r}", "Bridge (USc/kWh)", bold=True)
+    header(ws, r + 1, ["Step", "Saudi tariff", "Saudi change", "Oman tariff", "Oman change"])
+    for i, label in enumerate(steps):
+        rr = r + 2 + i
+        put(ws, f"A{rr}", label)
+        put(ws, f"B{rr}", f"={ksa_bridge[label]}", F_LINK, CENTS)
+        put(ws, f"C{rr}", "" if i == 0 else f"=B{rr}-B{rr - 1}", fmt=CENTS)
+        put(ws, f"D{rr}", f"={omn_bridge[label]}", F_LINK, CENTS)
+        put(ws, f"E{rr}", "" if i == 0 else f"=D{rr}-D{rr - 1}", fmt=CENTS)
+    b_bot = r + 1 + len(steps)
+    bk.name("DRV_BRIDGE", f"Drivers!$A${r + 2}:$E${b_bot}")
+    bk.name("DRV_R8_NOW", f"Drivers!$B${b_bot}")
+    bk.name("DRV_OMN_NOW", f"Drivers!$D${b_bot}")
+    r = b_bot + 2
+    header(ws, r, ["Hormuz scenario", "War risk USD/kWac", "Tariff (USc)"])
+    for i, (label, war) in enumerate((("Normal shipping", "WAR_RISK_LO"), ("Partial disruption", "WAR_RISK"),
+                                      ("Strait closed", "WAR_RISK_HI"))):
+        put(ws, f"A{r + 1 + i}", label)
+        put(ws, f"B{r + 1 + i}", f"={war}", F_LINK, NUM0)
+        put(ws, f"C{r + 1 + i}", f"={scen_out[label]}", F_LINK, CENTS, FILL_OUT)
+    bk.name("DRV_SCEN", f"Drivers!$A${r + 1}:$C${r + 3}")
+    extents["Drivers"] = f"A1:Q{r + 3}"
+
+    # Roadmap ----------------------------------------------------------
+    ws = bk.sheet("Roadmap", "Roadmap: Saudi rounds keep coming while Oman's grid, storage and link decide how much solar it can absorb",
+                  "Dated tender, regulation, credit, grid, storage and trade events. Quantities are links to Inputs; event "
+                  "text carries none.", widths=[13, 11, 8, 11, 70, 11, 12, 10, 9, 14])
+    header(ws, 4, ["ID", "Date", "Country", "Stream", "Event", "Linked value", "Unit", "Month index", "Status", "Sources"])
+    road = load("roadmap.csv")
+    rd_top, rd_bot = 5, 4 + len(road)
+    for i, e in enumerate(road):
+        rr = rd_top + i
+        for c, key in zip("ABCDEIJ", ("id", "date", "country", "stream", "event", "status", "source_ids")):
+            put(ws, f"{c}{rr}", e[key], F_INPUT if c == "B" else F_BASE)
+        if e["value_id"]:
+            put(ws, f"F{rr}", f"={e['value_id']}", F_LINK, "#,##0.###")
+            put(ws, f"G{rr}", units[e["value_id"]])
+        put(ws, f"H{rr}", f"=VALUE(LEFT(B{rr},4))*12+VALUE(MID(B{rr},6,2))", fmt="0")
+        if e["id"] == "ASOF":
+            bk.name("ASOF", f"Roadmap!$B${rr}")
+    bk.name("ROADMAP", f"Roadmap!$A${rd_top}:$J${rd_bot}")
+    r = rd_bot + 2
+    put(ws, f"A{r}", "Oman's grid: demand, solar share, storage and the link", bold=True)
+    put(ws, f"B{r + 1}", 2024, F_INPUT, "0")
+    put(ws, f"C{r + 1}", 2031, F_INPUT, "0")
+    put(ws, f"A{r + 1}", "7-Year Statement base and end year")
+    e_ibri = 'INDEX(Yield!$H:$H,MATCH("IBRI3",Yield!$A:$A,0))'
+    grd = [("OMN_PEAK_CAGR_CALC", "MIS peak growth, 2024 to 2031 (calculated)",
+            f"=(OMN_PEAK_2031/OMN_PEAK_2024)^(1/(C{r + 1}-B{r + 1}))-1", PCT2),
+           ("OMN_PEAK_CAGR_REP", "MIS peak growth reported by Nama PWP", "=OMN_PEAK_CAGR", PCT2),
+           ("OMN_PEAK_GROWTH_2025", "MIS peak growth in 2025 (actual)", "=OMN_PEAK_2025/OMN_PEAK_2024-1", PCT2),
+           ("OMN_SOLAR_SHARE_2031", "Solar share of 2031 MIS demand (the 16-23 in circulation are TWh)",
+            "=OMN_SOLAR_TWH_2031/OMN_DEMAND_2031", PCT),
+           ("OMN_RE_SHARE_2031", "All renewables, share of 2031 generation (PWP plan)", "=OMN_RE_2031", PCT),
+           ("OMN_SOLAR_GW_2031", "Solar capacity that output implies at Ibri's yield (GW)", f"=OMN_SOLAR_TWH_2031*1000/{e_ibri}",
+            "0.0"),
+           ("OMN_SOLAR_PEAK_SHARE", "That capacity as a share of 2031 peak demand (curtailment flag)",
+            "=OMN_SOLAR_GW_2031*1000/OMN_PEAK_2031", PCT),
+           ("OMN_LINK_PEAK_SHARE", "GCCIA link net capacity as a share of 2031 peak", "=GCCIA_OMN_MW/OMN_PEAK_2031", PCT),
+           ("KSA_BESS_HOURS", "Saudi battery groups: hours of storage per MW", "=(BESS_R1_GWH+BESS_R2_GWH)/(BESS_G1_GW+BESS_G2_GW)",
+            "0.0"),
+           ("KSA_BESS_PER_SOLAR", "Saudi battery GWh per GW of operating solar", "=(BESS_R1_GWH+BESS_R2_GWH)/KSA_SOLAR_INSTALLED",
+            "0.00")]
+    for i, (name, label, f, fmt) in enumerate(grd):
+        put(ws, f"A{r + 2 + i}", label)
+        put(ws, f"B{r + 2 + i}", f, fmt=fmt, fill=FILL_OUT)
+        bk.name(name, f"Roadmap!$B${r + 2 + i}")
+    bk.name("ROAD_GRID", f"Roadmap!$A${r + 2}:$B${r + 1 + len(grd)}")
+    extents["Roadmap"] = f"A1:J{r + 1 + len(grd)}"
+
+    # Trade ------------------------------------------------------------
+    ws = bk.sheet("Trade", "Trade: solar frees oil and gas worth far more than its tariff, and Oman pays four times Najran for power today",
+                  "Deal terms from public financial closes, the export value of fuel solar frees at three oil prices, "
+                  "Nama PWP's average power cost, and the shipping routes the war has squeezed.",
+                  widths=[13, 26, 8, 8, 9, 9, 9, 9, 9, 10, 22, 60, 16])
+    header(ws, 4, ["ID", "Project", "Country", "MWac", "Award", "Financial close", "COD", "Months award to FC",
+                   "Debt USD m", "Debt USD/kWac", "EPC", "Lenders", "Sources"])
+    deals = load("deals.csv")
+    dl_top, dl_bot = 5, 4 + len(deals)
+    for i, d in enumerate(deals):
+        rr = dl_top + i
+        m = f"MATCH($A{rr},{tr('A')},0)"
+        put(ws, f"A{rr}", d["id"])
+        for c, src, fmt in (("B", "B", None), ("C", "C", None), ("D", "H", NUM0), ("E", "M", None)):
+            put(ws, f"{c}{rr}", f"=INDEX({tr(src)},{m})", F_LINK, fmt)
+        put(ws, f"F{rr}", d["fc_date"], F_INPUT)
+        put(ws, f"G{rr}", d["cod_date"], F_INPUT)
+        put(ws, f"H{rr}", f'=IF(F{rr}="","",VALUE(LEFT(F{rr},4))*12+VALUE(MID(F{rr},6,2))-VALUE(LEFT(E{rr},4))*12-VALUE(MID(E{rr},6,2)))',
+            fmt="0")
+        put(ws, f"I{rr}", num(d["debt_usd_m"]), F_INPUT, NUM1)
+        put(ws, f"J{rr}", f'=IF(I{rr}="","",I{rr}*1000/D{rr})', fmt=NUM0)
+        put(ws, f"K{rr}", d["epc"])
+        put(ws, f"L{rr}", d["lenders"])
+        put(ws, f"M{rr}", d["source_ids"], F_NOTE)
+    bk.name("DEALS", f"Trade!$A${dl_top}:$M${dl_bot}")
+    r = dl_bot + 2
+    put(ws, f"A{r}", "Export value of the crude Saudi solar frees (USD bn/yr, Brent less the saved-barrel discount)", bold=True)
+    header(ws, r + 1, ["Fleet", "Barrels (m/yr)", "", "", "Base Brent", "Brent Nov 2026", "Brent 2026 peak"])
+    for i, (label, p) in enumerate((("Operating solar (Aug 2026)", "OP"), ("Contracted utility PV", "CT"))):
+        rr = r + 2 + i
+        put(ws, f"A{rr}", label)
+        put(ws, f"B{rr}", f"=IMP_{p}_MBBL", F_LINK, NUM1)
+        for c, b in zip("EFG", ("BRENT", "BRENT_NOV26", "BRENT_PEAK26")):
+            put(ws, f"{c}{rr}", f"=$B{rr}*({b}-OIL_DISC)/1000", fmt="0.00", fill=FILL_OUT)
+        bk.name(f"TR_OIL_{p}_BASE", f"Trade!$E${rr}")
+    bk.name("TR_OIL", f"Trade!$A${r + 2}:$G${r + 3}")
+    put(ws, f"A{r + 4}", "Crude freed by operating solar as a share of oil moved on bypass routes")
+    put(ws, f"E{r + 4}", "=IMP_OP_KBD/1000/HORMUZ_BYPASS_MBD", fmt=PCT, fill=FILL_OUT)
+    bk.name("TR_BYPASS_SHARE", f"Trade!$E${r + 4}")
+    r += 6
+    put(ws, f"A{r}", "Oman: gas that 2031 solar frees, against LNG exports", bold=True)
+    gas = [("TR_LNG_MMBTU", "LNG exports 2025 (million MMBtu)", "=OMN_LNG_MT_2025*MMBTU_PER_T_LNG", NUM0),
+           ("TR_GAS_SAVED", "Gas saved by 2031 solar (million MMBtu)", "=OMN_IMP_MMBTU_2031", NUM0),
+           ("TR_LNG_SHARE", "Gas saved as a share of LNG exports", "=TR_GAS_SAVED/TR_LNG_MMBTU", PCT),
+           ("TR_GAS_BASE", "Value at the oil-linked netback, base Brent (USD m/yr)",
+            "=TR_GAS_SAVED*(BRENT*LNG_SLOPE-LNG_NETBACK_COST)", NUM0),
+           ("TR_GAS_NOV26", "Value at the oil-linked netback, Brent Nov 2026 (USD m/yr)",
+            "=TR_GAS_SAVED*(BRENT_NOV26*LNG_SLOPE-LNG_NETBACK_COST)", NUM0),
+           ("TR_GAS_JKM", "Value at the JKM spot netback (USD m/yr)", "=TR_GAS_SAVED*(JKM_OCT26-LNG_NETBACK_COST)", NUM0)]
+    oman_rows = [("NAMA_AVG_C", "Nama PWP average MIS power cost 2025 (USc/kWh)",
+                 "=100*NAMA_COST_OMR_M/FX_OMR/NAMA_GWH_2025", CENTS),
+                ("NAMA_X_NAJRAN", "Nama's average cost over Najran's tariff (x)", "=NAMA_AVG_C/T_NAJRAN", "0.0x"),
+                ("NAMA_X_OMN3", "Nama's average cost over Oman case 3 (x)", "=NAMA_AVG_C/OMN_CASE3", "0.0x"),
+                ("HYDROM_X", "Hydrom's hydrogen renewables over Oman's 2031 peak demand (x)",
+                 "=HYDROM_GW*1000/OMN_PEAK_2031", "0.0x"),
+                ("LINK_TWH", "GCCIA link exports at the assumed load factor (TWh/yr)",
+                 "=GCCIA_OMN_MW*8760*LINK_LF/1000000", "0.0"),
+                ("LINK_VALUE_USDM", "Ceiling on link export value at the LNG-netback fuel cost (USD m/yr)",
+                 "=LINK_TWH*OMN_AVOIDED_LNG*10", NUM0)]
+    for i, (name, label, f, fmt) in enumerate(gas):
+        put(ws, f"A{r + 1 + i}", label)
+        put(ws, f"E{r + 1 + i}", f, fmt=fmt, fill=FILL_OUT)
+        bk.name(name, f"Trade!$E${r + 1 + i}")
+    bk.name("TR_GAS", f"Trade!$A${r + 1}:$E${r + len(gas)}")
+    r += len(gas) + 2
+    put(ws, f"A{r}", "Oman's buyer, hydrogen and the link", bold=True)
+    for i, (name, label, f, fmt) in enumerate(oman_rows):
+        put(ws, f"A{r + 1 + i}", label)
+        put(ws, f"E{r + 1 + i}", f, fmt=fmt, fill=FILL_OUT)
+        bk.name(name, f"Trade!$E${r + 1 + i}")
+    r += len(oman_rows) + 2
+    put(ws, f"A{r}", "Routes for the map (paths are lon lat waypoints)", bold=True)
+    header(ws, r + 1, ["ID", "Name", "Kind", "Status", "Capacity", "Unit", "Via", "", "", "", "", "Path", "Sources"])
+    routes = load("routes.csv")
+    for i, t in enumerate(routes):
+        rr = r + 2 + i
+        for c, key in zip("ABCDGLM", ("id", "name", "kind", "status", "via", "path", "source_ids")):
+            put(ws, f"{c}{rr}", t[key], F_NOTE if c == "M" else F_BASE)
+        if t["capacity_id"]:
+            put(ws, f"E{rr}", f"={t['capacity_id']}", F_LINK, "#,##0.0")
+            put(ws, f"F{rr}", units[t["capacity_id"]])
+    bk.name("ROUTES", f"Trade!$A${r + 2}:$M${r + 1 + len(routes)}")
+    extents["Trade"] = f"A1:M{r + 1 + len(routes)}"
+
     # Checks -----------------------------------------------------------
     ws = bk.sheet("Checks", "Model checks", "All must be TRUE. The Cover shows the combined result.",
                   widths=[60, 14, 10] + [7] * 36)
@@ -972,9 +1291,34 @@ def build(out=OUT):
         if rr != 5:
             put(ws, f"A{rr}", labels[rr])
         put(ws, f"C{rr}", f, fill=FILL_OUT)
+    # A20 stays blank: the deck counts checks down to the first blank row in column A.
+    put(ws, "A23", "Credit, drivers, roadmap and trade", bold=True)
+    c_lad = "Credit!$Q${}:$Q${}"
+    more = [
+        ("Ladder at Aa3 equals Oman case 3 at Saudi credit", f"=ABS({aa3}-OMN_CASE3)<0.000001"),
+        ("Ladder at Baa3 uses Oman's own cost of debt and equity",
+         f"=AND(ABS(Credit!$G${baa3_row}-KD_OMN)<0.000001,ABS(Credit!$H${baa3_row}-KE_OMN)<0.000001)"),
+        ("Ladder tariff rises at every notch",
+         f"=SUMPRODUCT(--({c_lad.format(l_top + 1, l_bot)}<={c_lad.format(l_top, l_bot - 1)}))=0"),
+        ("Drivers bridge starts at Najran's awarded tariff", f"=ABS({ksa_bridge['Start']}-T_NAJRAN)<0.000001"),
+        ("Partial Hormuz scenario equals the bridge end", f"=ABS({scen_out['Partial disruption']}-DRV_R8_NOW)<0.000001"),
+        ("Trade oil value at base Brent equals Impact",
+         "=AND(ABS(TR_OIL_OP_BASE-IMP_OP_VALUE)<0.000001,ABS(TR_OIL_CT_BASE-IMP_CT_VALUE)<0.000001)"),
+        ("Every risk has a carrier in each market", f"=COUNTIF(Credit!$N${rk_top}:$N${rk_bot},0)=0"),
+        ("Oman peak growth recomputes within 0.1 point of the reported rate", "=ABS(OMN_PEAK_CAGR_CALC-OMN_PEAK_CAGR)<0.001"),
+        ("No financial close before award", f'=COUNTIF(Trade!$H${dl_top}:$H${dl_bot},"<0")=0'),
+        ("No errors on Credit, Drivers, Roadmap, Trade",
+         "=" + "+".join(f"SUMPRODUCT(--ISERROR({t}!{rng_}))" for t, rng_ in extents.items()) + "=0"),
+    ]
+    for i, (label, f) in enumerate(more):
+        put(ws, f"A{24 + i}", label)
+        put(ws, f"C{24 + i}", f, fill=FILL_OUT)
     put(ws, "A21", "All checks pass", bold=True)
-    put(ws, "C21", "=AND(C5:C19)", fill=FILL_OUT, bold=True)
+    put(ws, "C21", f"=AND(C5:C19,C24:C{23 + len(more)})", fill=FILL_OUT, bold=True)
     bk.name("ALL_CHECKS", "Checks!$C$21")
+    put(ws, "A22", "Number of checks")
+    put(ws, "C22", f"=COUNTA(C5:C19)+COUNTA(C24:C{23 + len(more)})", fmt="0")
+    bk.name("N_CHECKS", "Checks!$C$22")
 
     # Sources and Log --------------------------------------------------
     ws = bk.sheet("Sources", "Source register", "Accessed dates are when the figure was checked.",
@@ -994,6 +1338,8 @@ def build(out=OUT):
         "No loss carry-forward in the PF model; taxable profit is positive in all base runs.",
         "Bridge uses IRENA's basis (per kWdc, real, pre-tax, no degradation) at both ends; DC/AC ratio converts Saudi inputs.",
         "Oman financing adds the Baa3-Aa3 default spread gap to debt and the country risk premium gap to equity.",
+        "Credit ladder: equity moves with the default spread gap scaled by Oman's country-risk-to-spread ratio, so the ends match Saudi and Omani financing.",
+        "Drivers: Najran's bid return is held, then capex, the long rate and site energy change one at a time; war risk is an assumed capex premium.",
     ]
     for i, n in enumerate(notes):
         put(ws, f"A{3 + i}", n)
@@ -1049,7 +1395,12 @@ def build(out=OUT):
              ("Impact", "Oil displaced and its value; Oman gas saved"),
              ("Value_chain", "Najran cost stack, what has to be true, timelines"),
              ("Changes", "Rates, costs, delivery gap, storage"), ("Checks", "Integrity checks"),
-             ("Sources", "Source register"), ("Log", "Method notes")]
+             ("Sources", "Source register"), ("Log", "Method notes"),
+             ("Forecast", "Round 7 tariffs at the returns Round 6 winners accepted"),
+             ("Credit", "Who carries each risk, ratings, and Oman case 3 at every rating notch"),
+             ("Drivers", "Najran and Oman case 3 re-priced for modules, war risk, rates and sun; Hormuz cases"),
+             ("Roadmap", "Dated tender, regulation, credit, grid, storage and trade events; Oman grid metrics"),
+             ("Trade", "Deal terms, fuel freed at three oil prices, Nama PWP's cost, hydrogen, the link, routes")]
     for i, (tab, desc) in enumerate(guide):
         c = ws.cell(row=r + 1 + i, column=2, value=tab)
         c.hyperlink = f"#'{tab}'!A1"

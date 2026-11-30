@@ -51,7 +51,7 @@ def test_no_hardcoded_numbers_in_calc_tabs():
                "0.000001", "0.001"}
     wb = load_workbook(MODEL)
     for name in ("Engine", "Engine_CF", "PF_Model", "Bridge", "Oman", "Capex", "Checks", "Impact", "Value_chain",
-                 "Changes", "Forecast"):
+                 "Changes", "Forecast", "Credit", "Drivers", "Roadmap", "Trade"):
         for row in wb[name].iter_rows():
             for c in row:
                 if isinstance(c.value, str) and c.value.startswith("="):
@@ -131,3 +131,43 @@ def test_cost_before_financing_matches_reference(values):
     energy = NAJRAN_E * (1 - (1 - d) ** n) / d
     om = A["OPEX"] * ((1 + g) ** n - 1) / g
     assert values["Cover"]["C19"].value == pytest.approx(100 * (A["CAPEX"] + om) / energy)
+
+
+def named(wb, name):
+    sheet, ref = wb.defined_names[name].attr_text.replace("$", "").replace("'", "").split("!")
+    return wb[sheet][ref]
+
+
+def test_credit_ladder_matches_reference(values):
+    # Oman case 3 (2025-26 capex, 25-yr PPA, Ibri sun) re-priced at each rating's default spread.
+    spreads = [A["DS_KSA"], A["DS_A1"], A["DS_A2"], A["DS_A3"], A["DS_BAA1"], A["DS_BAA2"], A["DS_OMN"], A["DS_BA1"]]
+    ratio = (A["CRP_OMN"] - A["CRP_KSA"]) / (A["DS_OMN"] - A["DS_KSA"])
+    rows = named(values, "CR_LADDER")
+    assert len(rows) == len(spreads)
+    for row, ds in zip(rows, spreads):
+        kd, ke = KD + ds - A["DS_KSA"], A["EQ_HURDLE"] + (ds - A["DS_KSA"]) * ratio
+        w = A["GEAR_WACC"] * kd * (1 - A["TAX_OMN"]) + (1 - A["GEAR_WACC"]) * ke
+        ref = lcoe(A["CAPEX"], PVGIS["IBRI3"] * CAL, A["OPEX"], w, 25, A["DEGR"], A["OPEX_ESC"], A["TAX_OMN"], 25)
+        assert row[16].value == pytest.approx(100 * ref, rel=1e-9), row[0].value
+    assert rows[6][6].value == pytest.approx(KD + A["DS_OMN"] - A["DS_KSA"])
+
+
+def test_drivers_bridge_end_matches_reference(values):
+    tracker = list(csv.DictReader((ROOT / "data" / "tracker.csv").read_text().splitlines()))
+    r7 = [t for t in tracker if t["round"] == "R7" and t["id"] in PVGIS]
+    e_r7 = sum(float(t["mw_ac"]) * PVGIS[t["id"]] * CAL for t in r7) / sum(float(t["mw_ac"]) for t in r7)
+    ust = {r["year"]: float(r["ust10_pct"]) / 100 for r in csv.DictReader((ROOT / "data" / "rates.csv").read_text().splitlines())}
+    rate = irr(project_cash_flows(NAJRAN_T, CAPEX_2025, NAJRAN_E, **KSA))
+    rate += (ust["2026"] - ust["2025"]) * (A["GEAR_WACC"] * (1 - A["TAX_KSA"]) + 1 - A["GEAR_WACC"])
+    capex = CAPEX_2025 + (A["MOD_NOV26"] - A["MODULE_PRICE"]) * 1000 * A["DCAC"] + A["WAR_RISK"]
+    assert named(values, "DRV_R8_NOW").value == pytest.approx(100 * lcoe(capex, e_r7, rate=rate, **KSA), abs=1e-7)
+
+
+def test_nama_cost_and_lng_share_match_reference(values):
+    assert named(values, "NAMA_AVG_C").value == pytest.approx(100 * A["NAMA_COST_OMR_M"] / A["FX_OMR"] / A["NAMA_GWH_2025"])
+    share = A["OMN_SOLAR_TWH_2031"] * A["OMN_HR"] / (A["OMN_LNG_MT_2025"] * A["MMBTU_PER_T_LNG"])
+    assert named(values, "TR_LNG_SHARE").value == pytest.approx(share)
+
+
+def test_check_count(values):
+    assert named(values, "N_CHECKS").value == 25
