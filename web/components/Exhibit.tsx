@@ -44,8 +44,9 @@ function download(table: TableData, file: string) {
   URL.revokeObjectURL(url);
 }
 
-export default function Exhibit({ n, title, sub, badge, note, sources, table, file, toggle = true, children }: {
-  n: number;
+/** Exhibit numbers come from a CSS counter in page order, so adding one never renumbers the source. */
+export default function Exhibit({ id, title, sub, badge, note, sources, table, file, toggle = true, children }: {
+  id: string;
   title: string;
   sub?: string;
   badge?: string;
@@ -58,9 +59,9 @@ export default function Exhibit({ n, title, sub, badge, note, sources, table, fi
 }) {
   const [asTable, setAsTable] = useState(false);
   return (
-    <figure className="exhibit" aria-labelledby={`ex${n}`}>
-      <p className="exhibit-n">Exhibit {n}</p>
-      <h3 id={`ex${n}`}>{title}</h3>
+    <figure className="exhibit" id={id} aria-labelledby={`${id}-t`}>
+      <p className="exhibit-n">Exhibit</p>
+      <h3 id={`${id}-t`}>{title}</h3>
       {sub && <p className="sub">{sub}</p>}
       {badge && <p className="badge">{badge}</p>}
       {asTable ? <TableView table={table} /> : children}
