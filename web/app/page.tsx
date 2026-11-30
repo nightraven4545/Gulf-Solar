@@ -91,7 +91,7 @@ export default function Page() {
   const awardRound = h.najran.round.slice(1);
   const ksa = data.history.filter((p) => p.country === "KSA").sort((a, b) => a.t - b.t);
   const firstYear = Math.floor(ksa[0].t);
-  const bidRound = map.projects.find((p) => p.status === "bidding")?.round.slice(1);
+  const bidRound = r7.round.slice(1);
   const nextRound = Number(bidRound) + 1;
   const [omanToday, omanMoves] = [data.presets[2], data.presets[3]];
 
@@ -210,7 +210,7 @@ export default function Page() {
   // Chapter 8: what solar frees
   const brent = tr.oil.brent;
   const peakMonth = month(ev.BRENT_PEAK.date);
-  const impactSeries = ["Tariffs paid", `Oil value at Brent USD ${brent.base} (base case)`, `at USD ${brent.nov26} (${month(meta.asOf)})`, `at USD ${brent.peak} (${peakMonth} peak)`];
+  const impactSeries = ["Tariffs paid", `Oil value at Brent USD ${brent.base} (base case)`, `at USD ${brent.nov26} (${month(brent.nov26Date)})`, `at USD ${brent.peak} (${peakMonth} peak)`];
   const fleets = tr.oil.rows.map((r, i) => ({ ...r, f: [op, ct][i], name: `${r.fleet}, ${[op, ct][i].gw.toFixed(1)} GW` }));
   const impactBars = fleets.flatMap((r) => [r.f.cost, r.base, r.nov26, r.peak].map((value, i) => ({ fleet: r.name, series: impactSeries[i], value })));
   const nama = tr.nama;
@@ -307,7 +307,7 @@ export default function Page() {
                 <li key={l} className={c || undefined}>{l}<span><i style={{ width: `${(v / nama.avgC) * 100}%` }} /><b>{v.toFixed(2)}</b></span></li>
               ))}
             </ul>
-            <p>What Nama PWP pays on average for power, against Najran&apos;s tariff and what Oman&apos;s solar could cost with Saudi-style design</p>
+            <p>What Nama PWP paid on average for power in its latest annual report, against Najran&apos;s tariff and what Oman&apos;s solar could cost with Saudi-style design</p>
           </div>
           <div className="kpi">
             <p className="kpi-v">{dr.r8Now.toFixed(2)}<small>¢/kWh</small></p>
@@ -908,7 +908,7 @@ export default function Page() {
                 ]} />
               </Exhibit>
               <Exhibit id="nama-cost" file="nama-cost.csv"
-                title={`Nama PWP pays an average ${cents(nama.avgC)} a kWh for power, ${nama.xNajran.toFixed(1)} times Najran's tariff and ${nama.xOman3.toFixed(1)} times what Oman's solar could cost with Saudi-style design`}
+                title={`In its latest annual report Nama PWP paid an average ${cents(nama.avgC)} a kWh for power, ${nama.xNajran.toFixed(1)} times Najran's tariff and ${nama.xOman3.toFixed(1)} times what Oman's solar could cost with Saudi-style design`}
                 sub={`US cents per kWh. Nama's figure is its main-grid purchase cost over the energy it bought: OMR ${nama.costOmrM}m for ${num(nama.gwh)} GWh.`}
                 note="Nama PWP Annual Report; model Trade and Oman tabs"
                 sources={src("S84", "S55")}
@@ -931,7 +931,7 @@ export default function Page() {
                 <p className="prose">
                   Oman burns gas for power, so its solar saves gas that could be sold as LNG instead. The gas its {planYear} solar plan saves equals{" "}
                   {pct(gas.share, 0)} of a year&apos;s LNG exports of {gas.lngMt2025} Mt. That gas is worth USD {(gas.base / 1000).toFixed(2)}bn a year at the base
-                  netback and USD {(gas.nov26 / 1000).toFixed(2)}bn at {month(meta.asOf)} prices.
+                  netback and USD {(gas.nov26 / 1000).toFixed(2)}bn at {month(brent.nov26Date)} prices.
                 </p>
                 <div className="kpis duo">
                   <div className="kpi">

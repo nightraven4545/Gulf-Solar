@@ -76,6 +76,10 @@ def case(m):
               "Masdar, ACWA, EDF, KEPCO, SPIC, Jinko Power", ", ".join(t["Lead sponsor"] for t in omn_pv))]
 
     r7 = [x for x in m.rows("R7_TABLE") if x[0]]
+    round_of = {t["ID"]: t["Round"] for t in tr}
+    srcs = {s["id"]: s for s in rows("sources.csv")}
+    # The date of the first source behind an input, so a price is labelled with when it was quoted
+    src_date = lambda aid: srcs[next(a for a in rows("assumptions.csv") if a["id"] == aid)["source_id"].split(";")[0]]["date"]
     region = {t["ID"]: t["Region"] for t in tr}
     country = {t["ID"]: t["Country"] for t in tr}
     r6 = [e["Tariff USc/kWh"] for e in eng if e["Round"] == "R6"]
@@ -93,7 +97,9 @@ def case(m):
         ("Tax rate", 9, "share"), ("PPA term", 10, "years"), ("WACC", 12, "share"),
         ("Tariff at hurdle returns", 16, "USc/kWh"))]
     lad_ws, lad_ref = m.ref("CR_LADDER")
-    spreads = [lad_ws.cell(row=c[0].row, column=18).value for c in lad_ws[lad_ref]]
+    top = lad_ws[lad_ref][0][0].row
+    col = next(c.column for c in lad_ws[top - 1] if c.value == "Default spread")  # find the column by its header, not its position
+    spreads = [lad_ws.cell(row=c[0].row, column=col).value for c in lad_ws[lad_ref]]
     step = lambda name, col: [{"step": x[0], "value": x[col], "delta": x[col + 1]} for x in m.rows(name)]
     deals = keyed(m, "DEALS", ("id", "project", "country", "mw", "award", "fc", "cod", "months", "debtUsdm", "debtPerKw",
                                "epc", "lenders", "sources"))
@@ -132,7 +138,7 @@ def case(m):
         "whtbt": {"waccs": m.rows("WHTBT")[0][1:], "lives": [[int(x[0])] + x[1:] for x in m.rows("WHTBT")[1:]],
                   "hurdle": m["WACC_KSA"], "mw": najran["MWac"]},
         "bridge": [{"name": k, "value": v} for k, v in wf.items()],
-        "round7": {"rates": {"low": m["R7_RATE_LO"], "mid": m["R7_RATE_MID"], "high": m["R7_RATE_HI"]},
+        "round7": {"round": round_of[r7[0][0]], "rates": {"low": m["R7_RATE_LO"], "mid": m["R7_RATE_MID"], "high": m["R7_RATE_HI"]},
                    "midAvg": m["R7_MID_AVG"], "r6": [min(r6), max(r6)],
                    "bidsClosed": next(e["date"] for e in road if e["id"] == "R7_BIDS"),
                    "sites": [{"id": x[0], "project": x[1], "region": region[x[0]], "mw": x[2], "energy": x[3],
@@ -176,7 +182,8 @@ def case(m):
         "trade": {
             "deals": deals,
             "oil": {"rows": [{"fleet": x[0], "mbbl": x[1], "base": x[4], "nov26": x[5], "peak": x[6]} for x in m.rows("TR_OIL")],
-                    "brent": {"base": m["BRENT"], "nov26": m["BRENT_NOV26"], "peak": m["BRENT_PEAK26"]},
+                    "brent": {"base": m["BRENT"], "nov26": m["BRENT_NOV26"], "peak": m["BRENT_PEAK26"],
+                              "nov26Date": src_date("BRENT_NOV26")},
                     "discount": m["OIL_DISC"], "hormuzMbd": m["HORMUZ_MBD"], "bypassMbd": m["HORMUZ_BYPASS_MBD"],
                     "pipelineMbd": m["EW_PIPE_MBD"], "bypassShare": m["TR_BYPASS_SHARE"]},
             "gas": {"lngMt2025": m["OMN_LNG_MT_2025"], "lngMmbtu": m["TR_LNG_MMBTU"], "savedMmbtu": m["TR_GAS_SAVED"],

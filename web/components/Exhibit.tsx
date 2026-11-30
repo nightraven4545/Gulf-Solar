@@ -41,7 +41,7 @@ function download(table: TableData, file: string) {
   a.href = url;
   a.download = file;
   a.click();
-  URL.revokeObjectURL(url);
+  setTimeout(() => URL.revokeObjectURL(url)); // revoking in the same tick can cancel the download in some browsers
 }
 
 /** Exhibit numbers come from a CSS counter in page order, so adding one never renumbers the source. */
