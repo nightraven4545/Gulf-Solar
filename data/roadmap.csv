@@ -1,0 +1,34 @@
+id,date,country,stream,event,value_id,status,source_ids
+OMN_SPOT,2022-01,Oman,Regulation,Oman's electricity spot market opens alongside the PPAs,,done,S84
+PIF_PPA,2025-07,KSA,Tender,SPPC signs PPAs with ACWA Power and Badeel for the PIF-track solar and wind portfolio,PIF_ACWA_GW,done,S15
+SERA,2025-09,KSA,Regulation,WERA becomes the Saudi Electricity Regulatory Authority; water moves to the Saudi Water Authority,,done,S97
+R6_AWARD,2025-10,KSA,Tender,Round 6 awarded; Masdar's Najran bid sets the low,,done,S14
+PIF_FC,2025-12,KSA,Credit,Financial close on the PIF-track portfolio,PIF_ACWA_GW,done,S16
+IBRI3_FC,2026-01,Oman,Storage,Ibri III reaches financial close as Oman's first solar plant with batteries,,done,S25
+HORMUZ,2026-02,Region,Trade,War with Iran begins and tanker traffic through the Strait of Hormuz largely stops,HORMUZ_MBD,done,S105;S77
+EW_FULL,2026-04,KSA,Trade,East-West pipeline back at full capacity after attacks,EW_PIPE_MBD,done,S78
+BRENT_PEAK,2026-04-30,Region,Trade,Brent reaches its 2026 intraday high,BRENT_PEAK26,done,S74
+OGREEN,2026-05,Oman,Tender,Nama PWP signs the O-Green hybrid solar-wind-storage PPA,OGREEN_GW,done,S92
+MOODYS_KSA,2026-05,KSA,Credit,Moody's affirms Saudi Arabia with a stable outlook,,done,S89
+BESS_G2,2026-07,KSA,Storage,SPPC qualifies bidders for the second battery group,BESS_G2_GW,done,S95
+AL_KAMIL,2026-07,Oman,Tender,Al Kamil I awarded to EDF with ONEIC and OQ Alternative Energy,,done,S90;S91
+MOODYS_NAMA,2026-07-24,Oman,Credit,Moody's keeps Nama PWP aligned with the Oman sovereign,,done,S85
+BESS_G1,2026-08-24,KSA,Storage,SPPC awards the first battery group to ACWA Power and ENGIE,BESS_G1_GW,done,S46
+EW_SHUT,2026-09,KSA,Trade,Drone attacks shut the East-West pipeline for several days,HORMUZ_BYPASS_MBD,done,S77;S105
+R7_BIDS,2026-09-13,KSA,Tender,Round 7 bids submitted,,done,S38;S67
+FED_HIKE,2026-09-16,Region,Credit,US Fed raises its policy rate,FED_UPPER,done,S70
+SAMA_HIKE,2026-09-17,KSA,Credit,SAMA follows the Fed under the riyal peg,SAMA_REPO,done,S71
+CBO_HIKE,2026-09-17,Oman,Credit,Central Bank of Oman follows the Fed under the rial peg,OMN_REPO,done,S72
+SP_OMAN,2026-09-27,Oman,Credit,S&P affirms Oman with a stable outlook,,done,S88
+EGYPT_LINK,2026-10,KSA,Grid,Saudi-Egypt link runs trial operation of its second phase,KSA_EGY_MW,planned,S82
+JKM_HIGH,2026-10-22,Region,Trade,JKM reaches a four-year high as Asian winter buying starts,JKM_OCT26,done,S75;S76
+TARIFF_ANN,2026-10-26,KSA,Regulation,Saudi Energy announces an electricity tariff adjustment for January,,done,S96
+GCCIA_BUILD,2026-11-03,Oman,Grid,Construction of the Ibri to Al Sila GCCIA link passes a third,,done,S81
+R8_RFQ,2026-11-11,KSA,Tender,Round 8 request for qualification issued for solar and wind,R8_GW,done,S94;S39
+R7_FRONT,2026-11-17,KSA,Tender,Round 7 frontrunners emerge; awards expected by year-end,,done,S93
+ASOF,2026-11-30,,,Analysis cut-off,,,
+OMN_RFP26,2026-12,Oman,Tender,"Nama PWP plans RFPs for Al Kamil II, Sinaw and Adam solar",OMN_RFP26_GW,planned,S84
+OMN_RTC,2026-12,Oman,Storage,"Nama PWP plans to award a round-the-clock solar, wind and battery project",OMN_RTC_GW,planned,S84
+TARIFF_EFF,2027-01,KSA,Regulation,Revised Saudi electricity tariffs take effect,,planned,S96
+GCCIA_SVC,2027-12,Oman,Grid,Oman's direct GCCIA link enters service,GCCIA_OMN_MW,planned,S80;S81
+OMN_2031,2031-12,Oman,Grid,Renewables reach their planned share of Oman's generation,OMN_RE_2031,planned,S86

@@ -1,4 +1,5 @@
 import csv
+import re
 from pathlib import Path
 
 DATA = Path(__file__).resolve().parents[1] / "data"
@@ -14,7 +15,9 @@ def test_every_reference_resolves():
     refs += [s for r in load("assumptions.csv") for s in r["source_id"].split(";") if s]
     refs += [r["source_id"] for r in load("capex_evidence.csv")]
     refs += [r["source_id"] for name in ("milestones.csv", "rates.csv") for r in load(name)]
-    refs += [s for r in load("value_chain.csv") for s in r["source_id"].split(";")]
+    refs += [s for r in load("value_chain.csv") for s in r["source_id"].split(";") if s]
+    refs += [s for name in ("deals.csv", "risks.csv", "roadmap.csv", "routes.csv", "ratings.csv")
+             for r in load(name) for s in r["source_ids"].split(";") if s]
     assert set(refs) <= ids
 
 
@@ -37,3 +40,37 @@ def test_analysed_rows_have_a_tariff():
 def test_ranges_bracket_base_values():
     for r in load("assumptions.csv"):
         assert float(r["low"]) <= float(r["value"]) <= float(r["high"]), r["id"]
+
+
+def test_deals_match_tracker_and_milestones():
+    tracker = {r["id"] for r in load("tracker.csv")}
+    names = {r["id"]: r["project"].split(" (")[0] for r in load("tracker.csv")}
+    fc = {r["project"]: r["date"][:7] for r in load("milestones.csv") if r["milestone"] == "Financial close"}
+    matched = 0
+    for d in load("deals.csv"):
+        assert d["id"] in tracker, d["id"]
+        if d["fc_date"] and names[d["id"]] in fc:
+            assert d["fc_date"][:7] == fc[names[d["id"]]], d["id"]
+            matched += 1
+    assert matched == len(fc)
+
+
+def test_value_and_capacity_ids_are_inputs():
+    ids = {r["id"] for r in load("assumptions.csv")}
+    used = [r["value_id"] for r in load("roadmap.csv")] + [r["capacity_id"] for r in load("routes.csv")]
+    assert {u for u in used if u} <= ids
+
+
+def test_categories_use_allowed_words():
+    assert {r["stream"] for r in load("roadmap.csv") if r["id"] != "ASOF"} <= {
+        "Tender", "Regulation", "Credit", "Grid", "Storage", "Trade"}
+    assert {r["kind"] for r in load("routes.csv")} <= {"crude", "lng", "power", "port", "chokepoint"}
+    assert {r["status"] for r in load("routes.csv")} <= {"operating", "planned", "disrupted"}
+    for r in load("risks.csv"):
+        assert all(r[k] in ("Carries", "Shares", "") for k in ("buyer", "sponsor", "lender", "government")), r
+
+
+def test_no_quantities_in_roadmap_or_route_text():
+    qty = re.compile(r"\d\s*(GW|MW|%|USD|Mt|kb/d)")
+    text = [r["event"] for r in load("roadmap.csv")] + [r[k] for r in load("routes.csv") for k in ("name", "via")]
+    assert not [t for t in text if qty.search(t)]

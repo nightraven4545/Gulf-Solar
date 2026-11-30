@@ -69,3 +69,44 @@ OMN_SOLAR_TWH_2031,Oman,Oman solar generation 2031 (PWP plan),23.26,23.26,23.26,
 OMN_DEMAND_2031,Oman,Oman MIS demand 2031,69,69,69,TWh,Reported,S55,
 OMN_RE_2030,Oman,Oman renewables share 2030 (PWP plan),0.30,0.30,0.30,share,Reported,S55,
 KSA_COMMISSION_2026,Context,Saudi solar and wind scheduled to commission in 2026,7.0,7.0,7.0,GW,Reported,S45,
+DS_A1,Credit,Default spread for an A1 sovereign,0.0060,0.0060,0.0060,share,Reported,S22,Damodaran's rating-based spread (January 2026)
+DS_A2,Credit,Default spread for an A2 sovereign,0.0072,0.0072,0.0072,share,Reported,S22,Damodaran's rating-based spread (January 2026)
+DS_A3,Credit,Default spread for an A3 sovereign,0.0102,0.0102,0.0102,share,Reported,S22,Damodaran's rating-based spread (January 2026)
+DS_BAA1,Credit,Default spread for a Baa1 sovereign,0.0136,0.0136,0.0136,share,Reported,S22,Damodaran's rating-based spread (January 2026)
+DS_BAA2,Credit,Default spread for a Baa2 sovereign,0.0162,0.0162,0.0162,share,Reported,S22,Damodaran's rating-based spread (January 2026)
+DS_BA1,Credit,Default spread for a Ba1 sovereign,0.0213,0.0213,0.0213,share,Reported,S22,"Damodaran's rating-based spread (January 2026); one notch below Oman"
+MOD_MAR26,Drivers,TOPCon module price outside China (18 Mar 2026),0.104,0.104,0.104,USD/Wdc,Reported,S68,InfoLink average; the 2026 low
+MOD_NOV26,Drivers,TOPCon module price outside China (18 Nov 2026),0.114,0.114,0.114,USD/Wdc,Reported,S69,InfoLink average; unchanged on the week
+WAR_RISK,Drivers,War-risk premium on delivered capex,10,0,30,USD/kWac,Assumed,,"Insurance, freight rerouting and schedule contingency while Gulf shipping is disrupted. Low is open shipping; high is a strait closed for the whole build"
+BRENT_NOV26,Drivers,Brent in November-December 2026,100,92,104,USD/bbl,Reported,S73,EIA November STEO; the range brackets November trading
+BRENT_PEAK26,Drivers,Brent 2026 intraday peak (30 April),126,126,126,USD/bbl,Reported,S74,
+FED_UPPER,Drivers,US federal funds target range (upper),0.04,0.04,0.04,per yr,Reported,S70,Raised 16 September 2026; held 28 October
+FED_LOWER,Drivers,US federal funds target range (lower),0.0375,0.0375,0.0375,per yr,Reported,S70,
+SAMA_REPO,Drivers,SAMA repo rate,0.045,0.045,0.045,per yr,Reported,S71,Raised 17 September 2026 with the Fed under the riyal peg
+OMN_REPO,Drivers,Central Bank of Oman repo rate,0.045,0.045,0.045,per yr,Reported,S72,Raised 17 September 2026 with the Fed under the rial peg
+HORMUZ_MBD,Drivers,Oil flows through the Strait of Hormuz (Aug 2026),7.6,7.6,7.6,mb/d,Reported,S77,IEA: 13.1 mb/d below pre-war
+HORMUZ_BYPASS_MBD,Drivers,Hormuz losses offset by bypass routes,2.8,2.8,2.8,mb/d,Reported,S77,IEA: average since the conflict began
+EW_PIPE_MBD,Drivers,East-West crude pipeline capacity,7,5.8,7,mb/d,Reported,S78;S105,Full capacity in April 2026; 5.8 mb/d on 6 October after the September attacks
+R8_GW,Roadmap,Saudi Round 8 (solar and wind),3.2,3.2,3.2,GW,Reported,S94,1.9 GW PV and 1.3 GW wind; RFQ November 2026
+BESS_G1_GW,Roadmap,First SPPC battery group (power),2,2,2,GW,Reported,S46,Four 500 MW / 2 GWh projects; energy in BESS_R1_GWH
+BESS_G2_GW,Roadmap,Second SPPC battery group (power),3,3,3,GW,Reported,S47;S95,Six 500 MW / 2 GWh projects; energy in BESS_R2_GWH
+PIF_ACWA_GW,Roadmap,PIF-track portfolio signed with ACWA Power and Badeel (2025),15,15,15,GW,Reported,S15;S16,12 GW PV and 3 GW wind; financial close December 2025
+OGREEN_GW,Roadmap,O-Green hybrid PPA with Nama PWP,2.7,2.7,2.7,GW,Reported,S92,"Solar, wind and storage"
+OMN_RFP26_GW,Roadmap,Oman solar RFPs planned for 2026,2.5,2.5,2.5,GW,Reported,S84,"Al Kamil II, Sinaw and Adam; some with batteries"
+OMN_RTC_GW,Roadmap,Oman round-the-clock renewable project,1.0,1.0,1.0,GW,Reported,S84,"Solar, wind and batteries at a capacity factor above 70%; award planned in 2026"
+GCCIA_OMN_MW,Roadmap,GCCIA Oman link net transfer capacity,1200,1200,1700,MW,Reported,S80;S81,Net transfer capacity; 1700 MW gross; due in service by end-2027
+KSA_EGY_MW,Roadmap,Saudi-Egypt interconnector capacity,3000,1500,3000,MW,Reported,S82,First 1500 MW phase complete; second phase in trials (October 2026)
+OMN_RE_2031,Roadmap,Oman renewables share of generation 2031 (PWP plan),0.39,0.39,0.39,share,Reported,S86,
+OMN_PEAK_2024,Roadmap,Oman MIS peak demand 2024,7503,7503,7503,MW,Reported,S86,Base year of the 7-Year Statement
+OMN_PEAK_2025,Roadmap,Oman MIS peak demand 2025,7863,7863,7863,MW,Reported,S84,
+OMN_PEAK_2031,Roadmap,Oman MIS peak demand 2031 (PWP plan),12198,12198,12198,MW,Reported,S86,
+OMN_PEAK_CAGR,Roadmap,Oman MIS peak demand growth 2024-2031 (PWP),0.072,0.072,0.072,per yr,Reported,S86,
+OMN_LNG_MT_2025,Trade,Oman LNG exports 2025,11.9,11.9,11.9,Mt,Reported,S79,Above the 10.4 Mtpa nameplate; loaded at Qalhat outside the strait
+MMBTU_PER_T_LNG,Trade,Energy in a tonne of LNG,52,51,53.4,MMBtu/t,Assumed,,Common trade conversion; IGU's pocketbook gives 53.4 and composition moves it
+NAMA_COST_OMR_M,Trade,Nama PWP MIS power purchase cost 2025,731.4,731.4,731.4,OMR m,Reported,S84,
+NAMA_GWH_2025,Trade,Nama PWP MIS energy purchased 2025,43826,43826,43826,GWh,Reported,S84,
+FX_OMR,Trade,OMR per USD,0.3845,0.3845,0.3845,OMR/USD,Reported,S87,Fixed peg since 1986
+HYDROM_GW,Trade,Renewable capacity behind Hydrom's awarded hydrogen projects,34.8,34.8,34.8,GW,Reported,S83,
+HYDROM_MTPA,Trade,Green hydrogen output of Hydrom's awards by 2030,1.38,1.38,1.38,Mtpa,Reported,S83,
+LINK_LF,Trade,Share of hours the GCCIA link exports at full net capacity,0.5,0.3,0.8,share,Assumed,,Ceiling case for an export market that does not yet exist; daytime solar surplus alone would sit near the low end
+JKM_OCT26,Trade,JKM LNG spot (22 October 2026),30.76,30.0,31.9,USD/MMBtu,Reported,S75;S76,Four-year high; high USD 31s by 23 October

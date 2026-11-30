@@ -1,0 +1,17 @@
+risk,market,buyer,sponsor,lender,government,mechanism,source_ids
+Volume,KSA,,Carries,Shares,,"Energy-only PPA: SPPC pays for each kWh delivered, so sun and plant availability sit with the project; lenders size debt on a conservative output case",S09;S18
+Price,KSA,Carries,Shares,,,"Flat tariff for the whole PPA term and no merchant exposure: the buyer takes the market price, the sponsor takes O&M cost inflation",S09;S14
+Curtailment,KSA,Carries,Shares,,,"Typical Gulf IPP practice: the buyer pays deemed energy when the grid cannot take output; short outages below the contract threshold stay with the project",S18
+FX,KSA,,,,Carries,"Tariff set in halalas and paid in riyals; the riyal's peg to the dollar keeps revenue matched to dollar debt service",S14
+Change in law,KSA,Carries,,,Shares,"Typical Gulf IPP practice: a change in law that raises project costs passes to the buyer as a tariff adjustment",S09
+Termination,KSA,Carries,,Shares,Shares,"Typical Gulf IPP practice: on buyer default or political force majeure the buyer pays a termination sum that covers senior debt and part of equity",S20
+Buyer payment,KSA,Shares,,Shares,Carries,"SPPC is the single state buyer, so payment rests on the sovereign's own credit and the budget that funds the buyer",S89;S18
+Construction,KSA,,Carries,Shares,,"Fixed-price, date-certain EPC: the contractor pays delay damages, the sponsor funds overruns, lenders release debt against completion tests",S51;S99
+Volume,Oman,,Carries,Shares,,"Payment per kWh delivered; PPA clause text is not public, so this follows typical Gulf IPP practice",S62;S84
+Price,Oman,Carries,Shares,,,"Tariff fixed for a PPA term shorter than Saudi Arabia's, so the sponsor also carries the value of the plant after the contract ends",S62;S84
+Curtailment,Oman,Carries,Shares,,,"Typical Gulf IPP practice: deemed energy for grid-caused curtailment; Nama PWP dispatches the system and runs a spot market alongside the PPAs",S84;S85
+FX,Oman,,,,Carries,"Tariff in rials; the rial's long-standing peg to the dollar keeps revenue matched to dollar debt service",S87
+Change in law,Oman,Carries,,,Shares,"Typical Gulf IPP practice: change-in-law costs pass through the PPA, and Nama PWP recovers them through the regulated bulk supply tariff",S85
+Termination,Oman,Carries,,Shares,Shares,"Typical Gulf IPP practice: termination sum on buyer default; Ministry of Finance support under Article 67 of the Sector Law stands behind Nama PWP while the state owns it",S85
+Buyer payment,Oman,Shares,,Shares,Carries,"Distribution companies pay Nama PWP late, so it leans on a short-term working-capital facility; Article 67 commits the Ministry of Finance to fund it",S85
+Construction,Oman,,Carries,Shares,,"Fixed-price EPC with Chinese contractors (Shanghai Electric, CPECC, Shanxi Installation); the sponsor funds overruns",S63;S54;S91

@@ -1,6 +1,8 @@
-segment,who,example,source_id
-Modules,Chinese manufacturers,LONGi supplied 1.29 GW of modules to L&T for a Saudi plant,S52
-EPC,Indian and Chinese contractors,L&T (Sudair 1.5 GW); PowerChina (Al Masa'a and Al Henakiyah 2); CPECC (Ibri III in Oman),S51;S53;S54
-Debt,Saudi and international banks,"Al Sadawi: Standard Chartered, KEXIM, ADCB, BNP Paribas, ADIB, Bank of China, HSBC, Societe Generale. Haden, Muwayh, Al Khushaybi: Banque Saudi Fransi, Mizuho, Riyad Bank, SNB, Standard Chartered, Emirates NBD, FAB, HSBC",S18;S20
-Equity,Strategic sponsors,"ACWA Power (35.1% of the 2025 PIF projects) with Badeel (PIF) and SAPCO (Aramco); Masdar with KEPCO and GD Power at Al Sadawi",S43;S15;S18
-Offtake,The state,SPPC buys all output under 25-year energy-only PPAs,S09;S18
+segment,who,example,source_id,part,page
+Modules,Chinese manufacturers,LONGi supplied 1.29 GW of modules to L&T for a Saudi plant,S52,Hardware,Chinese makers: LONGi supplied the modules for an L&T-built Saudi plant
+EPC,Indian and Chinese contractors,L&T (Sudair 1.5 GW); PowerChina (Al Masa'a and Al Henakiyah 2); CPECC (Ibri III in Oman),S51;S53;S54,EPC and fees,"L&T (Sudair), PowerChina (Al Masa'a, Al Henakiyah 2), CPECC (Ibri III); sponsors' development fees"
+O&M,Plant operators,Often a sponsor affiliate,,O&M,"Plant operator, often a sponsor affiliate"
+Debt,Saudi and international banks,"Al Sadawi: Standard Chartered, KEXIM, ADCB, BNP Paribas, ADIB, Bank of China, HSBC, Societe Generale. Haden, Muwayh, Al Khushaybi: Banque Saudi Fransi, Mizuho, Riyad Bank, SNB, Standard Chartered, Emirates NBD, FAB, HSBC",S18;S20,,
+Equity,Strategic sponsors,ACWA Power (35.1% of the 2025 PIF projects) with Badeel (PIF) and SAPCO (Aramco); Masdar with KEPCO and GD Power at Al Sadawi,S43;S15;S18,Return on capital,"Banks (SNB, Riyad Bank, HSBC, KEXIM, Mizuho) and sponsors: ACWA Power with PIF's Badeel and Aramco's SAPCO; Masdar"
+Offtake,The state,SPPC buys all output under 25-year energy-only PPAs,S09;S18,,
+Tax,The state,ZATCA collects corporate tax and Zakat,,Tax and Zakat,The state (ZATCA)

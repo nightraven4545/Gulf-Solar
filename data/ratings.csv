@@ -1,0 +1,5 @@
+entity,role,agency,rating,outlook,date,source_ids
+Saudi Arabia,Sovereign,Moody's,Aa3,Stable,2026-05,S89
+Oman,Sovereign,Moody's,Baa3,Stable,2026-07,S85
+Oman,Sovereign,S&P,BBB-,Stable,2026-09,S88
+Nama PWP,Offtaker,Moody's,Baa3,Stable,2026-07,S85

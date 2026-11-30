@@ -1,0 +1,19 @@
+id,fc_date,cod_date,epc,lenders,debt_usd_m,source_ids,note
+SAKAKA,2018-11,,,Natixis (underwrote all debt); Arab National Bank (equity bridge),,S98,Debt amount not split from the total package
+SUDAIR,2021-08,2024-12,Larsen & Toubro,Mizuho; Riyad Bank; Korea Development Bank; APICORP; Al Rajhi Bank; Standard Chartered,,S36;S51;S99;S43,Soft mini-perm; debt amount not disclosed
+SHUAIBAH1,2023-08,2024-11,,National Development Fund; Bank Saudi Fransi; First Abu Dhabi Bank; Mizuho; Riyad Bank; Saudi National Bank; Standard Chartered; Saudi Investment Bank,,S100;S101,Financial close after Badeel and SAPCO joined; senior debt disclosed for Shuaibah 1 and 2 together
+HADEN,2024-09,,,Banque Saudi Fransi; Mizuho; Riyad Bank; SNB; Standard Chartered; Emirates NBD; FAB; HSBC,,S20,Senior debt disclosed for Haden; Muwayh and Al Khushaybi together
+MUWAYH,2024-09,,,Banque Saudi Fransi; Mizuho; Riyad Bank; SNB; Standard Chartered; Emirates NBD; FAB; HSBC,,S20,Senior debt disclosed for Haden; Muwayh and Al Khushaybi together
+KHUSHAYBI,2024-09,,,Banque Saudi Fransi; Mizuho; Riyad Bank; SNB; Standard Chartered; Emirates NBD; FAB; HSBC,,S20,Senior debt disclosed for Haden; Muwayh and Al Khushaybi together
+RABIGH2,2025-05,,,Al Rajhi Bank; ADCB; SMTB; DBS Bank (Hong Kong),,S102,Financing total disclosed in riyals; debt not split out
+SADAWI,2025-08,2027-06,,Standard Chartered; KEXIM; ADCB; BNP Paribas; ADIB; Bank of China; HSBC; Societe Generale,,S18,COD is the target
+BISHA,2025-12,,,,,S16,Portfolio close for the PIF-track projects; lenders and per-project debt not itemised
+HUMAIJ,2025-12,,,,,S16,Portfolio close for the PIF-track projects; lenders and per-project debt not itemised
+KHULAIS,2025-12,,,,,S16,Portfolio close for the PIF-track projects; lenders and per-project debt not itemised
+AFIF1,2025-12,,,,,S16,Portfolio close for the PIF-track projects; lenders and per-project debt not itemised
+AFIF2,2025-12,,,,,S16,Portfolio close for the PIF-track projects; lenders and per-project debt not itemised
+IBRI2,2020-03,2022-01,,AIIB; Bank Muscat; Riyad Bank; Siemens Bank; Standard Chartered; Warba Bank,275,S103;S60;S61,COD date is the inauguration
+MANAH1,2023-12,2025-03,Shanghai Electric,Societe Generale; Korea Eximbank; Bank Muscat,301.8,S104;S62;S63;S84,Nama PWP reports COD in the first quarter of 2025
+MANAH2,,2024-12,,,,S65;S64,Funded from Sembcorp cash and external loans; lenders not named
+IBRI3,2026-01,2027-05,CPECC,Natixis CIB; First Abu Dhabi Bank,,S25;S54;S55,Debt amount not disclosed
+AL_KAMIL1,,,Shanxi Installation Group,,,S90;S91,Financial close not announced
