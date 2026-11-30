@@ -98,12 +98,14 @@ img { max-width: 100%; }
 .hero-body { position: relative; z-index: 2; padding-top: 32px; padding-bottom: 48px; }
 .hero :focus-visible { outline-color: var(--sun-1); }
 @media (min-width: 900px) {
-  .hero-img { position: absolute; inset: 0; height: 100%; aspect-ratio: auto; }
+  /* The arrays sit right of centre in the scene; anchor the crop there so they land in the clear part of the scrim */
+  .hero-img { position: absolute; inset: 0; height: 100%; aspect-ratio: auto; object-position: 72% 50%; }
   .hero::after {
     content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
     background:
-      linear-gradient(0deg, rgb(15 25 35 / 0.96) 0%, rgb(15 25 35 / 0.9) 30%, rgb(15 25 35 / 0) 62%),
-      linear-gradient(90deg, rgb(15 25 35 / 0.94) 0%, rgb(15 25 35 / 0.84) 48%, rgb(15 25 35 / 0.4) 100%);
+      /* Dark under the text column (4.5:1 for white text on sand), clear on the right so the plant shows */
+      linear-gradient(0deg, rgb(15 25 35 / 0.96) 0%, rgb(15 25 35 / 0.88) 28%, rgb(15 25 35 / 0) 50%),
+      linear-gradient(90deg, rgb(15 25 35 / 0.94) 0%, rgb(15 25 35 / 0.88) 55%, rgb(15 25 35 / 0.25) 80%, rgb(15 25 35 / 0.1) 100%);
   }
   .hero-body { padding-top: clamp(56px, 9vh, 96px); padding-bottom: 56px; }
 }
