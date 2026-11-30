@@ -1,0 +1,106 @@
+[
+ {
+  "file": "s2-SAKAKA.jpg",
+  "item": "S2C_MSIL2A_20261114T080201_R035_T37RFN_20261114T105805",
+  "datetime": "2026-11-14T08:02:01.025000Z",
+  "eo:cloud_cover": 0.000269,
+  "bbox": [
+   40.064867,
+   29.700251,
+   40.126933,
+   29.754149
+  ],
+  "render_url": "https://planetarycomputer.microsoft.com/api/data/v1/item/bbox/40.064867,29.700251,40.126933,29.754149/640x640.png?item=S2C_MSIL2A_20261114T080201_R035_T37RFN_20261114T105805&collection=sentinel-2-l2a&assets=B04&assets=B03&assets=B02&rescale=1000,6000&color_formula=Gamma+RGB+1.4&resampling=bilinear"
+ },
+ {
+  "file": "s2-SHUAIBAH1.jpg",
+  "item": "S2C_MSIL2A_20261101T075051_R135_T37QEC_20261102T144448",
+  "datetime": "2026-11-01T07:50:51.025000Z",
+  "eo:cloud_cover": 0.034237,
+  "bbox": [
+   39.556384,
+   20.709851,
+   39.614016,
+   20.763749
+  ],
+  "render_url": "https://planetarycomputer.microsoft.com/api/data/v1/item/bbox/39.556384,20.709851,39.614016,20.763749/640x640.png?item=S2C_MSIL2A_20261101T075051_R135_T37QEC_20261102T144448&collection=sentinel-2-l2a&assets=B04&assets=B03&assets=B02&rescale=1000,6000&color_formula=Gamma+RGB+1.4&resampling=bilinear"
+ },
+ {
+  "file": "s2-SUDAIR.jpg",
+  "item": "S2C_MSIL2A_20261115T073151_R049_T38RNP_20261115T105110",
+  "datetime": "2026-11-15T07:31:51.025000Z",
+  "eo:cloud_cover": 0.000451,
+  "bbox": [
+   45.556375,
+   25.739151,
+   45.616225,
+   25.793049
+  ],
+  "render_url": "https://planetarycomputer.microsoft.com/api/data/v1/item/bbox/45.556375,25.739151,45.616225,25.793049/640x640.png?item=S2C_MSIL2A_20261115T073151_R049_T38RNP_20261115T105110&collection=sentinel-2-l2a&assets=B04&assets=B03&assets=B02&rescale=1000,6000&color_formula=Gamma+RGB+1.4&resampling=bilinear"
+ },
+ {
+  "file": "s2-SADAWI.jpg",
+  "item": "S2C_MSIL2A_20261115T073151_R049_T38RPS_20261115T105110",
+  "datetime": "2026-11-15T07:31:51.025000Z",
+  "eo:cloud_cover": 0.000534,
+  "bbox": [
+   46.404328,
+   28.147751,
+   46.465472,
+   28.201649
+  ],
+  "render_url": "https://planetarycomputer.microsoft.com/api/data/v1/item/bbox/46.404328,28.147751,46.465472,28.201649/640x640.png?item=S2C_MSIL2A_20261115T073151_R049_T38RPS_20261115T105110&collection=sentinel-2-l2a&assets=B04&assets=B03&assets=B02&rescale=1000,6000&color_formula=Gamma+RGB+1.4&resampling=bilinear"
+ },
+ {
+  "file": "s2-IBRI2.jpg",
+  "item": "S2A_MSIL2A_20261115T065311_R020_T40QDL_20261115T114103",
+  "datetime": "2026-11-15T06:53:11.024000Z",
+  "eo:cloud_cover": 0.000113,
+  "bbox": [
+   56.167579,
+   23.302084,
+   56.265421,
+   23.391916
+  ],
+  "render_url": "https://planetarycomputer.microsoft.com/api/data/v1/item/bbox/56.167579,23.302084,56.265421,23.391916/640x640.png?item=S2A_MSIL2A_20261115T065311_R020_T40QDL_20261115T114103&collection=sentinel-2-l2a&assets=B04&assets=B03&assets=B02&rescale=1000,6000&color_formula=Gamma+RGB+1.4&resampling=bilinear"
+ },
+ {
+  "file": "s2-MANAH1.jpg",
+  "item": "S2B_MSIL2A_20261115T064139_R120_T40QEL_20261115T102730",
+  "datetime": "2026-11-15T06:41:39.024000Z",
+  "eo:cloud_cover": 0.102203,
+  "bbox": [
+   57.632476,
+   22.573468,
+   57.710324,
+   22.645332
+  ],
+  "render_url": "https://planetarycomputer.microsoft.com/api/data/v1/item/bbox/57.632476,22.573468,57.710324,22.645332/640x640.png?item=S2B_MSIL2A_20261115T064139_R120_T40QEL_20261115T102730&collection=sentinel-2-l2a&assets=B04&assets=B03&assets=B02&rescale=1000,6000&color_formula=Gamma+RGB+1.4&resampling=bilinear"
+ },
+ {
+  "file": "s2-hero-1920.jpg",
+  "item": "S2C_MSIL2A_20261101T075051_R135_T37QEC_20261102T144448",
+  "datetime": "2026-11-01T07:50:51.025000Z",
+  "eo:cloud_cover": 0.034237,
+  "bbox": [
+   39.470047,
+   20.711313,
+   39.642953,
+   20.778687
+  ],
+  "render_url": "https://planetarycomputer.microsoft.com/api/data/v1/item/bbox/39.470047,20.711313,39.642953,20.778687/1920x800.png?item=S2C_MSIL2A_20261101T075051_R135_T37QEC_20261102T144448&collection=sentinel-2-l2a&assets=B04&assets=B03&assets=B02&rescale=1000,6000&color_formula=Gamma+RGB+1.4&resampling=bilinear"
+ },
+ {
+  "file": "s2-hero-1280.jpg",
+  "item": "S2C_MSIL2A_20261101T075051_R135_T37QEC_20261102T144448",
+  "datetime": "2026-11-01T07:50:51.025000Z",
+  "eo:cloud_cover": 0.034237,
+  "bbox": [
+   39.470047,
+   20.711313,
+   39.642953,
+   20.778687
+  ],
+  "render_url": "https://planetarycomputer.microsoft.com/api/data/v1/item/bbox/39.470047,20.711313,39.642953,20.778687/1280x533.png?item=S2C_MSIL2A_20261101T075051_R135_T37QEC_20261102T144448&collection=sentinel-2-l2a&assets=B04&assets=B03&assets=B02&rescale=1000,6000&color_formula=Gamma+RGB+1.4&resampling=bilinear"
+ }
+]

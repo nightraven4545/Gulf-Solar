@@ -1,9 +1,13 @@
 MODEL := model/NREP_Tariff_LCOE_Model.xlsx
 
-.PHONY: data model deck site check all
+.PHONY: data images model deck site check all
 
 data:
 	uv run python -m nrep.fetch
+
+# Sentinel-2 plant views and Commons photos for the case page; credits land in data/images.csv.
+images:
+	uv run python -m nrep.fetch images
 
 # openpyxl writes formulas only; LibreOffice recalculates so the saved file carries values.
 model:

@@ -1,12 +1,23 @@
-"""Pull public inputs: PVGIS site yields and the KAPSARC project list. Raw responses are kept in data/raw."""
+"""Pull public inputs: PVGIS site yields and the KAPSARC project list. Raw responses are kept in data/raw.
+
+`python -m nrep.fetch images` instead pulls the case page pictures: Sentinel-2 plant views and
+credited Wikimedia Commons photos, listed with their credits in data/images.csv.
+"""
 
 import csv
+import html
+import io
 import json
+import math
+import re
+import sys
+import urllib.parse
 import urllib.request
 from datetime import date
 from pathlib import Path
 
 from matplotlib.path import Path as Polygon
+from PIL import Image
 
 DATA = Path(__file__).resolve().parents[2] / "data"
 PVGIS = "https://re.jrc.ec.europa.eu/api/v5_3/PVcalc"
@@ -111,8 +122,145 @@ def fetch_kapsarc():
     return path
 
 
+UA = {"User-Agent": "GulfSolarCase/1.0 (https://github.com/nightraven4545/Gulf-Solar)"}
+IMG = DATA.parent / "web" / "public" / "img"
+S2_ITEM = "https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-2-l2a/items/"
+S2_BBOX = "https://planetarycomputer.microsoft.com/api/data/v1/item/bbox/"
+# Natural colour from the L2A red, green and blue bands. The ready-made `visual` asset clips bright
+# sand to flat yellow, so the bands are stretched here instead (2026 L2A values carry a +1000 offset).
+S2_STYLE = ("collection=sentinel-2-l2a&assets=B04&assets=B03&assets=B02&rescale=1000,6000"
+            "&color_formula=Gamma+RGB+1.4&resampling=bilinear")
+S2_CREDIT = ("Contains modified Copernicus Sentinel data 2026", "Copernicus Sentinel data terms",
+             "https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice")
+# Centres come from OpenStreetMap power=plant outlines; tracker.csv only has town-level points.
+# Scenes were picked by eye from a Planetary Computer STAC search (2026-01-01 to 2026-11-15,
+# eo:cloud_cover < 2, newest first): the newest whose footprint holds the whole crop with no local
+# cloud or haze over the plant. Pinned so a rerun gives the same pictures.
+# NAJRAN is left out: no plant or cleared site shows within 20 km of Hima, the reported area.
+SCENES = [  # file, subject, title, lat, lon, width km, height km, pixel width, STAC item, alt text
+    ("s2-SAKAKA.jpg", "SAKAKA", "Sakaka solar plant", 29.7272, 40.0959, 6, 6, 640,
+     "S2C_MSIL2A_20261114T080201_R035_T37RFN_20261114T105805",
+     "Satellite view of the Sakaka solar plant: a near-square block of dark tracker rows on flat sand, with its substation and a road along the northern edge"),
+    ("s2-SHUAIBAH1.jpg", "SHUAIBAH1", "Shuaibah solar complex", 20.7368, 39.5852, 6, 6, 640,
+     "S2C_MSIL2A_20261101T075051_R135_T37QEC_20261102T144448",
+     "Satellite view of the middle of the Shuaibah 1 and 2 solar complex: dark blocks of tracker rows split by service roads, with a highway along its stepped south-west edge"),
+    ("s2-SUDAIR.jpg", "SUDAIR", "Sudair solar plant", 25.7661, 45.5863, 6, 6, 640,
+     "S2C_MSIL2A_20261115T073151_R049_T38RNP_20261115T105110",
+     "Satellite view of the Sudair solar plant: a diamond of dark tracker blocks filling the frame, with its substation at the top left and a highway along the south-west side"),
+    ("s2-SADAWI.jpg", "SADAWI", "Al Sadawi solar plant (under construction)", 28.1747, 46.4349,
+     6, 6, 640, "S2C_MSIL2A_20261115T073151_R049_T38RPS_20261115T105110",
+     "Satellite view of the Al Sadawi solar plant under construction: a graded grid of plots, part covered with dark blocks of panels, open desert at the edges"),
+    ("s2-IBRI2.jpg", "IBRI2", "Ibri II and Ibri III solar plants", 23.347, 56.2165, 10, 10, 640,
+     "S2A_MSIL2A_20261115T065311_R020_T40QDL_20261115T114103",
+     "Satellite view of the Ibri II solar plant, a pale block of panel rows at the top right, and the cleared Ibri III site under construction to the south-west, in a gravel plain"),
+    ("s2-MANAH1.jpg", "MANAH1", "Manah I and II solar plants", 22.6094, 57.6714, 8, 8, 640,
+     "S2B_MSIL2A_20261115T064139_R120_T40QEL_20261115T102730",
+     "Satellite view of the Manah I and II solar plants: two adjoining blocks of tracker rows in a stony plain cut by dry stream beds, with red hills to the south-east"),
+    ("s2-hero-1920.jpg", "shuaibah-hero", "Shuaibah solar complex and the Red Sea coast", 20.745,
+     39.5565, 18, 7.5, 1920, "S2C_MSIL2A_20261101T075051_R135_T37QEC_20261102T144448",
+     "Satellite view of the Shuaibah solar complex on the Red Sea coast: dark blocks of trackers between a coastal lagoon to the west and dunes to the east"),
+    ("s2-hero-1280.jpg", "shuaibah-hero", "Shuaibah solar complex and the Red Sea coast", 20.745,
+     39.5565, 18, 7.5, 1280, "S2C_MSIL2A_20261101T075051_R135_T37QEC_20261102T144448",
+     "Satellite view of the Shuaibah solar complex on the Red Sea coast: dark blocks of trackers between a coastal lagoon to the west and dunes to the east"),
+]
+COMMONS = [  # slug, kind, file page, alt text
+    ("kapsarc-pv", "photo", "File:Kapsarc_Phoenix_Solar_AG.jpg",
+     "Rows of blue fixed-tilt solar panels on gravel under a clear sky at the KAPSARC solar park in Riyadh"),
+    ("desert-power-lines", "photo", "File:Power_lines_in_the_desert_(3849151403).jpg",
+     "A high-voltage pylon and power lines between rocky desert hills near Riyadh, with a hazy sun low in the sky"),
+    ("lng-carrier", "photo", "File:Lijmiliya_LNG_carrier_QatarGas.jpg",
+     "The Qatari LNG carrier Lijmiliya at sea: a long red hull with a white deck and cargo housing on calm blue water"),
+    ("pvout-saudi", "map", "File:Saudi-Arabia_PVOUT_Photovoltaic-power-potential-map_GlobalSolarAtlas_World-Bank-Esmap-Solargis.png",
+     "World Bank map of Saudi Arabia shaded by solar power potential: most of the country yields 1,800 to 2,000 kWh per kWp a year, highest in the north-west highlands near Tabuk and lowest on the Jizan coast"),
+]
+FREE_LICENCE = re.compile(r"CC BY(-SA)? [\d.]+( [A-Za-z-]+)?|CC0( [\d.]+)?|Public domain")
+
+
+def get(url):
+    with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=180) as r:
+        return r.read()
+
+
+def save_jpeg(im, path, limit):
+    """Write the best JPEG quality that fits the page's byte budget."""
+    for q in range(90, 30, -5):
+        buf = io.BytesIO()
+        im.convert("RGB").save(buf, "JPEG", quality=q, optimize=True, progressive=True)
+        if buf.tell() < limit:
+            path.write_bytes(buf.getvalue())
+            return im.size
+    raise ValueError(f"{path.name} does not fit in {limit} bytes")
+
+
+def fetch_images():
+    """Sentinel-2 plant views and Commons photos for the case page, with credits in images.csv."""
+    IMG.mkdir(parents=True, exist_ok=True)
+    rows, scenes = [], []
+    for file, subject, title, lat, lon, w_km, h_km, px, item_id, alt in SCENES:
+        # Flat-earth box, true to within 1 % at these sizes.
+        dlat, dlon = h_km / 2 / 111.32, w_km / 2 / (111.32 * math.cos(math.radians(lat)))
+        bbox = [lon - dlon, lat - dlat, lon + dlon, lat + dlat]
+        item = json.loads(get(S2_ITEM + item_id))
+        corners = [(bbox[0], bbox[1]), (bbox[0], bbox[3]), (bbox[2], bbox[1]), (bbox[2], bbox[3])]
+        # ponytail: corner test assumes a convex footprint; use shapely if a swath edge cuts a crop
+        if not any(p.contains_points(corners).all() for p in polygons(item["geometry"])):
+            raise ValueError(f"{item_id} does not cover the whole {file} crop")
+        size = f"{px}x{round(px * h_km / w_km)}"
+        url = f"{S2_BBOX}{','.join(f'{v:.6f}' for v in bbox)}/{size}.png?item={item_id}&{S2_STYLE}"
+        im = Image.open(io.BytesIO(get(url)))
+        width, height = save_jpeg(im, IMG / file, 300_000 if "hero" in file else 150_000)
+        day = item["properties"]["datetime"][:10]
+        scenes.append({"file": file, "item": item_id, "datetime": item["properties"]["datetime"],
+                       "eo:cloud_cover": item["properties"]["eo:cloud_cover"],
+                       "bbox": [round(v, 6) for v in bbox], "render_url": url})
+        rows.append({"file": file, "kind": "satellite", "subject": subject, "alt": alt, "lat": lat,
+                     "lon": lon, "half_km": w_km / 2, "width": width, "height": height,
+                     "credit": S2_CREDIT[0], "license": S2_CREDIT[1], "license_url": S2_CREDIT[2],
+                     "source_url": S2_ITEM + item_id, "title": f"{title}, Sentinel-2, {day}"})
+        print(file, item_id, width, height)
+    (DATA / "raw" / "sentinel_scenes.json").write_text(json.dumps(scenes, indent=1) + "\n",
+                                                       newline="\n")
+
+    q = urllib.parse.urlencode({"action": "query", "prop": "imageinfo", "format": "json",
+                                "iiprop": "url|extmetadata|size", "iiurlwidth": 1600,
+                                "titles": "|".join(c[2] for c in COMMONS)})
+    raw = get("https://commons.wikimedia.org/w/api.php?" + q)
+    (DATA / "raw" / "commons.json").write_bytes(raw)
+    pages = {p["title"]: p for p in json.loads(raw)["query"]["pages"].values()}
+    for slug, kind, page, alt in COMMONS:
+        file, p = f"cm-{slug}.jpg", pages[page.replace("_", " ")]
+        info = p.get("imageinfo", [{}])[0]
+        meta = {k: html.unescape(re.sub(r"<[^>]+>", "", v["value"])).strip()
+                for k, v in info.get("extmetadata", {}).items() if isinstance(v["value"], str)}
+        if not FREE_LICENCE.fullmatch(meta.get("LicenseShortName", "")):
+            (IMG / file).unlink(missing_ok=True)  # never leave an unlicensed copy on the page
+            print("skipped, missing or not CC BY, CC BY-SA or public domain:", page)
+            continue
+        im = Image.open(io.BytesIO(get(info.get("thumburl") or info["url"])))
+        if im.width > 1600:  # resize only: no crop or edit, so each work stays as published
+            im = im.resize((1600, round(im.height * 1600 / im.width)), Image.LANCZOS)
+        width, height = save_jpeg(im, IMG / file, 300_000 if kind == "map" else 150_000)
+        # The uploader's Attribution line, where given, is the credit the licensor asked for.
+        who = meta.get("Attribution") or meta["Artist"]
+        rows.append({"file": file, "kind": kind, "subject": slug, "alt": alt, "lat": "", "lon": "",
+                     "half_km": "", "width": width, "height": height,
+                     "credit": f"{who}, {meta['LicenseShortName']}, via Wikimedia Commons",
+                     "license": meta["LicenseShortName"], "license_url": meta.get("LicenseUrl", ""),
+                     "source_url": info["descriptionurl"], "title": meta.get("ObjectName", page)})
+        print(file, meta["LicenseShortName"], width, height)
+
+    with open(DATA / "images.csv", "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=rows[0].keys(), lineterminator="\n")
+        w.writeheader()
+        w.writerows(rows)
+    return rows
+
+
 if __name__ == "__main__":
-    for r in fetch_yields():
-        print(r["projects"], r["yield_kwh_kwp_yr"])
-    print(len(fetch_grid()), "grid points")
-    print(fetch_kapsarc())
+    if sys.argv[1:] == ["images"]:
+        fetch_images()
+    else:
+        for r in fetch_yields():
+            print(r["projects"], r["yield_kwh_kwp_yr"])
+        print(len(fetch_grid()), "grid points")
+        print(fetch_kapsarc())
