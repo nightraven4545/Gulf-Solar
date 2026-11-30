@@ -122,10 +122,11 @@ export default function GulfMap() {
         const d: MapData = await res.json();
         if (gone) return;
         setData(d);
-        const probe = document.createElement("canvas");
-        if (!(probe.getContext("webgl2") || probe.getContext("webgl"))) return fail();
+        if (!document.createElement("canvas").getContext("webgl2")) return fail(); // MapLibre 6 draws with WebGL2 only
         const ml = await import("maplibre-gl");
         if (gone) return;
+        // MapLibre 6 looks for its worker beside its own file, which the bundler moves; point it at the copy the bundler emits
+        ml.setWorkerUrl(new URL("maplibre-gl/dist/maplibre-gl-worker.mjs", import.meta.url).href);
 
         const css = getComputedStyle(document.documentElement);
         const c = (n: string) => css.getPropertyValue(`--${n}`).trim();

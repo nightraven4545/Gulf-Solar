@@ -113,6 +113,7 @@ export default function Page() {
             <a href="/downloads/NREP_onepager.pdf">One-pager</a>
             <a href={REPO}>Code and data</a>
           </nav>
+          <a className="dl-jump" href="#downloads">Downloads</a>
         </div>
       </header>
       <ChapterNav chapters={CH} />
@@ -486,7 +487,7 @@ export default function Page() {
                 </ul>
               </div>
               <div>
-                <h3 className="block">Downloads</h3>
+                <h3 className="block" id="downloads">Downloads</h3>
                 <ul className="downloads">
                   <li><a href="/downloads/NREP_Tariff_LCOE_Model.xlsx">Model (Excel)</a></li>
                   <li><a href="/downloads/NREP_Tariff_Replicability.pdf">Deck (PDF)</a></li>
