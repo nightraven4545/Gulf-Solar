@@ -200,14 +200,127 @@ h1 {
 @media (min-width: 1200px) { .pair { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .split .exhibit:first-child { margin-top: 0; }
 
-/* Saudi and Oman side by side */
-.compare { margin-top: 32px; }
-.compare table { font-size: 15px; }
-.compare th[scope="row"] { font-weight: 500; color: var(--ink-2); width: 30%; }
-.compare thead th { font-size: 14px; }
-.compare td b { display: block; font-size: 17px; font-weight: 650; font-stretch: 85%; color: var(--ink); white-space: nowrap; }
-.compare td.n { font-size: 14px; white-space: nowrap; }
-.compare td { color: var(--ink-2); }
+/* Saudi and Oman side by side: values on the outside, the measure and a two-sided bar in the middle.
+   Saudi Arabia's bar grows left from the centre line, Oman's grows right, each against the larger of the two. */
+.versus { margin-top: 32px; }
+.vs { table-layout: fixed; font-size: 15px; }
+.vs th, .vs td { padding: 9px 0; vertical-align: middle; }
+.vs thead th { font-size: 15px; font-weight: 650; color: var(--ink); padding-bottom: 10px; border-bottom: 2px solid var(--ink); }
+.vs thead td { border-bottom: 2px solid var(--ink); }
+.vs-who { display: inline-flex; align-items: center; gap: 8px; }
+.vs-b .vs-who { flex-direction: row-reverse; }
+@media (max-width: 480px) {
+  .vs-who, .vs-b .vs-who { flex-direction: column; align-items: flex-start; gap: 4px; }
+  .vs-b .vs-who { align-items: flex-end; }
+}
+.vs .vs-a { width: 28%; text-align: left; }
+.vs .vs-b { width: 28%; text-align: right; }
+.vs tbody td { font-weight: 650; font-stretch: 85%; font-size: 17px; line-height: 1.25; color: var(--ink); }
+.vs tbody th { text-align: center; font-weight: 500; font-size: 13px; line-height: 1.3; color: var(--ink-2); padding-left: 8px; padding-right: 8px; }
+.vs small { display: block; font-size: 12px; color: var(--muted); margin-top: 2px; }
+.vs-bar { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2px; margin-top: 6px; }
+.vs-bar i { display: block; height: 8px; min-width: 2px; }
+.vs-bar i:first-child { justify-self: end; background: var(--amber); border-radius: 2px 0 0 2px; }
+.vs-bar i:last-child { justify-self: start; background: var(--teal); border-radius: 0 2px 2px 0; }
+@media (max-width: 480px) { .vs tbody td { font-size: 15px; } }
+/* The same comparison as a plain table, one click away */
+.as-table summary { font-family: var(--sans); }
+.as-table table { font-size: 15px; margin-top: 8px; }
+.as-table th[scope="row"] { font-weight: 500; color: var(--ink-2); width: 30%; }
+.as-table thead th { font-size: 14px; }
+.as-table td b { display: block; font-size: 17px; font-weight: 650; font-stretch: 85%; color: var(--ink); white-space: nowrap; }
+.as-table td.n { font-size: 14px; white-space: nowrap; }
+.as-table td { color: var(--ink-2); }
+
+/* Takeaways: three numbers under each finding */
+.takeaways { list-style: none; margin: 20px 0 28px; padding: 0; display: grid; gap: 14px; font-family: var(--sans); max-width: 960px; }
+.takeaways li { display: grid; grid-template-columns: 28px minmax(0, 1fr); column-gap: 8px; align-content: start; border-top: 2px solid var(--ink); padding-top: 10px; }
+.takeaways .icon { grid-row: span 2; color: var(--amber); margin-top: 4px; }
+.takeaways b { font-weight: 700; font-stretch: 75%; font-size: clamp(32px, 2.6vw, 40px); line-height: 1; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; color: var(--ink); }
+.takeaways b small { font-size: 0.45em; font-weight: 600; font-stretch: 90%; margin-left: 4px; letter-spacing: 0; }
+.takeaways span { font-size: 14px; line-height: 1.4; color: var(--ink-2); margin-top: 6px; }
+@media (min-width: 560px) {
+  .takeaways { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+  .takeaways li { grid-template-columns: minmax(0, 1fr); }
+  .takeaways .icon { grid-row: auto; margin: 0 0 6px; }
+}
+
+/* Working detail: method notes and caveats, closed by default at the end of a chapter's text */
+.working { margin-top: 32px; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); padding: 12px 0; }
+.working summary { font-family: var(--sans); font-size: 15px; font-weight: 600; color: var(--ink); padding: 4px 0; }
+.working[open] summary { margin-bottom: 12px; }
+.working p { font-size: 16px; line-height: 1.55; color: var(--ink-2); }
+.working h3 { font-family: var(--sans); font-weight: 650; font-size: 17px; line-height: 1.3; margin: 20px 0 8px; }
+
+/* Country flags: in the hero findings, on KPI tiles, in the ratings table and beside country names */
+/* overflow keeps a flag that fails to load (alt text shown) inside its square */
+.flag { display: inline-block; flex: none; border-radius: 50%; vertical-align: -3px; overflow: hidden; }
+.findings b .flag { margin-right: 8px; }
+.kpi { position: relative; }
+.kpi > .flag { position: absolute; top: 16px; right: 16px; width: 22px; height: 22px; }
+.kpi:has(> .flag) .kpi-v { padding-right: 28px; }
+.entity { display: flex; gap: 8px; align-items: flex-start; }
+.entity .flag { margin-top: 3px; }
+.countries { display: flex; flex-wrap: wrap; gap: 6px 20px; font-family: var(--sans); font-size: 14px; color: var(--ink-2); margin: -4px 0 0; }
+.countries span { display: inline-flex; align-items: center; gap: 6px; }
+
+/* Hormuz shipping cases: one card per case, the case the bridges use marked */
+.scen { margin: 28px 0 0; }
+.scenarios { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; font-family: var(--sans); }
+/* Phones: one compact row per case (icon, name and premium, tariff on the right); from 560px, three cards across */
+.scenarios li {
+  display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; column-gap: 10px; row-gap: 2px; align-items: center;
+  background: var(--wash); border-radius: var(--radius); padding: 12px 14px; border-top: 3px solid var(--rule);
+}
+.scenarios li.used { border-top-color: var(--amber); }
+.scenarios .icon { grid-row: 1 / span 2; color: var(--ink-2); }
+.scenarios b { grid-column: 2; font-size: 15px; font-weight: 650; line-height: 1.3; }
+.scenarios .scen-v { grid-column: 3; grid-row: 1 / span 2; font-weight: 700; font-stretch: 75%; font-size: 30px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.scenarios .scen-p { grid-column: 2; font-size: 13px; color: var(--ink-2); }
+.scenarios em { grid-column: 2; justify-self: start; margin-top: 6px; font-style: normal; font-size: 12px; font-weight: 600; background: var(--paper); border: 1px solid var(--amber); border-radius: var(--radius); padding: 1px 6px; }
+@media (min-width: 560px) {
+  .scenarios { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .scenarios li { display: flex; flex-direction: column; align-items: stretch; gap: 2px; padding: 14px 16px 16px; }
+  .scenarios .icon { margin-bottom: 4px; }
+  .scenarios .scen-v { margin: 4px 0 2px; }
+  .scenarios em { align-self: flex-start; margin-top: 8px; }
+}
+/* With the strait photo: cards stacked beside it */
+@media (min-width: 560px) {
+  .scen.with-photo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+  .scen.with-photo .scenarios { grid-template-columns: minmax(0, 1fr); }
+}
+.scen .photo { margin-top: 16px; }
+@media (min-width: 560px) { .scen.with-photo .photo { margin-top: 0; } }
+.photo-pair { display: grid; gap: 16px; margin-top: 32px; }
+.photo-pair .photo { margin: 0; }
+@media (min-width: 560px) { .photo-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.fig > .photo + .photo { margin-top: 24px; }
+
+/* From space: a swipe row on phones, a grid of up to six from 700px */
+.space { margin-top: clamp(40px, 5vw, 64px); }
+.space-scroll { overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: thin; padding-bottom: 6px; }
+.space-scroll:focus-visible { outline-offset: 4px; }
+.space ul { list-style: none; margin: 0; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(200px, 62%); gap: 12px; }
+.space li { scroll-snap-align: start; }
+.space figure { margin: 0; }
+.space figure > img { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; border-radius: var(--radius); background: var(--wash); }
+.space figcaption { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; margin-top: 8px; font-family: var(--sans); font-size: 14px; line-height: 1.35; }
+.space figcaption b { font-weight: 650; }
+.space .credit { flex-basis: 100%; font-size: 12px; color: var(--muted); }
+@media (min-width: 700px) {
+  .space-scroll { overflow: visible; scroll-snap-type: none; }
+  .space ul { grid-auto-flow: row; grid-template-columns: repeat(auto-fit, minmax(max(150px, calc((100% - 5 * 16px) / 6)), 1fr)); gap: 16px; }
+}
+
+/* Roadmap streams, named with their icons above the timeline */
+.streams { list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 18px; font-family: var(--sans); font-size: 13px; color: var(--ink-2); }
+.streams li { display: inline-flex; align-items: center; gap: 6px; }
+.streams .icon { color: var(--ink); }
+
+/* Risk grid: one market at a time on narrow screens, both side by side from 900px */
+.risk-both { display: none; }
+@media (min-width: 900px) { .risk-both { display: block; } .risk-switch { display: none; } }
 
 /* Exhibit frame (after Our World in Data's Grapher): finding as title, units, chart, source, table, data */
 .exhibit { margin: 48px 0 0; border-top: 2px solid var(--ink); padding-top: 12px; counter-increment: exhibit; }
