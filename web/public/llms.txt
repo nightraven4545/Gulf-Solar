@@ -1,0 +1,27 @@
+# Gulf solar tariffs
+
+> Why Saudi Arabia's solar bids reach about 1.1 US cents per kWh, and which parts of the tender design
+> Oman's single buyer, Nama PWP, can copy. An outside-in case built from public data by Shreshtha and Anklesh.
+> Every figure comes from a recalculated 22-tab Excel model with 25 checks. Figures as of 2026-11-30.
+
+## Key findings
+
+- Najran (1.4 GW, Saudi Arabia) was awarded at 1.09682 US cents per kWh, the lowest Saudi solar tariff. In constant real terms that is 0.86 cents, against IRENA's average cost of 4.0 cents for Saudi solar and 4.4 cents worldwide.
+- Najran costs about 1.00 cents per kWh to build and run before any return. The bid leaves 0.09 cents for lenders, equity and tax, against 0.65 cents at a commercial hurdle. At the disclosed cost the project returns 1.1% a year before leverage.
+- Priced today, a Saudi bid at Najran's return needs about 1.18 cents: 1.16 with normal shipping through the Strait of Hormuz and 1.21 with the strait closed for the whole build.
+- Oman's solar needs about 2.35 cents at commercial returns and about 1.83 cents with credit support, GW-scale tenders and longer PPAs, below the 2.9 cent fuel cost of gas power at Oman's regulated price and the 5.5 cent value of that gas as LNG.
+- The first three design moves are worth about USD 122m a year on the 23 TWh of solar in Nama PWP's 2031 plan.
+- Each Moody's notch between Saudi Arabia's and Oman's sovereign ratings adds about 0.036 cents to Oman's solar tariff; Saudi-grade credit support saves 0.215 cents, about USD 50m a year.
+- Nama PWP paid an average 4.34 cents per kWh for power in its latest annual report, 4.0 times Najran's tariff.
+- The 17.8 GW of Saudi solar now running frees about 208 thousand barrels a day of crude, worth USD 6.3bn a year against USD 0.74bn of tariffs.
+
+## Links
+
+- [Interactive case page](https://gulf-solar-web.vercel.app): nine chapters with a map, waterfalls, price ladders, a risk heat grid and a tariff calculator
+- [Case data as JSON](https://gulf-solar-web.vercel.app/data/case.json): every figure on the page
+- [Excel model](https://gulf-solar-web.vercel.app/downloads/NREP_Tariff_LCOE_Model.xlsx): live formulas, no macros
+- [Deck (PDF)](https://gulf-solar-web.vercel.app/downloads/NREP_Tariff_Replicability.pdf) and [one-pager (PDF)](https://gulf-solar-web.vercel.app/downloads/NREP_onepager.pdf)
+- [Source code, README and FAQ](https://github.com/nightraven4545/Gulf-Solar)
+- [Model guide](https://github.com/nightraven4545/Gulf-Solar/blob/main/docs/model-guide.md): tab-by-tab walkthrough with a worked Najran example
+
+Licence: Apache-2.0. Data are compiled from public sources listed in the repository; cite those sources when reusing figures.

@@ -262,6 +262,44 @@ def site_map(m):
             "routes": {"type": "FeatureCollection", "features": routes}}
 
 
+SITE = "https://gulf-solar-web.vercel.app"
+REPO = "https://github.com/nightraven4545/Gulf-Solar"
+
+
+def llms(c):
+    """A plain-text brief for LLM crawlers (llms.txt), from the same workbook values as case.json."""
+    h, dr, cr, o, op, nama = c["headline"], c["drivers"], c["credit"], c["oman"], c["impact"]["operating"], c["trade"]["nama"]
+    calm, shut = dr["scenarios"][0]["tariff"], dr["scenarios"][-1]["tariff"]
+    return f"""# Gulf solar tariffs
+
+> Why Saudi Arabia's solar bids reach about {h['tariff']:.1f} US cents per kWh, and which parts of the tender design
+> Oman's single buyer, Nama PWP, can copy. An outside-in case built from public data by Shreshtha and Anklesh.
+> Every figure comes from a recalculated {c['meta']['tabs']}-tab Excel model with {c['meta']['checks']} checks. Figures as of {c['meta']['asOf']}.
+
+## Key findings
+
+- Najran ({h['najran']['mw'] / 1000:.1f} GW, Saudi Arabia) was awarded at {h['tariff']:.5f} US cents per kWh, the lowest Saudi solar tariff. In constant real terms that is {h['real']:.2f} cents, against IRENA's average cost of {h['irenaKsa']:.1f} cents for Saudi solar and {h['irena']:.1f} cents worldwide.
+- Najran costs about {h['preFin']:.2f} cents per kWh to build and run before any return. The bid leaves {h['left']:.2f} cents for lenders, equity and tax, against {h['required'] - h['preFin']:.2f} cents at a commercial hurdle. At the disclosed cost the project returns {h['irr']:.1%} a year before leverage.
+- Priced today, a Saudi bid at Najran's return needs about {dr['r8Now']:.2f} cents: {calm:.2f} with normal shipping through the Strait of Hormuz and {shut:.2f} with the strait closed for the whole build.
+- Oman's solar needs about {h['omanCommercial']:.2f} cents at commercial returns and about {h['omanMoves']:.2f} cents with credit support, GW-scale tenders and longer PPAs, below the {h['gas']:.1f} cent fuel cost of gas power at Oman's regulated price and the {h['lng']:.1f} cent value of that gas as LNG.
+- The first three design moves are worth about USD {o['movesValue']:.0f}m a year on the {o['twh2031']:.0f} TWh of solar in Nama PWP's 2031 plan.
+- Each Moody's notch between Saudi Arabia's and Oman's sovereign ratings adds about {cr['perNotch']:.3f} cents to Oman's solar tariff; Saudi-grade credit support saves {cr['support']:.3f} cents, about USD {cr['supportUsdm']:.0f}m a year.
+- Nama PWP paid an average {nama['avgC']:.2f} cents per kWh for power in its latest annual report, {nama['xNajran']:.1f} times Najran's tariff.
+- The {op['gw']:.1f} GW of Saudi solar now running frees about {op['kbd']:.0f} thousand barrels a day of crude, worth USD {op['value']:.1f}bn a year against USD {op['cost']:.2f}bn of tariffs.
+
+## Links
+
+- [Interactive case page]({SITE}): nine chapters with a map, waterfalls, price ladders, a risk heat grid and a tariff calculator
+- [Case data as JSON]({SITE}/data/case.json): every figure on the page
+- [Excel model]({SITE}/downloads/NREP_Tariff_LCOE_Model.xlsx): live formulas, no macros
+- [Deck (PDF)]({SITE}/downloads/NREP_Tariff_Replicability.pdf) and [one-pager (PDF)]({SITE}/downloads/NREP_onepager.pdf)
+- [Source code, README and FAQ]({REPO})
+- [Model guide]({REPO}/blob/main/docs/model-guide.md): tab-by-tab walkthrough with a worked Najran example
+
+Licence: Apache-2.0. Data are compiled from public sources listed in the repository; cite those sources when reusing figures.
+"""
+
+
 def export(out=WEB):
     m = Model()
     (out / "data").mkdir(parents=True, exist_ok=True)
@@ -271,6 +309,7 @@ def export(out=WEB):
     c = json.loads((out / "data" / "case.json").read_text())
     c["mapStats"] = sm["stats"]
     (out / "data" / "case.json").write_text(json.dumps(c, separators=(",", ":")))
+    (out / "llms.txt").write_bytes(llms(c).encode())  # bytes, so Windows keeps LF line endings
     (out / "downloads").mkdir(exist_ok=True)
     for src in (MODEL, DECK.with_suffix(".pdf"), ONEPAGER.with_suffix(".pdf")):
         shutil.copy(src, out / "downloads" / src.name)

@@ -82,3 +82,12 @@ def test_no_quantities_in_roadmap_or_route_text():
     qty = re.compile(r"\d\s*(GW|MW|%|USD|Mt|kb/d)")
     text = [r["event"] for r in load("roadmap.csv")] + [r[k] for r in load("routes.csv") for k in ("name", "via")]
     assert not [t for t in text if qty.search(t)]
+
+
+def test_llms_txt_carries_the_case_figures():
+    import json
+
+    web = DATA.parent / "web" / "public"
+    c = json.loads((web / "data" / "case.json").read_text())
+    txt = (web / "llms.txt").read_text(encoding="utf-8")
+    assert f"{c['headline']['tariff']:.5f}" in txt and f"{c['drivers']['r8Now']:.2f}" in txt

@@ -1,0 +1,27 @@
+cff-version: 1.2.0
+message: "If you use this model or its findings, please cite it as below."
+title: "Saudi Arabia's record solar tariffs, and what Oman can copy: an LCOE and project-finance model"
+abstract: >-
+  An outside-in case on public data. It rebuilds every Saudi solar award since 2018 to find what
+  drives bids of about 1.1 US cents per kWh, re-prices them for 2026 costs, credit and the Strait of
+  Hormuz, and tests which parts of the tender design Oman's single buyer, Nama PWP, can copy.
+type: software
+authors:
+  - given-names: Shreshtha
+    alias: nightraven4545
+  - given-names: Anklesh
+    alias: DogInfantry
+repository-code: "https://github.com/nightraven4545/Gulf-Solar"
+url: "https://gulf-solar-web.vercel.app"
+license: Apache-2.0
+date-released: "2026-12-01"
+keywords:
+  - solar energy
+  - levelised cost of electricity
+  - LCOE
+  - project finance
+  - power purchase agreement
+  - Saudi Arabia
+  - Oman
+  - NREP
+  - energy economics

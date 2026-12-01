@@ -5,17 +5,84 @@ import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import data from "@/public/data/case.json";
 
+const SITE = "https://gulf-solar-web.vercel.app";
+const REPO = "https://github.com/nightraven4545/Gulf-Solar";
+const h = data.headline;
+const dr = data.drivers;
+const cr = data.credit;
+const ppa = data.presets[1].years;
+const pct = (v: number) => `${(v * 100).toFixed(1)}%`;
+const wf = Object.fromEntries(data.bridge.map((b) => [b.name, b.value]));
+
+const title = "Saudi Arabia's record solar tariffs, and what Oman can copy";
+const description = `What drives Saudi Arabia's ${h.tariff.toFixed(1)} cent solar bids, and which parts of the design Oman's single buyer can copy. An outside-in LCOE and project-finance case on public data.`;
+const authors = [
+  { name: "Shreshtha", url: "https://github.com/nightraven4545" },
+  { name: "Anklesh", url: "https://github.com/DogInfantry" },
+];
+
 export const metadata: Metadata = {
-  title: "Gulf solar tariffs",
-  description: `What drives Saudi Arabia's ${data.headline.tariff.toFixed(1)} cent solar bids, and which parts of the design Oman's single buyer can copy. An outside-in case on public data.`,
+  metadataBase: new URL(SITE),
+  title: { default: `${title} | Gulf solar tariffs`, template: "%s | Gulf solar tariffs" },
+  description,
+  authors,
+  keywords: ["Saudi solar tariff", "LCOE", "NREP", "SPPC", "Najran solar", "Oman solar", "Nama PWP", "solar PPA", "project finance", "Strait of Hormuz", "Gulf renewables"],
+  alternates: { canonical: "/" },
+  openGraph: {
+    type: "article", url: SITE, siteName: "Gulf solar tariffs", title, description, locale: "en_GB",
+    images: [{ url: "/og.jpg", width: 1280, height: 640, alt: `Najran solar PV, awarded at ${h.tariff} US cents per kWh, over a satellite view of a Saudi solar plant` }],
+  },
+  twitter: { card: "summary_large_image", title, description, images: ["/og.jpg"] },
 };
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1 };
 
+// Structured data for search and answer engines; every figure is read from case.json, as on the page
+const firstYear = Math.floor(Math.min(...data.history.map((p) => p.t)));
+const person = authors.map((a) => ({ "@type": "Person", ...a }));
+const faq: [string, string][] = [
+  ["Why are Saudi solar tariffs so low?",
+    `Strong sun, low disclosed build costs and thin accepted returns. Bridging IRENA's global average of USD ${wf["IRENA global average 2025"].toFixed(0)}/MWh to Najran's USD ${wf["Najran, real equivalent"].toFixed(1)} (real), energy yield explains USD ${(-wf["Energy yield"]).toFixed(0)}, accepted return ${(-wf["Return accepted (and life)"]).toFixed(0)}, capex ${(-wf["Capex"]).toFixed(0)} and O&M ${(-wf["O&M"]).toFixed(0)}. Najran earns about ${pct(h.irr)} a year before leverage at its disclosed cost of USD ${h.capexDisclosed}/kWac.`],
+  ["Is a 1.1 cent solar tariff a real cost?",
+    `No. Najran's ${h.tariff} US cents per kWh is a price, flat for ${ppa} years; in constant real terms it is ${h.real.toFixed(2)} cents. The plant costs about ${h.preFin.toFixed(2)} cents to build and run before any return, so the bid leaves ${h.left.toFixed(2)} cents for lenders, equity and tax, against ${(h.required - h.preFin).toFixed(2)} cents at a commercial hurdle.`],
+  ["What would a Saudi solar bid cost today?",
+    `About ${dr.r8Now.toFixed(2)} US cents per kWh at Najran's own return: ${dr.scenarios[0].tariff.toFixed(2)} with normal shipping through the Strait of Hormuz and ${dr.scenarios[dr.scenarios.length - 1].tariff.toFixed(2)} with the strait closed for the whole build.`],
+  ["Can Oman match Saudi solar prices?",
+    `Oman can copy the design, not the returns. A ${data.omanRecord.mw} MW plant at Ibri needs about ${h.omanCommercial.toFixed(2)} cents at commercial returns; credit support, GW-scale tenders and ${ppa}-year PPAs bring it to about ${h.omanMoves.toFixed(2)} cents, below the ${h.gas.toFixed(1)} cent fuel cost of gas power at Oman's regulated price.`],
+  ["What does Oman's credit rating cost its solar tariffs?",
+    `Each Moody's notch between Saudi Arabia's and Oman's sovereign ratings adds about ${cr.perNotch.toFixed(3)} cents per kWh to a GW-scale Omani solar tariff. Saudi-grade credit support saves ${cr.support.toFixed(3)} cents, about USD ${cr.supportUsdm.toFixed(0)}m a year.`],
+];
+const ld = [
+  {
+    "@context": "https://schema.org", "@type": "Report", headline: title, description, url: SITE, image: `${SITE}/og.jpg`,
+    author: person, dateModified: data.meta.asOf, inLanguage: "en", isBasedOn: REPO,
+    about: ["Solar power in Saudi Arabia", "Solar power in Oman", "Levelized cost of electricity", "Power purchase agreement"],
+  },
+  {
+    "@context": "https://schema.org", "@type": "Dataset", name: "NREP tariff and LCOE model", description, url: SITE,
+    creator: person, license: "https://www.apache.org/licenses/LICENSE-2.0", isAccessibleForFree: true,
+    spatialCoverage: ["Saudi Arabia", "Oman"], temporalCoverage: `${firstYear}/${data.meta.asOf}`, dateModified: data.meta.asOf,
+    distribution: [
+      { "@type": "DataDownload", encodingFormat: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", contentUrl: `${SITE}/downloads/NREP_Tariff_LCOE_Model.xlsx` },
+      { "@type": "DataDownload", encodingFormat: "application/json", contentUrl: `${SITE}/data/case.json` },
+    ],
+  },
+  {
+    "@context": "https://schema.org", "@type": "FAQPage",
+    mainEntity: faq.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })),
+  },
+];
+
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body>
+        {children}
+        {ld.map((x) => (
+          // JSON from our own data; "<" is escaped so no value can close the script tag
+          <script key={x["@type"]} type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(x).replace(/</g, "\\u003c") }} />
+        ))}
+      </body>
     </html>
   );
 }
