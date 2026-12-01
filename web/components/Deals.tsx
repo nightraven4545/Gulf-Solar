@@ -1,10 +1,11 @@
 "use client";
 
 import { Plot } from "@/lib/plot";
-import { Chart, day, monthOf, narrow, style, track } from "./charts";
+import { Chart, day, flagSrc, monthOf, narrow, style, track } from "./charts";
 
 type Deal = { id: string; project: string; country: string; award: string; fc: string | null; cod: string | null };
 const MILESTONES = [["award", "Award"], ["fc", "Financial close"], ["cod", "Commercial operation"]] as const;
+const ISO: Record<string, string> = { KSA: "sa", Oman: "om" };
 
 /** One row per deal: a thin line from award to the last known milestone, a thick one over the financing period. */
 export function DealTimeline({ deals, today }: { deals: Deal[]; today: string }) {
@@ -18,11 +19,15 @@ export function DealTimeline({ deals, today }: { deals: Deal[]; today: string })
       minHeight={26 * rows.length + 56}
       render={(w, C) => {
         const col = (c: string) => (c === "Oman" ? C.teal : C.amber);
+        const ml = narrow(w) ? 108 : 120;
         return Plot.plot({
-          width: w, height: 26 * rows.length + 56, marginLeft: narrow(w) ? 84 : 100, marginRight: 16, marginTop: 28, style,
+          width: w, height: 26 * rows.length + 56, marginLeft: ml, marginRight: 16, marginTop: 28, style,
           x: { type: "utc", label: null, grid: true, ticks: narrow(w) ? 4 : 8, tickFormat: (d: Date) => d.getUTCFullYear().toString(), inset: 8 },
-          y: { domain: rows.map((r) => r.name), label: null, tickSize: 0 },
+          y: { domain: rows.map((r) => r.name), axis: null },
           marks: [
+            // Flag, then the name left-aligned beside it, in the left margin
+            Plot.image(rows.filter((r) => ISO[r.country]), { y: "name", frameAnchor: "left", dx: 8 - ml, src: (r: Row) => flagSrc(ISO[r.country]), width: 14, height: 14 }),
+            Plot.text(rows, { y: "name", frameAnchor: "left", dx: 20 - ml, text: "name", textAnchor: "start", fill: C.ink }),
             Plot.ruleX([t0], { stroke: C.ink, strokeWidth: 1.5 }),
             Plot.text([t0], { x: (d: Date) => d, frameAnchor: "top", dy: -18, text: () => "Today", fill: C.ink, fontWeight: 650 }),
             Plot.ruleY(rows.filter((r) => r.dates.length > 1), {
@@ -42,22 +47,27 @@ export function DealTimeline({ deals, today }: { deals: Deal[]; today: string })
   );
 }
 
-type Plant = { project: string; sponsor: string; track: string; country: string; mw: number };
+type Plant = { project: string; sponsor: string; track: string; country: string; mw: number; iso?: string };
 
 /** Lead sponsors ranked by awarded capacity; each project is one segment, coloured by its buying track. */
 export function SponsorLeague({ plants }: { plants: Plant[] }) {
   const total = new Map<string, number>();
   for (const p of plants) total.set(p.sponsor, (total.get(p.sponsor) ?? 0) + p.mw);
   const order = [...total].sort((a, b) => b[1] - a[1]);
+  // The sponsor's home flag, from the first of its plants that names one
+  const named = order.map(([s]) => ({ s, iso: plants.find((p) => p.sponsor === s && p.iso)?.iso }));
   return (
     <Chart
       minHeight={34 * order.length + 40}
-      render={(w, C) =>
-        Plot.plot({
-          width: w, height: 34 * order.length + 40, marginLeft: narrow(w) ? 128 : 150, marginRight: 60, style,
+      render={(w, C) => {
+        const ml = narrow(w) ? 150 : 172;
+        return Plot.plot({
+          width: w, height: 34 * order.length + 40, marginLeft: ml, marginRight: 60, style,
           x: { label: null, grid: true, nice: true, ticks: narrow(w) ? 3 : 5, tickFormat: (d: number) => `${d / 1000} GW` },
-          y: { domain: order.map(([s]) => s), label: null, tickSize: 0 },
+          y: { domain: order.map(([s]) => s), axis: null },
           marks: [
+            Plot.image(named.filter((n) => n.iso), { y: "s", frameAnchor: "left", dx: 8 - ml, src: (n: { iso?: string }) => flagSrc(n.iso!), width: 16, height: 16 }),
+            Plot.text(named, { y: "s", frameAnchor: "left", dx: 22 - ml, text: "s", textAnchor: "start", fill: C.ink }),
             Plot.barX(plants, Plot.stackX({
               y: "sponsor", x: "mw", fill: (d: Plant) => track(C, d.track, d.country), stroke: C.paper, strokeWidth: 2, insetTop: 6, insetBottom: 6,
               channels: { Project: "project", MWac: "mw" },
@@ -66,8 +76,8 @@ export function SponsorLeague({ plants }: { plants: Plant[] }) {
             Plot.text(order, { y: (d: [string, number]) => d[0], x: (d: [string, number]) => d[1], text: (d: [string, number]) => `${(d[1] / 1000).toFixed(1)} GW`, dx: 6, textAnchor: "start", fill: C.ink }),
             Plot.ruleX([0], { stroke: C.ink }),
           ],
-        })
-      }
+        });
+      }}
     />
   );
 }

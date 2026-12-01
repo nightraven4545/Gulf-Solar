@@ -3,6 +3,7 @@
 import { Plot } from "@/lib/plot";
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
+import { Flag, Icon, type IconName } from "./Icon";
 
 // Colours live only in globals.css :root; each chart reads them when it draws.
 const TOKENS = {
@@ -42,6 +43,34 @@ export function Chart({ render, minHeight = 240 }: { render: (width: number, C: 
 }
 
 export const narrow = (w: number) => w < 640;
+// ponytail: text width is estimated at CH px a character of the 13px sans; measuring would need a second render pass
+const CH = 7;
+/** Greedy word wrap to lines of at most n characters (a longer word keeps a line to itself); Plot draws each "\n" line. */
+const wrap = (s: string, n: number) =>
+  s.split(" ").reduce<string[]>((ls, word) => {
+    const i = ls.length - 1;
+    if (i >= 0 && ls[i].length + 1 + word.length <= n) ls[i] += ` ${word}`;
+    else ls.push(word);
+    return ls;
+  }, []).join("\n");
+const lines = (s: string) => s.split("\n");
+const widest = (s: string) => Math.max(...lines(s).map((l) => l.length)) * CH;
+/** Nudges label centres (sorted ascending, in px) apart until labels of the given sizes stop overlapping, inside [lo, hi]. */
+function spread(pos: number[], size: number[], lo: number, hi: number) {
+  const p = [...pos];
+  for (let k = 0; k < 200; k++) {
+    let moved = false;
+    for (let i = 1; i < p.length; i++) {
+      const over = (size[i - 1] + size[i]) / 2 - (p[i] - p[i - 1]);
+      if (over > 0.5) [p[i - 1], p[i], moved] = [p[i - 1] - over / 2, p[i] + over / 2, true];
+    }
+    p.forEach((v, i) => (p[i] = Math.min(hi - size[i] / 2, Math.max(lo + size[i] / 2, v))));
+    if (!moved) break;
+  }
+  return p;
+}
+const signed = (v: number, d: number) => `${v < 0 ? "−" : "+"}${Math.abs(v).toFixed(d)}`;
+export const flagSrc = (iso: string) => `/flags/${iso}.svg`;
 /** "2026-09" or "2026-09-16" as a UTC date. */
 export const day = (s: string) => new Date(`${`${s}-01`.slice(0, 10)}T00:00:00Z`);
 export const monthOf = (d: Date) => d.toLocaleDateString("en-GB", { month: "short", year: "numeric", timeZone: "UTC" });
@@ -363,42 +392,333 @@ export function RoadmapChart({ events, streams, today }: { events: Ev[]; streams
   );
 }
 
-// Risk allocation: who carries each risk, with a market switch -------------------------------------------
-type Risk = { risk: string; market: string; buyer: string | null; sponsor: string | null; lender: string | null; government: string | null; mechanism: string };
-const PARTIES = [["buyer", "Buyer"], ["sponsor", "Sponsor"], ["lender", "Lenders"], ["government", "Government"]] as const;
-function Share({ v }: { v: string | null }) {
-  // Symbol and word together, so a cell never relies on colour or shape alone
-  if (v === "Carries") return <span className="rk carries"><span aria-hidden="true">●</span> Carries</span>;
-  if (v === "Shares") return <span className="rk shares"><span aria-hidden="true">◐</span> Shares</span>;
-  return <span className="rk none"><span aria-hidden="true">○</span> None</span>;
+// Vertical waterfall: totals and the bid stand on zero, steps float, thin rules carry each level across ---
+type WStep = { name: string; from: number; to: number; kind: "total" | "step" | "hurdle" | "bid" };
+export function Waterfall({ steps, unit = "¢", digits = 2, bracket }: {
+  steps: WStep[]; unit?: string; digits?: number; bracket?: { from: string; to: string; label: string };
+}) {
+  const sym = unit.length <= 1; // a symbol such as ¢ rides on each value; a word such as USD/MWh labels the axis instead
+  const cols = steps.map((s, i) => {
+    const floats = s.kind === "step" || s.kind === "hurdle";
+    const y1 = floats ? s.from : 0;
+    const say = (d: number) => (floats ? signed(s.to - s.from, d) : `${s.to.toFixed(d)}${sym ? unit : ""}`);
+    return { ...s, i, y1, top: Math.max(y1, s.to), text: say(digits), exact: say(digits + 1), bold: !floats };
+  });
+  type Col = (typeof cols)[number];
+  const same = (a: number, b: number) => Math.abs(a - b) < 1e-9 * (1 + Math.abs(a));
+  // A rule joins a column to the next only where the next one starts or ends at the same level
+  const links = cols.slice(0, -1).filter((c, i) => same(c.to, cols[i + 1].y1) || same(c.to, cols[i + 1].to));
+  const [lo, hi] = [Math.min(0, ...cols.map((c) => Math.min(c.y1, c.to))), Math.max(...cols.map((c) => c.top))];
+  const [a, b] = [steps.findIndex((s) => s.name === bracket?.from), steps.findIndex((s) => s.name === bracket?.to)].sort((p, q) => p - q);
+  const brk = a >= 0 ? bracket : undefined; // a bracket naming a missing step is dropped
+  const fill = (C: Palette, c: Col) => ({ total: C.ink, step: C.grey, hurdle: C.amber, bid: C.blue })[c.kind];
+  return (
+    <Chart
+      minHeight={400}
+      render={(w, C) => {
+        const n = cols.length;
+        const [ml, mr, ih] = [sym ? 44 : 40, 8, narrow(w) ? 250 : 290];
+        const sx = (w - ml - mr) / n;
+        // Names wrap under their column; where columns are too thin for that they turn upright, two lines at most
+        const turn = sx < 46;
+        const per = Math.max(1, Math.floor(sx / 13));
+        const names = steps.map(({ name }) => {
+          if (!turn) return wrap(name, Math.max(6, Math.floor(sx / CH)));
+          let k = Math.ceil(name.length / per);
+          while (lines(wrap(name, k)).length > per) k++;
+          return wrap(name, k);
+        });
+        const mb = turn ? Math.max(...names.map(widest)) * 0.86 + 14 : Math.max(...names.map((s) => lines(s).length)) * 15 + 12;
+        // Values turn upright too when they are wider than a column
+        const turnV = Math.max(...cols.map((c) => c.text.length)) * CH + 6 > sx;
+        const head = turnV ? Math.max(...cols.map((c) => c.text.length)) * CH + 10 : 22;
+        const tag = brk ? wrap(brk.label, Math.max(14, Math.floor(((b - a + 1) * sx) / CH))) : "";
+        const mt = head + (brk ? lines(tag).length * 15 + 16 : 6) + (sym ? 0 : 18); // a worded unit gets its own line at the top
+        const k = ih / (hi - lo); // px per unit
+        const reach = brk ? Math.max(...cols.slice(a, b + 1).map((c) => c.top)) + (head + 4) / k : 0;
+        const brace = brk ? [[a - 0.42, reach - 7 / k], [a - 0.42, reach], [b + 0.42, reach], [b + 0.42, reach - 7 / k]] : [];
+        return Plot.plot({
+          width: w, height: mt + ih + mb, marginLeft: ml, marginRight: mr, marginTop: mt, marginBottom: mb, style,
+          x: { domain: [-0.5, n - 0.5], axis: null },
+          y: { domain: [lo, hi], grid: true, ticks: 5, label: null, tickFormat: sym ? (d: number) => `${d}${unit}` : undefined },
+          marks: [
+            Plot.axisX({
+              ticks: cols.map((c) => c.i), tickFormat: (i: number) => names[i], tickSize: 0, fill: C.ink, label: null,
+              ...(turn ? { tickRotate: -90, textAnchor: "end", lineAnchor: "middle", fontSize: 12 } : {}),
+            }),
+            Plot.link(links, { x1: (c: Col) => c.i + 0.36, x2: (c: Col) => c.i + 0.64, y1: "to", y2: "to", stroke: C.ink2 }),
+            Plot.rectY(cols, {
+              x1: (c: Col) => c.i - 0.36, x2: (c: Col) => c.i + 0.36, y1: "y1", y2: "to", fill: (c: Col) => fill(C, c),
+              channels: { Step: "name", Value: "exact" }, tip: { format: { x1: false, x2: false, y1: false, y2: false, fill: false, Step: true, Value: true } },
+            }),
+            Plot.ruleY([0], { stroke: C.ink }),
+            ...[false, true].map((bold) => Plot.text(cols.filter((c) => c.bold === bold), {
+              x: "i", y: "top", text: "text", fill: C.ink, fontWeight: bold ? 650 : 400,
+              ...(turnV ? { rotate: -90, textAnchor: "start", dy: -6 } : { lineAnchor: "bottom", dy: -6 }),
+            })),
+            Plot.line(brace, { stroke: C.ink, strokeWidth: 1.25 }),
+            Plot.text(sym ? [] : [unit], { frameAnchor: "top-left", dx: -ml, dy: 3 - mt, text: (d: string) => d, lineAnchor: "top", textAnchor: "start", fill: C.ink2 }),
+            Plot.text(brk ? [(a + b) / 2] : [], { x: (d: number) => d, y: () => reach, text: () => tag, lineAnchor: "bottom", dy: -6, fill: C.ink, fontWeight: 600 }),
+          ],
+        });
+      }}
+    />
+  );
 }
-export function RiskMatrix({ rows, markets }: { rows: Risk[]; markets: { id: string; label: string }[] }) {
-  const [m, setM] = useState(markets[0].id);
-  const label = markets.find((k) => k.id === m)!.label;
+
+// Price ladder: one number line with every price on it, labels nudged apart so close values never collide --
+type Rung2 = { label: string; value: number; iso?: string; kind: "ksa" | "oman" | "ref" | "focus" };
+export function PriceLadder({ marks, unit = "¢", digits = 2 }: { marks: Rung2[]; unit?: string; digits?: number }) {
+  const top = Math.ceil(Math.max(...marks.map((m) => m.value)));
+  const step = Math.max(1, Math.ceil(top / 8));
+  const ticks = Array.from({ length: Math.floor(top / step) + 1 }, (_, i) => i * step);
+  const rows = [...marks].sort((p, q) => p.value - q.value);
+  const val = (v: number) => `${v.toFixed(digits)}${unit}`;
+  return (
+    <Chart
+      minHeight={420}
+      render={(w, C) => {
+        const [ml, mr, mt, mb] = [40, 8, 18, 18];
+        const ih = 420 - mt - mb;
+        const k = ih / top;
+        // x runs in pixels from the frame's left edge: spine, leader end, flag, value, label
+        const [SPINE, LEAD, FLAG, VAL] = [10, 26, 38, 52];
+        const LAB = VAL + Math.max(...rows.map((r) => val(r.value).length)) * CH + 10;
+        const chars = Math.max(12, Math.floor((w - ml - mr - LAB) / CH));
+        const labs = rows.map((r) => wrap(r.label, chars));
+        const ys = spread(rows.map((r) => r.value * k), labs.map((l) => lines(l).length * 16 + 4), 4 - mb, ih + mt - 4);
+        const pts = rows.map((r, i) => ({ ...r, ly: ys[i] / k, text: labs[i], val: val(r.value) }));
+        type Pt = (typeof pts)[number];
+        const col = (p: Pt) => ({ ksa: C.amber, oman: C.teal, ref: C.grey, focus: C.ink })[p.kind];
+        return Plot.plot({
+          width: w, height: 420, marginLeft: ml, marginRight: mr, marginTop: mt, marginBottom: mb, style,
+          x: { domain: [0, w - ml - mr], axis: null },
+          y: { domain: [0, top], ticks, tickSize: 0, label: null, tickFormat: (d: number) => `${d}${unit}` },
+          marks: [
+            Plot.ruleX([SPINE], { y1: 0, y2: top, stroke: C.rule, strokeWidth: 6, strokeLinecap: "round" }),
+            Plot.ruleY(ticks, { x1: SPINE - 7, x2: SPINE + 7, stroke: C.ink2 }),
+            Plot.link(pts, { x1: SPINE + 8, y1: "value", x2: LEAD, y2: "ly", stroke: C.ink2 }),
+            Plot.image(pts.filter((p) => p.iso), { x: FLAG, y: "ly", src: (p: Pt) => flagSrc(p.iso!), width: 16, height: 16 }),
+            ...[false, true].flatMap((focus) => {
+              const set = pts.filter((p) => (p.kind === "focus") === focus);
+              return [
+                Plot.dot(set, {
+                  x: SPINE, y: "value", r: focus ? 7.5 : 5, fill: col, stroke: C.paper, strokeWidth: 2,
+                  channels: { Price: "label", Value: (p: Pt) => `${p.value.toFixed(digits + 1)}${unit}` },
+                  tip: { format: { x: false, y: false, fill: false, Price: true, Value: true } },
+                }),
+                Plot.text(set, { x: VAL, y: "ly", text: "val", textAnchor: "start", fill: C.ink, fontWeight: focus ? 750 : 600, fontVariant: "tabular-nums" }),
+                Plot.text(set, { x: LAB, y: "ly", text: "text", textAnchor: "start", fill: focus ? C.ink : C.ink2, fontWeight: focus ? 650 : 400 }),
+              ];
+            }),
+          ],
+        });
+      }}
+    />
+  );
+}
+
+// Arrow chart: what each fleet costs in tariffs, an arrow to the oil it frees, a dot for each oil price ----
+type Flow = { name: string; iso?: string; cost: number; values: { label: string; value: number }[] };
+export function ArrowChart({ rows, unit = "USD bn" }: { rows: Flow[]; unit?: string }) {
+  const num = (v: number) => v.toFixed(v < 1 ? 2 : 1); // a cost under one keeps two digits so it does not read as a round number
+  const top = Math.max(...rows.flatMap((r) => [r.cost, ...r.values.map((v) => v.value)]));
+  const p10 = 10 ** Math.floor(Math.log10(top));
+  const xMax = (Math.ceil((top / p10) * 2) / 2) * p10;
+  return (
+    <Chart
+      minHeight={rows.length * 140 + 40}
+      render={(w, C) => {
+        const [ml, mr, mt, mb] = [12, 12, 4, 40];
+        const iw = w - ml - mr;
+        const px = (v: number) => (v / xMax) * iw;
+        const fromPx = (p: number) => (p / iw) * xMax;
+        const flag = rows.some((r) => r.iso) ? 22 : 0;
+        let y = 0;
+        const lay = rows.map((r) => {
+          const title = wrap(r.name, Math.floor((iw - flag) / CH));
+          const vals = [...r.values].sort((p, q) => p.value - q.value).map((v, rank) => ({ ...v, rank }));
+          const at = y;
+          const mid = at + lines(title).length * 17 + 52; // the title, then two lines of labels above the line
+          y = mid + 62; // two lines of labels below, then space before the next row
+          return { ...r, title, at, mid, vals, lo: vals[0].value, hi: vals[vals.length - 1].value };
+        });
+        type Row = (typeof lay)[number];
+        // Labels alternate sides: above, the multiple at the arrow's middle and every other price; below, the tariffs
+        // and the rest. Each side is nudged apart along x so no two collide.
+        const labs = lay.flatMap((r) => {
+          const items = [
+            { side: -1, x: (r.cost + r.lo) / 2, sub: "", fig: `${(r.lo / r.cost).toFixed(1)}×`, pin: false, mid: r.mid },
+            { side: 1, x: r.cost, sub: "Tariffs paid", fig: num(r.cost), pin: true, mid: r.mid },
+            ...r.vals.map((v) => ({ side: v.rank % 2 ? 1 : -1, x: v.value, sub: v.label, fig: num(v.value), pin: true, mid: r.mid })),
+          ];
+          return [-1, 1].flatMap((side) => {
+            const set = items.filter((it) => it.side === side).sort((p, q) => p.x - q.x);
+            const at = spread(set.map((it) => px(it.x)), set.map((it) => Math.max(widest(it.sub), widest(it.fig)) + 12), 0, iw);
+            return set.map((it, j) => ({ ...it, lx: fromPx(at[j]) }));
+          });
+        });
+        type Lab = (typeof labs)[number];
+        const vals = lay.flatMap((r) => r.vals.map((v) => ({ ...v, mid: r.mid, row: r.name })));
+        type Val = (typeof vals)[number];
+        const ramp = [C.oil1, C.amber, C.oil3];
+        return Plot.plot({
+          width: w, height: mt + y + mb, marginLeft: ml, marginRight: mr, marginTop: mt, marginBottom: mb, style,
+          x: { domain: [0, xMax], grid: true, ticks: narrow(w) ? 4 : 6, label: unit, labelAnchor: "right", labelArrow: "none" },
+          y: { domain: [0, y], range: [mt, mt + y], axis: null },
+          marks: [
+            Plot.image(lay.filter((r) => r.iso), { frameAnchor: "left", dx: 8, y: (r: Row) => r.at + 9, src: (r: Row) => flagSrc(r.iso!), width: 16, height: 16 }),
+            Plot.text(lay, { frameAnchor: "left", dx: flag, y: "at", text: "title", lineAnchor: "top", textAnchor: "start", fill: C.ink, fontWeight: 650, stroke: C.paper, strokeWidth: 3 }),
+            Plot.ruleY(lay, { y: "mid", x1: "lo", x2: "hi", stroke: C.oil1, strokeOpacity: 0.28, strokeWidth: 12, strokeLinecap: "round" }),
+            Plot.arrow(lay, { x1: "cost", x2: "lo", y1: "mid", y2: "mid", stroke: C.ink2, strokeWidth: 1.5, headLength: 9, insetStart: 9, insetEnd: 9 }),
+            Plot.link(labs.filter((l) => l.pin), { x1: "x", y1: (l: Lab) => l.mid + l.side * 8, x2: "lx", y2: (l: Lab) => l.mid + l.side * 15, stroke: C.ink2 }),
+            Plot.dot(lay, {
+              x: "cost", y: "mid", r: 6, fill: C.grey, stroke: C.paper, strokeWidth: 1.5,
+              channels: { Fleet: "name", "Tariffs paid": (r: Row) => num(r.cost) },
+              tip: { format: { x: false, y: false, Fleet: true, "Tariffs paid": true } },
+            }),
+            Plot.dot(vals, {
+              x: "value", y: "mid", r: 6, fill: (v: Val) => ramp[Math.min(v.rank, ramp.length - 1)], stroke: C.paper, strokeWidth: 1.5,
+              channels: { Fleet: "row", Price: "label", Value: (v: Val) => num(v.value) },
+              tip: { format: { x: false, y: false, fill: false, Fleet: true, Price: true, Value: true } },
+            }),
+            // Above the line the figure sits under its name; below, over it, so each figure is nearest its dot
+            Plot.text(labs, { x: "lx", y: (l: Lab) => l.mid + l.side * 25, text: "fig", fill: C.ink, fontWeight: 650 }),
+            Plot.text(labs, { x: "lx", y: (l: Lab) => l.mid + l.side * 40, text: "sub", fill: C.ink2, fontSize: 12 }),
+          ],
+        });
+      }}
+    />
+  );
+}
+
+// Waffle: one square per unit, labels beside the grid level with the part they name -------------------------
+type Part = { label: string; value: number; kind: "accent" | "base" | "muted" };
+export function Waffle({ parts, unit, cols = 10, caption, show = "share" }: {
+  parts: Part[]; unit: number; cols?: number; caption?: string; show?: "share" | "count";
+}) {
+  const total = parts.reduce((s, p) => s + p.value, 0);
+  const rowsOf = Math.ceil(total / unit / cols - 1e-9);
+  let run = 0;
+  const lab = parts.map((p) => {
+    const [c0, c1] = [run / unit, (run += p.value) / unit];
+    const cells = c1 - c0;
+    const share = p.value / total;
+    const fig = show === "count" ? `${+cells.toFixed(1)} ${cells === 1 ? "square" : "squares"}` : `${(share * 100).toFixed(share < 0.1 ? 1 : 0)}%`;
+    // The middle of the rows this part fills, counted up from the bottom row
+    return { ...p, fig, mid: (Math.floor(c0 / cols) + Math.floor((c1 - 1e-9) / cols)) / 2 + 0.5 };
+  });
+  type Lab = (typeof lab)[number];
   return (
     <>
-      <div className="presets switch" role="group" aria-label="Show the contracts of">
-        {markets.map((k) => (
-          <button key={k.id} type="button" className="preset" aria-pressed={m === k.id} onClick={() => setM(k.id)}>{k.label}</button>
-        ))}
+      {caption && <p className="legend">{caption}</p>}
+      <Chart
+        minHeight={120}
+        render={(w, C) => {
+          const s = narrow(w) ? Math.max(12, Math.min(22, Math.floor((w - 180) / cols))) : 26; // cell size, px
+          const gw = s * cols;
+          const chars = Math.max(10, Math.floor((w - gw - 40) / CH));
+          const texts = lab.map((l) => wrap(l.label, chars));
+          const size = texts.map((t) => 22 + lines(t).length * 16 + 10); // figure line, name lines, gap
+          const ih = Math.max(rowsOf * s, size.reduce((x, y) => x + y, 0));
+          const ys = spread(lab.map((l) => l.mid * s), size, 0, ih);
+          const v = (unit * cols) / s; // value per px: one row of cells is cols units
+          // Block tops in px up from the bottom, as values; the name starts 22px under the figure's top
+          const pts = lab.map((l, i) => ({ ...l, top: (ys[i] + (size[i] - 10) / 2) * v, sub: (ys[i] + (size[i] - 10) / 2 - 22) * v, text: texts[i] }));
+          const col = (d: Lab) => ({ accent: C.amber, base: C.grey, muted: C.rule })[d.kind];
+          return Plot.plot({
+            width: w, height: ih + 12, marginLeft: 0, marginRight: w - gw, marginTop: 6, marginBottom: 6, style,
+            y: { domain: [0, ih * v], axis: null },
+            marks: [
+              Plot.waffleY(parts, {
+                y: "value", unit, multiple: cols, gap: 3, rx: 2, fill: col,
+                channels: { Part: "label" }, tip: { format: { y: false, fill: false, Part: true } },
+              }),
+              Plot.dot(pts, { frameAnchor: "right", dx: 20, y: "top", dy: 10, symbol: "square", r: 6, fill: col }),
+              Plot.text(pts, { frameAnchor: "right", dx: 32, y: "top", text: "fig", lineAnchor: "top", textAnchor: "start", fill: C.ink, fontSize: 18, fontWeight: 700 }),
+              Plot.text(pts, { frameAnchor: "right", dx: 32, y: "sub", text: "text", lineAnchor: "top", textAnchor: "start", fill: C.ink2 }),
+            ],
+          });
+        }}
+      />
+    </>
+  );
+}
+
+// Risk allocation: a heat grid of who carries each risk, both markets side by side, or one with a switch ----
+type Risk = { risk: string; market: string; buyer: string | null; sponsor: string | null; lender: string | null; government: string | null; mechanism: string };
+type Market = { id: string; label: string; iso?: string }; // iso is optional only until page.tsx passes it
+const PARTIES = [["buyer", "Buyer"], ["sponsor", "Sponsor"], ["lender", "Lenders"], ["government", "Government"]] as const;
+const RISK_ICON: Record<string, IconName> = {
+  Volume: "sun", Price: "money", "Buyer payment": "bank", Curtailment: "grid", FX: "globe", "Change in law": "rules", Construction: "plant", Termination: "risk",
+};
+/** Harvey ball (full, half, empty) and the word beside it, so a cell never relies on colour or shape alone. */
+function Ball({ v }: { v: string | null }) {
+  return (
+    <>
+      <svg className="hb" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+        <circle cx="7" cy="7" r="6" fill={v === "Carries" ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.5" />
+        {v === "Shares" && <path d="M7 1A6 6 0 0 0 7 13Z" fill="currentColor" />}
+      </svg>
+      {" "}{v ?? "None"}
+    </>
+  );
+}
+function RiskGrid({ rows, markets }: { rows: Risk[]; markets: Market[] }) {
+  const both = markets.length > 1;
+  const risks = [...new Set(rows.map((r) => r.risk))];
+  const get = (risk: string, m: string) => rows.find((r) => r.risk === risk && r.market === m);
+  return (
+    <div className="table-wrap">
+      <table className="risk-grid">
+        <caption className="sr">Who carries each risk under the solar PPAs of {markets.map((m) => m.label).join(" and ")}</caption>
+        <colgroup><col /></colgroup>
+        {markets.map((m) => <colgroup key={m.id} span={PARTIES.length} />)}
+        <thead>
+          {both && (
+            <tr>
+              <th scope="col" rowSpan={2}>Risk</th>
+              {markets.map((m) => <th key={m.id} scope="colgroup" colSpan={PARTIES.length} className="mkt">{m.iso && <Flag iso={m.iso} size={18} />} {m.label}</th>)}
+            </tr>
+          )}
+          <tr>
+            {!both && <th scope="col">Risk</th>}
+            {markets.flatMap((m) => PARTIES.map(([k, h]) => <th key={m.id + k} scope="col">{h}</th>))}
+          </tr>
+        </thead>
+        <tbody>
+          {risks.map((risk) => (
+            <tr key={risk}>
+              <th scope="row">
+                <details>
+                  <summary><Icon name={RISK_ICON[risk] ?? "risk"} /> {risk}</summary>
+                  {markets.map((m) => <p key={m.id}>{both && <b>{m.label}: </b>}{get(risk, m.id)?.mechanism}</p>)}
+                </details>
+              </th>
+              {markets.flatMap((m) => PARTIES.map(([k]) => {
+                const v = get(risk, m.id)?.[k] ?? null;
+                return <td key={m.id + k} className={`${(v ?? "None").toLowerCase()} ${m.iso ?? ""}`}><Ball v={v} /></td>;
+              }))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+export function RiskMatrix({ rows, markets }: { rows: Risk[]; markets: Market[] }) {
+  const [m, setM] = useState(markets[0].id);
+  return (
+    <>
+      <div className="risk-switch">
+        <div className="presets switch" role="group" aria-label="Show the contracts of">
+          {markets.map((k) => (
+            <button key={k.id} type="button" className="preset" aria-pressed={m === k.id} onClick={() => setM(k.id)}>{k.iso && <Flag iso={k.iso} size={16} />} {k.label}</button>
+          ))}
+        </div>
+        <RiskGrid rows={rows} markets={markets.filter((k) => k.id === m)} />
       </div>
-      <div className="table-wrap">
-        <table className="matrix">
-          <caption className="sr">Who carries each risk under {label}&apos;s solar PPAs</caption>
-          <thead>
-            <tr><th scope="col">Risk</th>{PARTIES.map(([, h]) => <th key={h} scope="col">{h}</th>)}<th scope="col">How the contract handles it in {label}</th></tr>
-          </thead>
-          <tbody>
-            {rows.filter((r) => r.market === m).map((r) => (
-              <tr key={r.risk}>
-                <th scope="row">{r.risk}</th>
-                {PARTIES.map(([k]) => <td key={k}><Share v={r[k]} /></td>)}
-                <td className="mech">{r.mechanism}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <div className="risk-both"><RiskGrid rows={rows} markets={markets} /></div>
     </>
   );
 }
