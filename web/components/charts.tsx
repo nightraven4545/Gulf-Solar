@@ -112,58 +112,6 @@ export function HistoryChart({ points, irena, irenaKsa }: { points: Award[]; ire
   );
 }
 
-// Exhibit 9 -------------------------------------------------------------------------------------------
-type Bar = { fleet: string; series: string; value: number };
-export function ImpactChart({ bars, series }: { bars: Bar[]; series: string[] }) {
-  return (
-    <Chart
-      render={(w, C) =>
-        Plot.plot({
-          width: w, height: 340, marginLeft: 44, marginBottom: narrow(w) ? 48 : 36, style,
-          fx: { label: null, padding: 0.14, domain: [...new Set(bars.map((b) => b.fleet))], axis: null },
-          x: { axis: null, domain: series, padding: 0.12 },
-          y: { label: null, grid: true, ticks: 5, nice: true },
-          // Tariffs in grey; oil value on one light-to-dark ramp as Brent rises
-          color: { domain: series, range: [C.grey, C.oil1, C.amber, C.oil3] },
-          marks: [
-            Plot.barY(bars, { fx: "fleet", x: "series", y: "value", fill: "series", rx: 2, tip: { format: { fx: true, x: false, y: (v: number) => `$${v.toFixed(1)}bn`, fill: true } } }),
-            Plot.text(bars, { fx: "fleet", x: "series", y: "value", text: (d: Bar) => (narrow(w) ? d.value.toFixed(1) : `$${d.value.toFixed(1)}bn`), dy: -8, fill: C.ink }),
-            Plot.ruleY([0], { stroke: C.ink }),
-            Plot.axisFx({ lineWidth: narrow(w) ? 11 : 30, tickSize: 0, fill: C.ink, fontSize: 13, label: null }),
-          ],
-        })
-      }
-    />
-  );
-}
-
-// Exhibit 3 -------------------------------------------------------------------------------------------
-type Step = { name: string; x1: number; x2: number; kind: "part" | "total" | "hurdle" | "bid" };
-export function ValueChainChart({ steps }: { steps: Step[] }) {
-  return (
-    <Chart
-      render={(w, C) =>
-        Plot.plot({
-          width: w, height: 40 * steps.length + 40, marginLeft: narrow(w) ? 150 : 270, marginRight: 40, style,
-          x: { label: null, grid: true, nice: true, ticks: narrow(w) ? 4 : 9, tickFormat: (d: number) => `${d.toFixed(1)}¢` },
-          y: { domain: steps.map((s) => s.name), label: null, axis: null },
-          marks: [
-            Plot.axisY({ tickSize: 0, lineWidth: narrow(w) ? 11 : 24, fill: C.ink, fontSize: 13 }),
-            Plot.barX(steps, {
-              y: "name", x1: "x1", x2: "x2", fill: (d: Step) => ({ part: C.grey, total: C.ink, hurdle: C.sun1, bid: C.amber })[d.kind], insetTop: 4, insetBottom: 4,
-              channels: { Value: (d: Step) => d.x2 - d.x1 },
-              tip: { format: { x1: false, x2: false, y: true, fill: false, Value: (v: number) => `${v.toFixed(3)}¢` } },
-            }),
-            Plot.text(steps, {
-              y: "name", x: "x2", text: (d: Step) => (d.x2 - d.x1).toFixed(2), dx: 6, textAnchor: "start", fill: C.ink,
-            }),
-          ],
-        })
-      }
-    />
-  );
-}
-
 // Exhibit 4 -------------------------------------------------------------------------------------------
 type Pt = { life: string; wacc: number; capex: number };
 export function WhtbtChart({ points, disclosed, hurdle }: { points: Pt[]; disclosed: number; hurdle: number }) {
@@ -196,33 +144,6 @@ export function WhtbtChart({ points, disclosed, hurdle }: { points: Pt[]; disclo
   );
 }
 
-// Exhibit 5 -------------------------------------------------------------------------------------------
-type Wf = { name: string; y1: number; y2: number; kind: "end" | "step" | "basis"; label: string };
-export function BridgeChart({ steps }: { steps: Wf[] }) {
-  return (
-    <Chart
-      render={(w, C) =>
-        Plot.plot({
-          width: w, height: narrow(w) ? 430 : 410, marginLeft: narrow(w) ? 64 : 44, marginBottom: narrow(w) ? 100 : 64, style,
-          x: { domain: steps.map((s) => s.name), label: null, padding: 0.25 },
-          y: { label: "USD/MWh (real)", grid: true, nice: true },
-          marks: [
-            narrow(w)
-              ? Plot.axisX({ tickRotate: -45, tickSize: 0, fill: C.ink, textAnchor: "end" })
-              : Plot.axisX({ lineWidth: w < 900 ? 6 : 9, tickSize: 0, fill: C.ink }),
-            Plot.barY(steps, {
-              x: "name", y1: "y1", y2: "y2", fill: (d: Wf) => ({ end: C.ink, step: C.amber, basis: C.grey })[d.kind], rx: 2,
-              channels: { Effect: "label" }, tip: { format: { x: true, y1: false, y2: false, fill: false, Effect: true } },
-            }),
-            Plot.text(steps, { x: "name", y: (d: Wf) => Math.max(d.y1, d.y2), text: "label", dy: -8, fill: C.ink }),
-            Plot.ruleY([0], { stroke: C.ink }),
-          ],
-        })
-      }
-    />
-  );
-}
-
 // Exhibit 6 -------------------------------------------------------------------------------------------
 type Range = { name: string; low: number; mid?: number; high: number; kind: "site" | "actual" };
 export function RangeChart({ rows }: { rows: Range[] }) {
@@ -245,33 +166,6 @@ export function RangeChart({ rows }: { rows: Range[] }) {
               text: (d: Range) => (d.mid !== undefined ? `${d.low.toFixed(2)}-${d.high.toFixed(2)}, mid ${d.mid.toFixed(2)}` : `${d.low.toFixed(2)}-${d.high.toFixed(2)} actual`),
               filter: () => !narrow(w),
             }),
-          ],
-        })
-      }
-    />
-  );
-}
-
-// Horizontal bars from zero: Oman cases, Hormuz scenarios, Nama's cost, crude flows --------------------
-// kind picks the hue: Oman teal, Saudi amber, a reference in dark ink, context in grey
-type HBar = { name: string; value: number; kind: "oman" | "ksa" | "ref" | "gas" };
-export function HBarChart({ rows, unit = "¢", digits = 2, labelWidth = 280 }: { rows: HBar[]; unit?: string; digits?: number; labelWidth?: number }) {
-  return (
-    <Chart
-      minHeight={44 * rows.length + 40}
-      render={(w, C) =>
-        Plot.plot({
-          width: w, height: 44 * rows.length + 40, marginLeft: narrow(w) ? 130 : labelWidth, marginRight: unit.length > 1 ? 80 : 50, style,
-          x: { label: unit.length > 1 ? unit.trim() : null, grid: true, nice: true, ticks: narrow(w) ? 3 : 6, tickFormat: (d: number) => (unit.length > 1 ? `${d}` : `${d}${unit}`) },
-          y: { domain: rows.map((r) => r.name), label: null, axis: null },
-          marks: [
-            Plot.axisY({ tickSize: 0, lineWidth: narrow(w) ? 10 : labelWidth / 11, fill: C.ink, fontSize: 13 }),
-            Plot.barX(rows, {
-              y: "name", x: "value", fill: (d: HBar) => ({ oman: C.teal, ksa: C.amber, ref: C.ink2, gas: C.grey })[d.kind], insetTop: 8, insetBottom: 8, rx: 2,
-              tip: { format: { y: true, x: (v: number) => `${v.toFixed(digits + 1)}${unit}`, fill: false } },
-            }),
-            Plot.text(rows, { y: "name", x: "value", text: (d: HBar) => `${d.value.toFixed(digits)}${unit}`, dx: 6, textAnchor: "start", fill: C.ink }),
-            Plot.ruleX([0], { stroke: C.ink }),
           ],
         })
       }
@@ -468,10 +362,13 @@ export function Waterfall({ steps, unit = "¢", digits = 2, bracket }: {
 
 // Price ladder: one number line with every price on it, labels nudged apart so close values never collide --
 type Rung2 = { label: string; value: number; iso?: string; kind: "ksa" | "oman" | "ref" | "focus" };
-export function PriceLadder({ marks, unit = "¢", digits = 2 }: { marks: Rung2[]; unit?: string; digits?: number }) {
-  const top = Math.ceil(Math.max(...marks.map((m) => m.value)));
-  const step = Math.max(1, Math.ceil(top / 8));
-  const ticks = Array.from({ length: Math.floor(top / step) + 1 }, (_, i) => i * step);
+/** zoom starts the scale just below the lowest price instead of at zero, for prices that sit close together. */
+export function PriceLadder({ marks, unit = "¢", digits = 2, zoom = false }: { marks: Rung2[]; unit?: string; digits?: number; zoom?: boolean }) {
+  const vs = marks.map((m) => m.value);
+  const step = zoom ? 0.05 : Math.max(1, Math.ceil(Math.ceil(Math.max(...vs)) / 8));
+  const bottom = zoom ? (Math.floor(Math.min(...vs) / step) - 1) * step : 0;
+  const top = zoom ? (Math.ceil(Math.max(...vs) / step) + 1) * step : Math.ceil(Math.max(...vs));
+  const ticks = Array.from({ length: Math.round((top - bottom) / step) + 1 }, (_, i) => +(bottom + i * step).toFixed(2));
   const rows = [...marks].sort((p, q) => p.value - q.value);
   const val = (v: number) => `${v.toFixed(digits)}${unit}`;
   return (
@@ -480,22 +377,22 @@ export function PriceLadder({ marks, unit = "¢", digits = 2 }: { marks: Rung2[]
       render={(w, C) => {
         const [ml, mr, mt, mb] = [40, 8, 18, 18];
         const ih = 420 - mt - mb;
-        const k = ih / top;
+        const k = ih / (top - bottom);
         // x runs in pixels from the frame's left edge: spine, leader end, flag, value, label
         const [SPINE, LEAD, FLAG, VAL] = [10, 26, 38, 52];
         const LAB = VAL + Math.max(...rows.map((r) => val(r.value).length)) * CH + 10;
         const chars = Math.max(12, Math.floor((w - ml - mr - LAB) / CH));
         const labs = rows.map((r) => wrap(r.label, chars));
-        const ys = spread(rows.map((r) => r.value * k), labs.map((l) => lines(l).length * 16 + 4), 4 - mb, ih + mt - 4);
-        const pts = rows.map((r, i) => ({ ...r, ly: ys[i] / k, text: labs[i], val: val(r.value) }));
+        const ys = spread(rows.map((r) => (r.value - bottom) * k), labs.map((l) => lines(l).length * 16 + 4), 4 - mb, ih + mt - 4);
+        const pts = rows.map((r, i) => ({ ...r, ly: ys[i] / k + bottom, text: labs[i], val: val(r.value) }));
         type Pt = (typeof pts)[number];
         const col = (p: Pt) => ({ ksa: C.amber, oman: C.teal, ref: C.grey, focus: C.ink })[p.kind];
         return Plot.plot({
           width: w, height: 420, marginLeft: ml, marginRight: mr, marginTop: mt, marginBottom: mb, style,
           x: { domain: [0, w - ml - mr], axis: null },
-          y: { domain: [0, top], ticks, tickSize: 0, label: null, tickFormat: (d: number) => `${d}${unit}` },
+          y: { domain: [bottom, top], ticks, tickSize: 0, label: null, tickFormat: (d: number) => `${zoom ? d.toFixed(2) : d}${unit}` },
           marks: [
-            Plot.ruleX([SPINE], { y1: 0, y2: top, stroke: C.rule, strokeWidth: 6, strokeLinecap: "round" }),
+            Plot.ruleX([SPINE], { y1: bottom, y2: top, stroke: C.rule, strokeWidth: 6, strokeLinecap: "round" }),
             Plot.ruleY(ticks, { x1: SPINE - 7, x2: SPINE + 7, stroke: C.ink2 }),
             Plot.link(pts, { x1: SPINE + 8, y1: "value", x2: LEAD, y2: "ly", stroke: C.ink2 }),
             Plot.image(pts.filter((p) => p.iso), { x: FLAG, y: "ly", src: (p: Pt) => flagSrc(p.iso!), width: 16, height: 16 }),

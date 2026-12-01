@@ -58,13 +58,16 @@ export default function Exhibit({ id, title, sub, badge, note, sources, table, f
   children: ReactNode;
 }) {
   const [asTable, setAsTable] = useState(false);
+  // The first sentence of the subtitle (usually the units) stays in view; the method behind it opens on demand
+  const [lead, more] = sub?.match(/^(.+?\.)\s+(?=[A-Z])(.+)$/s)?.slice(1) ?? [sub, ""];
   return (
     <figure className="exhibit" id={id} aria-labelledby={`${id}-t`}>
       <p className="exhibit-n">Exhibit</p>
       <h3 id={`${id}-t`}>{title}</h3>
-      {sub && <p className="sub">{sub}</p>}
+      {lead && <p className="sub">{lead}</p>}
       {badge && <p className="badge">{badge}</p>}
       {asTable ? <TableView table={table} /> : children}
+      {more && <details className="ex-notes"><summary>Notes on this exhibit</summary><p>{more}</p></details>}
       <figcaption className="exhibit-foot">
         <span>
           Source: {note}

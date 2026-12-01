@@ -334,6 +334,9 @@ main { counter-reset: exhibit; }
 .chart svg { display: block; max-width: 100%; height: auto; }
 .exhibit-foot { display: flex; flex-wrap: wrap; gap: 8px 24px; justify-content: space-between; align-items: baseline; margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--rule); font-family: var(--sans); font-size: 13px; color: var(--muted); }
 .exhibit-foot .actions { display: flex; gap: 16px; }
+.ex-notes { margin-top: 8px; font-family: var(--sans); font-size: 13px; color: var(--muted); }
+.ex-notes summary { cursor: pointer; width: fit-content; }
+.ex-notes p { margin: 6px 0 0; max-width: 110ch; line-height: 1.5; }
 .textbtn { font: inherit; color: var(--ink); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 .legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-family: var(--sans); font-size: 13px; color: var(--ink-2); margin: 0 0 8px; }
 .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
@@ -348,14 +351,6 @@ main { counter-reset: exhibit; }
 
 /* Risk allocation: symbol and word in each cell, mechanism in plain text */
 .switch { margin: 4px 0 14px; }
-.matrix { min-width: 860px; }
-.matrix th[scope="row"] { font-weight: 600; color: var(--ink); white-space: nowrap; }
-.matrix td { white-space: nowrap; }
-.matrix td.mech { white-space: normal; min-width: 340px; color: var(--ink-2); font-size: 14px; line-height: 1.45; }
-.rk span { display: inline-block; width: 1.2em; font-size: 1.15em; line-height: 1; }
-.rk.carries { font-weight: 650; color: var(--ink); }
-.rk.shares { color: var(--ink-2); }
-.rk.none { color: var(--muted); }
 th .role { display: block; font-weight: 400; font-size: 13px; color: var(--muted); }
 
 /* Upcoming milestones */
@@ -471,3 +466,22 @@ code { font-size: 14px; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
+
+/* Risk heat grid: Harvey ball and word in each cell, tinted by how much of the risk the party holds */
+.risk-switch .preset .flag, .risk-grid .flag, .risk-grid .icon, .risk-grid .hb { vertical-align: -3px; }
+.risk-grid th, .risk-grid td { padding: 6px; vertical-align: middle; }
+.risk-grid thead th { font-size: 13px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+.risk-grid thead th.mkt { font-size: 14px; color: var(--ink); border-bottom: 2px solid var(--ink); }
+.risk-grid colgroup + colgroup { border-left: 8px solid var(--paper); }
+.risk-grid th[scope="row"] { position: sticky; left: 0; z-index: 1; background: var(--paper); font-weight: 600; color: var(--ink); padding-right: 10px; max-width: 20em; }
+.risk-grid summary { cursor: pointer; white-space: nowrap; }
+.risk-grid summary .icon { margin: 0 3px 0 0; color: var(--ink-2); }
+.risk-grid details p { font-weight: 400; font-size: 13px; line-height: 1.45; color: var(--ink-2); margin: 6px 0 0; white-space: normal; }
+.risk-grid td { font-size: 13px; white-space: nowrap; border-left: 2px solid var(--paper); }
+.risk-grid td.carries { font-weight: 650; color: var(--ink); }
+.risk-grid td.shares { color: var(--ink); }
+.risk-grid td.none { color: var(--muted); }
+.risk-grid td.carries.sa { background: color-mix(in srgb, var(--amber) 30%, var(--paper)); }
+.risk-grid td.shares.sa { background: color-mix(in srgb, var(--amber) 12%, var(--paper)); }
+.risk-grid td.carries.om { background: color-mix(in srgb, var(--teal) 28%, var(--paper)); }
+.risk-grid td.shares.om { background: color-mix(in srgb, var(--teal) 11%, var(--paper)); }

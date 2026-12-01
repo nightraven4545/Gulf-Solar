@@ -1,7 +1,7 @@
 import Calculator, { type Preset } from "@/components/Calculator";
 import ChapterNav from "@/components/ChapterNav";
 import {
-  BridgeChart, GulfMap, HBarChart, HistoryChart, ImpactChart, LadderChart, RangeChart, RiskMatrix, RoadmapChart, StepBridge, ValueChainChart, WhtbtChart,
+  ArrowChart, GulfMap, HistoryChart, LadderChart, PriceLadder, RangeChart, RiskMatrix, RoadmapChart, StepBridge, Waffle, Waterfall, WhtbtChart,
 } from "@/components/charts";
 import { DealTimeline, SponsorLeague } from "@/components/Deals";
 import Exhibit, { type Source } from "@/components/Exhibit";
@@ -83,6 +83,14 @@ function Working({ children }: { children: ReactNode }) {
 const STREAM_ICON: Record<string, IconName> = { Tender: "deal", Regulation: "rules", Credit: "bank", Grid: "grid", Storage: "battery", Trade: "ship" };
 const flagOf = (c: string) => (c === "KSA" ? "sa" : "om");
 
+/** Column names short enough for a vertical waterfall; tables keep the full names. */
+const SHORT: Record<string, string> = {
+  "Single-axis trackers": "Trackers", "Balance of system, civils, freight": "BoS, civils, freight",
+  "EPC margin, development, financing fees": "EPC, development, fees", "Cost before any return": "Cost before return",
+  "Return on capital at the hurdle": "Return at hurdle", "Tax and Zakat": "Tax and Zakat",
+  "Required at the hurdle WACC": "Required at hurdle", "Najran awarded tariff": "Najran bid",
+};
+
 export default function Page() {
   const h = data.headline;
   const meta = data.meta;
@@ -155,7 +163,7 @@ export default function Page() {
   const batchTracks = [...new Set(batch.map((d) => map.projects.find((p) => p.id === d.id)?.track))];
   const sameMonth = deals.filter((d) => d.months === 0).length;
   const debt = deals.filter((d) => d.debtPerKw);
-  const plants = map.projects.filter((p) => p.sponsor).map((p) => ({ project: p.project, sponsor: p.sponsor, track: p.track, country: p.country, mw: p.mw }));
+  const plants = map.projects.filter((p) => p.sponsor).map((p) => ({ project: p.project, sponsor: p.sponsor, track: p.track, country: p.country, mw: p.mw, iso: (data.sponsors as Record<string, string>)[p.sponsor] }));
   const plantMw = plants.reduce((s, p) => s + p.mw, 0);
   const bySponsor = [...plants.reduce((m, p) => m.set(p.sponsor, (m.get(p.sponsor) ?? 0) + p.mw), new Map<string, number>())].sort((a, b) => b[1] - a[1]);
   const dealSources = deals.flatMap((d) => d.sources.split(";"));
@@ -236,7 +244,6 @@ export default function Page() {
   const peakMonth = month(ev.BRENT_PEAK.date);
   const impactSeries = ["Tariffs paid", `Oil value at Brent USD ${brent.base} (base case)`, `at USD ${brent.nov26} (${month(brent.nov26Date)})`, `at USD ${brent.peak} (${peakMonth} peak)`];
   const fleets = tr.oil.rows.map((r, i) => ({ ...r, f: [op, ct][i], name: `${r.fleet}, ${[op, ct][i].gw.toFixed(1)} GW` }));
-  const impactBars = fleets.flatMap((r) => [r.f.cost, r.base, r.nov26, r.peak].map((value, i) => ({ fleet: r.name, series: impactSeries[i], value })));
   const nama = tr.nama;
   const gas = tr.gas;
   const link = tr.link;
@@ -616,7 +623,8 @@ export default function Page() {
                     ...vc.parts.map((p) => [p.name, fix(p.value, 3), ""]),
                     ["Return on capital at the hurdle", fix(vc.ret, 3), vc.who[3][1]], ["Tax and Zakat", fix(vc.tax, 3), vc.who[4][1]],
                     ["Required at the hurdle", fix(h.required, 3), ""], ["Najran awarded tariff", fix(h.tariff, 5), ""]] }}>
-                  <ValueChainChart steps={vcSteps} />
+                  <Waterfall steps={vcSteps.map((v) => ({ name: SHORT[v.name] ?? v.name, from: v.x1, to: v.x2, kind: v.kind === "part" ? ("step" as const) : v.kind }))}
+                    bracket={{ from: SHORT["Return on capital at the hurdle"], to: SHORT["Tax and Zakat"], label: `${cents(vc.ret + vc.tax)} at a hurdle` }} />
                 </Exhibit>
               </div>
             </div>
@@ -641,7 +649,9 @@ export default function Page() {
                 note={`model Bridge tab; ${cite("S21")}`}
                 sources={src("S21", "S14")}
                 table={{ columns: ["Step", "USD/MWh"], rows: data.bridge.map((b) => [b.name, fix(b.value, 2)]) }}>
-                <BridgeChart steps={bridge} />
+                <Waterfall unit="USD/MWh" digits={1} steps={bridge.map((b) => ({
+                  name: b.name, from: b.kind === "end" ? 0 : b.kind === "basis" ? b.y1 : b.y2, to: b.kind === "step" ? b.y1 : b.y2,
+                  kind: b.name === "Najran tariff" ? ("bid" as const) : b.kind === "end" ? ("total" as const) : ("step" as const) }))} />
               </Exhibit>
             </div>
           </div>
@@ -707,8 +717,8 @@ export default function Page() {
                   note="model Drivers tab; the war-risk premium is an assumption with a range"
                   sources={src("S77", "S32")}
                   table={{ columns: ["Case", "War-risk premium (USD/kWac)", "US¢/kWh"], rows: [["Najran bid", "", fix(h.tariff, 5)], ...scen.map((s) => [s.name, s.warRisk, fix(s.tariff, 4)])] }}>
-                  <HBarChart labelWidth={150} digits={3}
-                    rows={[{ name: "Najran bid", value: h.tariff, kind: "ref" as const }, ...scen.map((s) => ({ name: s.name, value: s.tariff, kind: "ksa" as const }))]} />
+                  <PriceLadder zoom digits={3} marks={[{ label: "Najran bid", value: h.tariff, iso: "sa", kind: "ref" as const },
+                    ...scen.map((s) => ({ label: s.name, value: s.tariff, kind: s === inBridge ? ("focus" as const) : ("ksa" as const) }))]} />
                 </Exhibit>
                 <Working>
                   <p>
@@ -882,7 +892,7 @@ export default function Page() {
               sources={src("S09", "S14", "S51", "S84", "S85")}
               table={{ columns: ["Market", "Risk", "Buyer", "Sponsor", "Lenders", "Government", "How the contract handles it"],
                 rows: cr.matrix.map((m) => [m.market, m.risk, m.buyer ?? "", m.sponsor ?? "", m.lender ?? "", m.government ?? "", m.mechanism]) }}>
-              <RiskMatrix rows={cr.matrix} markets={[{ id: "KSA", label: "Saudi Arabia" }, { id: "Oman", label: "Oman" }]} />
+              <RiskMatrix rows={cr.matrix} markets={[{ id: "KSA", label: "Saudi Arabia", iso: "sa" }, { id: "Oman", label: "Oman", iso: "om" }]} />
             </Exhibit>
           </div>
         </section>
@@ -921,10 +931,11 @@ export default function Page() {
                   note={`model Oman tab; gas price escalated from the regulated price set in ${year(SOURCES.S31.date)}; LNG at a Brent-linked netback; Oman risk from Damodaran`}
                   sources={src("S22", "S25", "S31", "S32")}
                   table={{ columns: ["Case", "US¢/kWh"], rows: [...o.cases.map((c) => [c.label, fix(c.value, 3)]), ["Gas fuel cost, regulated price", fix(h.gas, 3)], ["Gas fuel cost, LNG export value", fix(h.lng, 3)]] }}>
-                  <HBarChart rows={[
-                    ...o.cases.map((c) => ({ name: c.label, value: c.value, kind: "oman" as const })),
-                    { name: "Gas fuel cost, regulated price", value: h.gas, kind: "gas" as const },
-                    { name: "Gas fuel cost, LNG export value", value: h.lng, kind: "gas" as const },
+                  <PriceLadder marks={[
+                    ...o.cases.map((c, i) => ({ label: c.label, value: c.value, iso: "om", kind: i === 2 ? ("focus" as const) : ("oman" as const) })),
+                    { label: "Najran tariff", value: h.tariff, iso: "sa", kind: "ksa" as const },
+                    { label: "Gas fuel cost, regulated price", value: h.gas, kind: "ref" as const },
+                    { label: "Gas fuel cost, LNG export value", value: h.lng, kind: "ref" as const },
                   ]} />
                 </Exhibit>
               </div>
@@ -1098,10 +1109,8 @@ export default function Page() {
                   sources={src("S44", "S45", "S56", "S49", "S32", "S73", "S74")}
                   table={{ columns: ["Fleet", "GW", "TWh a year", "kb/d of crude", "Share of crude burn", "Million bbl a year", "Tariffs USD bn", ...impactSeries.slice(1).map((s) => `${s}, USD bn`), "CO2 Mt"],
                     rows: fleets.map((r) => [r.name, fix(r.f.gw, 1), fix(r.f.twh, 1), fix(r.f.kbd, 0), pct(r.f.share, 0), fix(r.mbbl, 1), fix(r.f.cost, 2), fix(r.base, 2), fix(r.nov26, 2), fix(r.peak, 2), fix(r.f.co2, 1)]) }}>
-                  <p className="legend">
-                    {impactSeries.map((s, i) => <span key={s}><i style={{ background: ["var(--grey)", "var(--oil-1)", "var(--amber)", "var(--oil-3)"][i] }} />{s}</span>)}
-                  </p>
-                  <ImpactChart bars={impactBars} series={impactSeries} />
+                  <ArrowChart rows={fleets.map((r) => ({ name: r.name, iso: "sa", cost: r.f.cost, values: [
+                    { label: `Brent USD ${brent.base}`, value: r.base }, { label: `USD ${brent.nov26}`, value: r.nov26 }, { label: `USD ${brent.peak}`, value: r.peak }] }))} />
                 </Exhibit>
               </div>
             </div>
@@ -1109,18 +1118,15 @@ export default function Page() {
             <div className="pair">
               <Exhibit id="hormuz-flows" file="hormuz-flows.csv"
                 title={`The crude Saudi solar frees equals ${pct(tr.oil.bypassShare, 0)} of the Hormuz losses that bypass routes have made up since ${month(ev.HORMUZ.date)}`}
-                sub="Million barrels a day. The bypass figure is the average since the war began; the pipeline figure is its capacity."
+                sub="Each square is 1% of the oil that bypass routes carry in place of Hormuz flows. The bypass figure is the average since the war began; the pipeline figure is its capacity."
                 note="IEA via Hellenic Shipping News; Al Jazeera; model Trade tab"
                 sources={src("S77", "S78", "S105")}
                 table={{ columns: ["Flow", "mb/d"], rows: [
                   ["Still moving through Hormuz", tr.oil.hormuzMbd], ["East-West pipeline capacity", tr.oil.pipelineMbd],
                   ["Hormuz losses made up by bypass routes", tr.oil.bypassMbd], ["Crude freed by Saudi solar", fix(op.kbd / 1000, 3)]] }}>
-                <HBarChart unit=" mb/d" digits={2} labelWidth={250} rows={[
-                  { name: "Still moving through Hormuz", value: tr.oil.hormuzMbd, kind: "gas" },
-                  { name: "East-West pipeline capacity", value: tr.oil.pipelineMbd, kind: "gas" },
-                  { name: "Made up by bypass routes", value: tr.oil.bypassMbd, kind: "gas" },
-                  { name: "Crude freed by Saudi solar", value: op.kbd / 1000, kind: "ksa" },
-                ]} />
+                <Waffle unit={tr.oil.bypassMbd / 100}
+                  caption={`Bypass routes carry ${tr.oil.bypassMbd} mb/d; ${tr.oil.hormuzMbd} mb/d still moves through the strait, and the East-West pipeline can carry ${tr.oil.pipelineMbd}.`}
+                  parts={[{ label: "Crude freed by Saudi solar", value: op.kbd / 1000, kind: "accent" }, { label: "Rest of the bypass flows", value: tr.oil.bypassMbd - op.kbd / 1000, kind: "muted" }]} />
               </Exhibit>
               <Exhibit id="nama-cost" file="nama-cost.csv"
                 title={`In its latest annual report Nama PWP paid an average ${cents(nama.avgC)} a kWh for power, ${nama.xNajran.toFixed(1)} times Najran's tariff and ${nama.xOman3.toFixed(1)} times what Oman's solar could cost with Saudi-style design`}
@@ -1130,12 +1136,12 @@ export default function Page() {
                 table={{ columns: ["Measure", "US¢/kWh"], rows: [
                   ["Nama PWP average purchase cost", fix(nama.avgC, 3)], ["Gas fuel cost, regulated price", fix(h.gas, 3)], ["Oman solar as today", fix(h.omanCommercial, 3)],
                   ["Oman solar, Saudi-style design", fix(h.omanMoves, 3)], ["Najran tariff", fix(h.tariff, 5)]] }}>
-                <HBarChart labelWidth={230} rows={[
-                  { name: "Nama PWP average purchase cost", value: nama.avgC, kind: "ref" },
-                  { name: "Gas fuel cost, regulated price", value: h.gas, kind: "gas" },
-                  { name: "Oman solar as today", value: h.omanCommercial, kind: "oman" },
-                  { name: "Oman solar, Saudi-style design", value: h.omanMoves, kind: "oman" },
-                  { name: "Najran tariff", value: h.tariff, kind: "ksa" },
+                <PriceLadder marks={[
+                  { label: "Nama PWP average purchase cost", value: nama.avgC, iso: "om", kind: "focus" },
+                  { label: "Gas fuel cost, regulated price", value: h.gas, kind: "ref" },
+                  { label: "Oman solar as today", value: h.omanCommercial, iso: "om", kind: "oman" },
+                  { label: "Oman solar, Saudi-style design", value: h.omanMoves, iso: "om", kind: "oman" },
+                  { label: "Najran tariff", value: h.tariff, iso: "sa", kind: "ksa" },
                 ]} />
               </Exhibit>
             </div>
