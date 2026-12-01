@@ -45,7 +45,7 @@ Weighted by capacity, the central case is 1.23 ¢. Awards above the range would 
 | `data/tracker.csv` | 44 rows: Saudi PV awards of 200 MW and above since 2018 from both buying tracks, with lead sponsor; the four Round 7 sites; Oman's five solar IPPs, Al Kamil I the latest; UAE and Qatar comparators |
 | `data/capex_evidence.csv` | Disclosed project costs from ACWA Power and Masdar filings |
 | `data/assumptions.csv` | 111 inputs, each tagged Reported, Derived or Assumed, with a low and high value and a source |
-| `data/sources.csv` | 102 sources with URLs and access dates |
+| `data/sources.csv` | 107 sources with URLs and access dates |
 | `data/deals.csv` | Financial close, COD, EPC contractor, lenders and debt where disclosed, from public financial closes |
 | `data/risks.csv`, `data/ratings.csv` | Who carries each PPA risk in Saudi Arabia and Oman, with the mechanism and source; the sovereign and buyer ratings behind them |
 | `data/roadmap.csv` | Dated tender, regulation, credit, grid, storage and trade events; each quantity is an input ID, never typed into the event text |
