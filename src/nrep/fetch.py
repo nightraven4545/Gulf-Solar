@@ -162,6 +162,21 @@ SCENES = [  # file, subject, title, lat, lon, width km, height km, pixel width, 
     ("s2-hero-1280.jpg", "shuaibah-hero", "Shuaibah solar complex and the Red Sea coast", 20.745,
      39.5565, 18, 7.5, 1280, "S2C_MSIL2A_20261101T075051_R135_T37QEC_20261102T144448",
      "Satellite view of the Shuaibah solar complex on the Red Sea coast: dark blocks of trackers between a coastal lagoon to the west and dunes to the east"),
+    # Export routes, centred on OpenStreetMap features found with Nominatim; same scene rule, search
+    # run to 2026-11-30. HORMUZ spans Kumzar (Musandam tip) to Larak island and sits as far south as
+    # tile 40RDQ allows (26.13 N); no single tile holds both the strait and more of Musandam.
+    ("s2-HORMUZ.jpg", "HORMUZ", "Strait of Hormuz and the Musandam tip", 26.495, 56.41, 80, 80, 800,
+     "S2B_MSIL2A_20260909T064619_R020_T40RDQ_20260909T101755",
+     "Satellite view of the Strait of Hormuz: the fjord-cut northern tip of Oman's Musandam peninsula at the bottom, open water across the strait, and Iran's Larak island at the top, with part of Qeshm island at the top left"),
+    ("s2-QALHAT.jpg", "QALHAT", "Oman LNG terminal, Qalhat", 22.6599, 59.4057, 6, 6, 640,
+     "S2C_MSIL2A_20261127T063211_R077_T40QGL_20261127T095103",
+     "Satellite view of the Oman LNG plant at Qalhat near Sur: round storage tanks and process trains on a desert shore, with a jetty running out to an LNG carrier at its berth, and a power plant and a fertiliser plant further along the coast"),
+    ("s2-YANBU.jpg", "YANBU", "Al Muajjiz crude terminal, Yanbu", 23.8235, 38.4143, 8, 8, 640,
+     "S2A_MSIL2A_20261126T080201_R035_T37QDG_20261126T132709",
+     "Satellite view of the Al Muajjiz crude oil terminal south of Yanbu on the Red Sea: a fenced farm of large round storage tanks, with a trestle across the fringing reef to tankers moored at the berths"),
+    ("s2-RAS_TANURA.jpg", "RAS_TANURA", "Ras Tanura terminal", 26.6552, 50.1462, 10, 10, 640,
+     "S2B_MSIL2A_20261127T072239_R006_T39RVK_20261127T093224",
+     "Satellite view of the Ras Tanura terminal: a sand spit packed with round storage tanks and two loading piers, the Sea Island berths offshore and the refinery at the top left, between shallow turquoise flats and the open Gulf"),
 ]
 COMMONS = [  # slug, kind, file page, alt text
     ("kapsarc-pv", "photo", "File:Kapsarc_Phoenix_Solar_AG.jpg",
@@ -207,8 +222,12 @@ def fetch_images():
             raise ValueError(f"{item_id} does not cover the whole {file} crop")
         size = f"{px}x{round(px * h_km / w_km)}"
         url = f"{S2_BBOX}{','.join(f'{v:.6f}' for v in bbox)}/{size}.png?item={item_id}&{S2_STYLE}"
-        im = Image.open(io.BytesIO(get(url)))
-        width, height = save_jpeg(im, IMG / file, 300_000 if "hero" in file else 150_000)
+        if (IMG / file).exists():  # keep the pictures already published; delete a file to redo it
+            with Image.open(IMG / file) as im:
+                width, height = im.size
+        else:
+            im = Image.open(io.BytesIO(get(url)))
+            width, height = save_jpeg(im, IMG / file, 300_000 if "hero" in file else 150_000)
         day = item["properties"]["datetime"][:10]
         scenes.append({"file": file, "item": item_id, "datetime": item["properties"]["datetime"],
                        "eo:cloud_cover": item["properties"]["eo:cloud_cover"],
@@ -236,10 +255,14 @@ def fetch_images():
             (IMG / file).unlink(missing_ok=True)  # never leave an unlicensed copy on the page
             print("skipped, missing or not CC BY, CC BY-SA or public domain:", page)
             continue
-        im = Image.open(io.BytesIO(get(info.get("thumburl") or info["url"])))
-        if im.width > 1600:  # resize only: no crop or edit, so each work stays as published
-            im = im.resize((1600, round(im.height * 1600 / im.width)), Image.LANCZOS)
-        width, height = save_jpeg(im, IMG / file, 300_000 if kind == "map" else 150_000)
+        if (IMG / file).exists():
+            with Image.open(IMG / file) as im:
+                width, height = im.size
+        else:
+            im = Image.open(io.BytesIO(get(info.get("thumburl") or info["url"])))
+            if im.width > 1600:  # resize only: no crop or edit, so each work stays as published
+                im = im.resize((1600, round(im.height * 1600 / im.width)), Image.LANCZOS)
+            width, height = save_jpeg(im, IMG / file, 300_000 if kind == "map" else 150_000)
         # The uploader's Attribution line, where given, is the credit the licensor asked for.
         who = meta.get("Attribution") or meta["Artist"]
         rows.append({"file": file, "kind": kind, "subject": slug, "alt": alt, "lat": "", "lon": "",

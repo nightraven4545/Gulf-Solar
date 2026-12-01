@@ -102,5 +102,57 @@
    20.778687
   ],
   "render_url": "https://planetarycomputer.microsoft.com/api/data/v1/item/bbox/39.470047,20.711313,39.642953,20.778687/1280x533.png?item=S2C_MSIL2A_20261101T075051_R135_T37QEC_20261102T144448&collection=sentinel-2-l2a&assets=B04&assets=B03&assets=B02&rescale=1000,6000&color_formula=Gamma+RGB+1.4&resampling=bilinear"
+ },
+ {
+  "file": "s2-HORMUZ.jpg",
+  "item": "S2B_MSIL2A_20260909T064619_R020_T40RDQ_20260909T101755",
+  "datetime": "2026-09-09T06:46:19.024000Z",
+  "eo:cloud_cover": 0.464614,
+  "bbox": [
+   56.008508,
+   26.135676,
+   56.811492,
+   26.854324
+  ],
+  "render_url": "https://planetarycomputer.microsoft.com/api/data/v1/item/bbox/56.008508,26.135676,56.811492,26.854324/800x800.png?item=S2B_MSIL2A_20260909T064619_R020_T40RDQ_20260909T101755&collection=sentinel-2-l2a&assets=B04&assets=B03&assets=B02&rescale=1000,6000&color_formula=Gamma+RGB+1.4&resampling=bilinear"
+ },
+ {
+  "file": "s2-QALHAT.jpg",
+  "item": "S2C_MSIL2A_20261127T063211_R077_T40QGL_20261127T095103",
+  "datetime": "2026-11-27T06:32:11.025000Z",
+  "eo:cloud_cover": 0.044259,
+  "bbox": [
+   59.376496,
+   22.632951,
+   59.434904,
+   22.686849
+  ],
+  "render_url": "https://planetarycomputer.microsoft.com/api/data/v1/item/bbox/59.376496,22.632951,59.434904,22.686849/640x640.png?item=S2C_MSIL2A_20261127T063211_R077_T40QGL_20261127T095103&collection=sentinel-2-l2a&assets=B04&assets=B03&assets=B02&rescale=1000,6000&color_formula=Gamma+RGB+1.4&resampling=bilinear"
+ },
+ {
+  "file": "s2-YANBU.jpg",
+  "item": "S2A_MSIL2A_20261126T080201_R035_T37QDG_20261126T132709",
+  "datetime": "2026-11-26T08:02:01.024000Z",
+  "eo:cloud_cover": 0.015259,
+  "bbox": [
+   38.375021,
+   23.787568,
+   38.453579,
+   23.859432
+  ],
+  "render_url": "https://planetarycomputer.microsoft.com/api/data/v1/item/bbox/38.375021,23.787568,38.453579,23.859432/640x640.png?item=S2A_MSIL2A_20261126T080201_R035_T37QDG_20261126T132709&collection=sentinel-2-l2a&assets=B04&assets=B03&assets=B02&rescale=1000,6000&color_formula=Gamma+RGB+1.4&resampling=bilinear"
+ },
+ {
+  "file": "s2-RAS_TANURA.jpg",
+  "item": "S2B_MSIL2A_20261127T072239_R006_T39RVK_20261127T093224",
+  "datetime": "2026-11-27T07:22:39.024000Z",
+  "eo:cloud_cover": 0.278759,
+  "bbox": [
+   50.095943,
+   26.610284,
+   50.196457,
+   26.700116
+  ],
+  "render_url": "https://planetarycomputer.microsoft.com/api/data/v1/item/bbox/50.095943,26.610284,50.196457,26.700116/640x640.png?item=S2B_MSIL2A_20261127T072239_R006_T39RVK_20261127T093224&collection=sentinel-2-l2a&assets=B04&assets=B03&assets=B02&rescale=1000,6000&color_formula=Gamma+RGB+1.4&resampling=bilinear"
  }
 ]

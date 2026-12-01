@@ -201,6 +201,7 @@ def case(m):
         "images": [{k: (int(i[k]) if k in ("width", "height") else i[k]) for k in (
             "file", "kind", "subject", "alt", "credit", "license", "license_url", "source_url", "width", "height")}
             for i in rows("images.csv")],
+        "sponsors": {r["sponsor"]: r["iso2"] for r in rows("sponsors.csv")},
         "sources": {s["id"]: {k: s[k] for k in ("publisher", "title", "date", "url")} for s in rows("sources.csv")},
     }
 

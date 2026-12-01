@@ -16,9 +16,17 @@ def test_every_reference_resolves():
     refs += [r["source_id"] for r in load("capex_evidence.csv")]
     refs += [r["source_id"] for name in ("milestones.csv", "rates.csv") for r in load(name)]
     refs += [s for r in load("value_chain.csv") for s in r["source_id"].split(";") if s]
-    refs += [s for name in ("deals.csv", "risks.csv", "roadmap.csv", "routes.csv", "ratings.csv")
+    refs += [s for name in ("deals.csv", "risks.csv", "roadmap.csv", "routes.csv", "ratings.csv", "sponsors.csv")
              for r in load(name) for s in r["source_ids"].split(";") if s]
     assert set(refs) <= ids
+
+
+def test_sponsors_flags_and_images_have_files():
+    web = DATA.parent / "web" / "public"
+    sponsors = {r["sponsor"]: r["iso2"] for r in load("sponsors.csv")}
+    assert not {r["lead_sponsor"] for r in load("tracker.csv") if r["lead_sponsor"]} - set(sponsors)
+    assert not [iso for iso in sponsors.values() if not (web / "flags" / f"{iso}.svg").exists()]
+    assert not [r["file"] for r in load("images.csv") if not (web / "img" / r["file"]).exists()]
 
 
 def test_reported_and_derived_inputs_are_sourced():
