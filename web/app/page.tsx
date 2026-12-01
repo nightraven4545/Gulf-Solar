@@ -81,7 +81,7 @@ function Working({ children }: { children: ReactNode }) {
 }
 
 const STREAM_ICON: Record<string, IconName> = { Tender: "deal", Regulation: "rules", Credit: "bank", Grid: "grid", Storage: "battery", Trade: "ship" };
-const flagOf = (c: string) => (c === "KSA" ? "sa" : "om");
+const flagOf = (c: string) => ({ KSA: "sa", Oman: "om", UAE: "ae", Qatar: "qa" } as Record<string, string | undefined>)[c];
 
 /** Column names short enough for a vertical waterfall; tables keep the full names. */
 const SHORT: Record<string, string> = {

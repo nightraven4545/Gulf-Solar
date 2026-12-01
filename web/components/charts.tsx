@@ -334,7 +334,7 @@ export function Waterfall({ steps, unit = "¢", digits = 2, bracket }: {
         return Plot.plot({
           width: w, height: mt + ih + mb, marginLeft: ml, marginRight: mr, marginTop: mt, marginBottom: mb, style,
           x: { domain: [-0.5, n - 0.5], axis: null },
-          y: { domain: [lo, hi], grid: true, ticks: 5, label: null, tickFormat: sym ? (d: number) => `${d}${unit}` : undefined },
+          y: { domain: [lo, hi], grid: true, ticks: 5, label: null, tickFormat: sym ? (d: number) => `${d.toFixed(1)}${unit}` : undefined },
           marks: [
             Plot.axisX({
               ticks: cols.map((c) => c.i), tickFormat: (i: number) => names[i], tickSize: 0, fill: C.ink, label: null,
@@ -396,7 +396,8 @@ export function PriceLadder({ marks, unit = "¢", digits = 2, zoom = false }: { 
             Plot.ruleY(ticks, { x1: SPINE - 7, x2: SPINE + 7, stroke: C.ink2 }),
             Plot.link(pts, { x1: SPINE + 8, y1: "value", x2: LEAD, y2: "ly", stroke: C.ink2 }),
             Plot.image(pts.filter((p) => p.iso), { x: FLAG, y: "ly", src: (p: Pt) => flagSrc(p.iso!), width: 16, height: 16 }),
-            ...[false, true].flatMap((focus) => {
+            // Focus marks go down first so their larger dot never hides a close neighbour
+            ...[true, false].flatMap((focus) => {
               const set = pts.filter((p) => (p.kind === "focus") === focus);
               return [
                 Plot.dot(set, {

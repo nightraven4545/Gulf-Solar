@@ -37,6 +37,7 @@ export function Icon({ name, size = 18, label }: { name: IconName; size?: number
 }
 
 /** Country flag by ISO 3166-1 alpha-2 code (lower case). Decorative unless label is given. */
-export function Flag({ iso, size = 18, label }: { iso: string; size?: number; label?: string }) {
+export function Flag({ iso, size = 18, label }: { iso?: string; size?: number; label?: string }) {
+  if (!iso) return null; // an unknown country gets no flag rather than a wrong one
   return <img className="flag" src={`/flags/${iso}.svg`} width={size} height={size} alt={label ?? ""} aria-hidden={label ? undefined : true} />;
 }

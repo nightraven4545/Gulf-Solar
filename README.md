@@ -35,7 +35,7 @@ Weighted by capacity, the central case is 1.23 ¢. Awards above the range would 
 
 | Path | What it is |
 |---|---|
-| `web/` | The case page and live tariff calculator (Next.js static export on Vercel): a full-width report with a sticky chapter bar, a MapLibre map of yield, projects and shipping and power routes, a deal explorer, Sentinel-2 views of the plants, and chapters on credit and risk, cost drivers and Hormuz scenarios, the regulation and tender roadmap, and trade and export value. `src/nrep/export_site.py` writes its data from the recalculated workbook, and a test checks that the calculator reproduces the workbook to nine decimal places |
+| `web/` | The case page and live tariff calculator (Next.js static export on Vercel): a full-width report with a sticky chapter bar, three headline numbers per chapter, waterfalls, price ladders, an arrow chart, a waffle and a risk heat grid, country flags, a MapLibre map of yield, projects and shipping and power routes, a deal explorer, Sentinel-2 views of the plants, and chapters on credit and risk, cost drivers and Hormuz scenarios, the regulation and tender roadmap, and trade and export value. `src/nrep/export_site.py` writes its data from the recalculated workbook, and a test checks that the calculator reproduces the workbook to nine decimal places |
 | `model/NREP_Tariff_LCOE_Model.xlsx` | The model. 22 tabs, live formulas, no macros. Start on the Cover tab |
 | `deck/NREP_Tariff_Replicability.pptx` and `.pdf` | 28 slides: 22 in three sections (what Saudi Arabia built, what the bids imply, what Oman can copy) plus a 6-slide appendix. Every number is read from the model |
 | `onepager/NREP_onepager.pdf` | One-page summary |
