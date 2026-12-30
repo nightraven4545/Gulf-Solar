@@ -1,15 +1,24 @@
 id,project,country,mw_ac,total_cost,currency,ppa_years,vintage,source_id,note
-SUDAIR,Sudair,KSA,1500,3465,SAR m,25,2021,S43,
-SHUAIBAH12,Shuaibah 1 & 2,KSA,2660,8250,SAR m,35,2021,S43,Reported as one line; mixes a Round 2 tender project and a PIF project
-ARRASS1,Ar Rass,KSA,700,1688,SAR m,25,2022,S43,
-SAAD2,Saad 2,KSA,1125,3000,SAR m,35,2023,S43,
-KAHFAH,Al Kahfah,KSA,1425,3900,SAR m,35,2023,S43,
-HADEN,Haden,KSA,2000,4376,SAR m,25,2024,S43,
-MUWAYH,Al-Muwaih,KSA,2000,4429,SAR m,25,2024,S43,
-KHUSHAYBI,Al-Khushaybi,KSA,1500,3458,SAR m,25,2024,S43,
+SAKAKA,Sakaka,KSA,300,1155,SAR m,25,2018,S114,
+SUDAIR,Sudair,KSA,1500,3465,SAR m,35,2021,S114,
+SHUAIBAH1,Shuaibah 1,KSA,600,2000,SAR m,35,2021,S113,"GASTAT estimate, rounded to SAR 10m; with Shuaibah 2 it adds to SAR 8.90bn against ACWA Power's 8.92bn for both (S114)"
+JEDDAH,Jeddah,KSA,300,890,SAR m,25,2021,S113,"GASTAT estimate, rounded to SAR 10m"
+RABIGH1,Rabigh,KSA,300,750,SAR m,25,2021,S113,"GASTAT estimate, rounded to SAR 10m"
+SAAD1,Saad,KSA,300,850,SAR m,25,2021,S113,"GASTAT estimate, rounded to SAR 10m"
+SHUAIBAH2,Shuaibah 2,KSA,2060,6900,SAR m,35,2022,S113,"GASTAT estimate, rounded to SAR 10m; see Shuaibah 1"
+ARRASS1,Ar Rass,KSA,700,1852.5,SAR m,25,2022,S114,
+HENAKIYAH1,Al Henakiyah,KSA,1100,3130,SAR m,25,2023,S113,"GASTAT estimate, rounded to SAR 10m"
+ARRASS2,Ar Rass 2,KSA,2000,5460,SAR m,35,2023,S114,
+SAAD2,Saad 2,KSA,1125,3015,SAR m,35,2023,S114,
+KAHFAH,Al Kahfah,KSA,1425,3986.3,SAR m,35,2023,S114,
+HADEN,Haden,KSA,2000,4290,SAR m,25,2024,S114,
+MUWAYH,Al-Muwaih,KSA,2000,4357.5,SAR m,25,2024,S114,
+KHUSHAYBI,Al-Khushaybi,KSA,1500,3397.6,SAR m,25,2024,S114,
 SADAWI,Al Sadawi,KSA,2000,1100,USD m,25,2025,S18,Masdar-led; 'approximately'
-BISHA,Bisha,KSA,3000,5625,SAR m,25,2025,S43,
-HUMAIJ,Al Humaij,KSA,3000,5625,SAR m,25,2025,S43,
-KHULAIS,Al Khulais,KSA,2000,3750,SAR m,25,2025,S43,
-AFIF1,Afif 1,KSA,2000,3750,SAR m,25,2025,S43,
-IBRI3,Ibri III (incl. 100 MWh BESS),Oman,500,300,USD m,,2025,S25,'around'; includes battery
+BISHA,Bisha,KSA,3000,5702.6,SAR m,25,2025,S114,
+HUMAIJ,Al Humaij,KSA,3000,5707.7,SAR m,25,2025,S114,
+KHULAIS,Al Khulais,KSA,2000,3631,SAR m,25,2025,S114,
+AFIF1,Afif 1,KSA,2000,3616.8,SAR m,25,2025,S114,
+AFIF2,Afif 2,KSA,2000,3636.9,SAR m,25,2025,S114,
+IBRI2,Ibri II,Oman,500,1582.5,SAR m,15,2019,S114,USD 422m; the lender AIIB and the 2020 financial close give about USD 400m
+IBRI3,Ibri III (incl. 100 MWh BESS),Oman,500,300,USD m,,2025,S25,"Sponsors' total cost at financial close, 'around'; includes the battery. OMR 115m (S120) agrees. MEED's USD 403m (S26) is a pre-close estimate"

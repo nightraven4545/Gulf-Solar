@@ -3,6 +3,7 @@
 import csv
 import re
 from pathlib import Path
+from statistics import mean
 
 import pytest
 from openpyxl import load_workbook
@@ -21,7 +22,9 @@ WACC = A["GEAR_WACC"] * KD * (1 - A["TAX_KSA"]) + (1 - A["GEAR_WACC"]) * A["EQ_H
 KSA = {"opex": A["OPEX"], "years": 25, "degr": A["DEGR"], "opex_esc": A["OPEX_ESC"], "tax": A["TAX_KSA"],
        "dep_years": 25}
 NAJRAN_T, NAJRAN_E = 0.0109682, PVGIS["NAJRAN"] * CAL
-CAPEX_2025 = 510.0  # mean of the five Saudi 2025 disclosures in capex_evidence.csv
+CAPEX_2025 = mean(float(r["total_cost"]) / (A["FX_SAR"] if r["currency"] == "SAR m" else 1) * 1000 / float(r["mw_ac"])
+                  for r in csv.DictReader((ROOT / "data" / "capex_evidence.csv").read_text().splitlines())
+                  if r["country"] == "KSA" and r["vintage"] == "2025")
 
 
 @pytest.fixture(scope="module")
