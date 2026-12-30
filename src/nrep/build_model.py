@@ -142,7 +142,7 @@ def build(out=OUT):
             yields[p] = r
 
     cover = bk.sheet("Cover", "Saudi NREP solar tariffs: what drives a ~1.1 ¢/kWh bid, and can Oman match it?",
-                     widths=[3, 54, 14, 90])
+                     widths=[3, 66, 14, 90])
 
     # Inputs -----------------------------------------------------------
     ws = bk.sheet("Inputs", "Inputs and assumptions",
@@ -697,7 +697,7 @@ def build(out=OUT):
     # Oman -------------------------------------------------------------
     ws = bk.sheet("Oman", "Replicability: could Nama PWP (Oman) reach a Saudi-style tariff?",
                   "Same closed-form engine. Everything here is priced today (December 2026 swap). Oman's financing = KSA terms plus the sovereign spread and country risk premium gap (Damodaran, Jan 2026).",
-                  widths=[34] + [11] * 16)
+                  widths=[58] + [11] * 16)
     ksa = list(BASE)
     ksa[1] = "=E_NAJRAN"
     omn = ["=OMN_CAPEX", "=E_OMN", "=OMN_OPEX", "=DEGR", "=OPEX_ESC",
@@ -821,7 +821,7 @@ def build(out=OUT):
     # Impact -----------------------------------------------------------
     ws = bk.sheet("Impact", "Economic impact: what solar is worth to Saudi Arabia, and to Oman",
                   "Solar output at a full-year rate x heat rate / energy per barrel, times a liquids share that falls as solar uses up the oil burned in daylight. A saving against what would have burned, not a fall in recorded burn.",
-                  widths=[52, 18, 18, 60])
+                  widths=[74, 18, 18, 60])
     header(ws, 4, ["Saudi Arabia", "Operating solar (Aug 2026)", "Contracted utility PV", "Logic"])
     imp = [
         ("Capacity (GW)", "=KSA_SOLAR_INSTALLED", "=KSA_PV_AWARDED_GW", "0.0", "KAPSARC; tracker total"),
@@ -1410,7 +1410,9 @@ def build(out=OUT):
              ("BT_DSCR", "Operating profit over interest plus debt repaid, 2025 (x)",
               "=IBRI2_EBITDA_2025/(IBRI2_FIN_2025+IBRI2_DEBT_2024-IBRI2_DEBT_2025)", "0.00x"),
              ("BT_LIFE", "Life the owner's depreciation implies (years)", "=IBRI2_COST_USDM*FX_SAR/IBRI2_DEP_2025", NUM1),
-             ("BT_PPA", "Contract length (years)", "=INDEX(Tracker!$S:$S,MATCH(\"IBRI2\",Tracker!$A:$A,0))", "0")]
+             ("BT_PPA", "Contract length (years)", "=INDEX(Tracker!$S:$S,MATCH(\"IBRI2\",Tracker!$A:$A,0))", "0"),
+             ("BT_OM_MBR5", "Beside it, 900 MW in Dubai: MBR Phase 5's O&M in 2025 on the same count (USD/kWac)",
+              f"=(MBR5_REV_2025-MBR5_EBITDA_2025)/FX_SAR*1000/{mw_of('\"MBR5\"')}", NUM1)]
     for i, (name, label, f, fmt) in enumerate(filed):
         put(ws, f"A{5 + i}", label)
         put(ws, f"B{5 + i}", f, fmt=fmt, fill=FILL_OUT if i == 0 else None)
@@ -1511,7 +1513,7 @@ def build(out=OUT):
     ws = bk.sheet("Supply_chain", "Supply chain, polysilicon to grid: the Gulf makes polysilicon and trackers today; wafers, cells and modules are still only announced",
                   "Who makes or does each step, where, and its share of what Najran needs at commercial returns (Value_chain). GW a year is module "
                   "capacity at full output. A share appears once a step, on its first row.",
-                  widths=[7, 24, 40, 12, 9, 46, 10, 13, 10, 34, 12, 14, 60])
+                  widths=[7, 44, 46, 14, 14, 66, 10, 13, 10, 36, 12, 14, 60])
     sc = load("supply_chain.csv")
     header(ws, 4, ["Step", "Stage", "Plant or party", "Place", "Country", "Owner", "GW a year", "Status", "Date", "Cost line on Value_chain",
                    "Share of Najran's cost", "Sources", "Note"])
@@ -1569,7 +1571,7 @@ def build(out=OUT):
     put(ws, "A24", "Power after dark: what solar with storage costs (USc/kWh)", bold=True)
     firm = [("IRENA 2025, round-the-clock solar plus storage in the best regions, low", "=FIRM_LO/10", "SYS_FIRM_LO", "S57"),
             ("The same, high", "=FIRM_HI/10", "SYS_FIRM_HI", "S57"),
-            ("Dubai MBR Phase 7: 3.2 GW with six-hour batteries, preferred bid. Shifts evening supply; not round the clock",
+            ("Dubai MBR Phase 7: 3.2 GW with six-hour batteries (bid, not firm)",
              "=INDEX(Tracker!$X:$X,MATCH(\"MBR7\",Tracker!$A:$A,0))", "SYS_MBR7", "S121"),
             ("Nama PWP's average purchase cost 2025, all plants, capacity included", "=NAMA_AVG_C", "SYS_NAMA", "S84")]
     for i, (label, f, name, s_) in enumerate(firm):
@@ -1784,6 +1786,13 @@ def build(out=OUT):
         ("Najran cost before financing and tax (USc/kWh)", "=VC_PRE_FIN", CENTS),
         ("Oman gas price at which solar matches gas, case 1 (USD/MMBtu)", "=OMN_BE_GAS1", "0.00"),
         ("Round 7 forecast made 19 November 2026, MW-weighted (USc/kWh)", "=R7_MID_AVG", CENTS),
+        ("Oman with GW-scale tenders and 25-yr PPAs (USc/kWh)", "=OMN_CASE3", CENTS),
+        ("The same with credit cover, net of its fee (USc/kWh)", "=OMN_CASE4", CENTS),
+        ("Share of simulated cases where Oman today beats gas fuel", "=INDEX(UNC_MARGIN1,1,7)", PCT),
+        ("Share where Oman with scale and tenor beats gas fuel", "=INDEX(UNC_MARGIN3,1,7)", PCT),
+        ("Ibri II implied revenue, 2025 (USc/kWh, not a contract tariff)", "=BT_REV_C", CENTS),
+        ("Ibri II return: 15-year contract, unlevered after tax", "=BT_IRR_PPA", PCT2),
+        ("Ibri II return if it runs 30 years", "=BT_IRR_LIFE", PCT2),
         ("All model checks pass", "=ALL_CHECKS", None),
     ]
     for i, (label, f, fmt) in enumerate(key):

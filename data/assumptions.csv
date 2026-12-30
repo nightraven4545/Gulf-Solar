@@ -3,7 +3,6 @@ FX_SAR,Macro,SAR per USD,3.75,3.75,3.75,SAR/USD,Reported,S14,Fixed peg; halala a
 US_CPI,Macro,Long-run US inflation,0.023,0.020,0.030,per yr,Assumed,,Used only to restate flat nominal tariffs in real terms
 CAPEX,Tech,Capex (2025-26 vintage KSA utility PV),520,450,650,USD/kWac,Derived,S114;S18;S133,Disclosed 2025 costs: USD 482-507/kWac (five ACWA PIF projects at September 2026) and USD 550/kWac (Al Sadawi); the six average USD 503. Bottom-up build at December 2026 module prices gives about USD 490
 SAKAKA_GWH,Tech,Sakaka planned annual output (published December 2021),932.2,932.2,932.2,GWh,Reported,S41;S42,"Calibrates PVGIS yield to delivered AC energy. A plan figure, not metered output: it was in print before 2022 ended, and GASTAT later printed the same number for 2022"
-SAKAKA_MW,Tech,Sakaka capacity,300,300,300,MWac,Reported,S01,
 YIELD_CAL_RANGE,Tech,Saudi yield factor range,1.182,1.12,1.29,kWh/kWac per kWh/kWp,Derived,S35;S41;S84,"Low and high for YIELD_CAL, which the Yield tab averages from seven Saudi plants' planned output (1.12 to 1.24). High is Ibri II's 1.29 on 2025 purchases, the best full year bought from any Gulf plant in this file"
 DEGR,Tech,Annual output degradation,0.004,0.003,0.006,per yr,Assumed,,n-type bifacial module warranties
 OPEX,Tech,All-in O&M incl. insurance,8.0,6.0,12.0,USD/kWac-yr,Assumed,S21;S115,"GW-scale O&M below IRENA's non-OECD benchmark of USD 11.23/kWdc-yr. The accounts of MBR Phase 5 (900 MW) imply USD 6.6 to 7.2; those of Ibri II (500 MW) imply USD 16.4 to 17.6, so Oman's scale costs more than this input"

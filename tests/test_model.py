@@ -71,8 +71,7 @@ def test_no_hardcoded_numbers_in_calc_tabs():
 
 
 def test_all_checks_pass(values):
-    assert values["Checks"]["C21"].value is True
-    assert values["Cover"]["C22"].value is True
+    assert named(values, "ALL_CHECKS").value is True
 
 
 def test_najran_outputs_match_reference(values):
