@@ -100,3 +100,13 @@ def test_no_text_calls_najran_the_lowest_tariff():
     for f in ("README.md", "web/app/page.tsx", "web/public/llms.txt"):
         text = (root / f).read_text(encoding="utf-8").lower()
         assert not re.search(r"lowest (saudi )?solar tariff", text), f
+
+
+def test_round7_forecast_is_frozen():
+    # Made before any award. Only actual, winner and status may be filled in later.
+    frozen = {"TABARJAL2": "1400 1.11849 1.22678 1.46213", "MAWQAQ": "600 1.12980 1.23918 1.47690",
+              "TATHLEETH": "600 1.10784 1.21509 1.44820", "ALULAS": "500 1.13888 1.24914 1.48877"}
+    r7 = [r for r in load("forecasts.csv") if r["round"] == "R7"]
+    assert {r["made"] for r in r7} == {"2026-11-19"}
+    assert {r["site"]: " ".join(r[k] for k in ("mw_ac", "low", "mid", "high")) for r in r7} == frozen
+    assert len(r7) == len(frozen)
