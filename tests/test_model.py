@@ -22,8 +22,9 @@ factor = lambda plant, gwh: gwh * 1e3 / MW[plant] / PVGIS[plant]
 CAL = mean([factor("SAKAKA", A["SAKAKA_GWH"])] + [factor(p, A[f"PLAN_GWH_{p}"]) for p in (
     "SUDAIR", "ARRASS1", "SHUAIBAH1", "JEDDAH", "RABIGH1", "QURAYYAT")])
 OMN_CAL = mean(factor(p, A[f"{p}_GWH_2025"]) for p in ("IBRI2", "MANAH2"))
-KD = A["BASE_RATE"] + A["MARGIN"]
-WACC = A["GEAR_WACC"] * KD * (1 - A["TAX_KSA"]) + (1 - A["GEAR_WACC"]) * A["EQ_HURDLE"]
+KD = A["BASE_RATE"] + A["MARGIN"]  # priced today: Oman and the next tenders
+KD_AWARD = A["SWAP10_DEC25"] + A["MARGIN"]  # award date: Najran and the other bids already made
+WACC = A["GEAR_WACC"] * KD_AWARD * (1 - A["TAX_KSA"]) + (1 - A["GEAR_WACC"]) * A["EQ_HURDLE"]
 KSA = {"opex": A["OPEX"], "years": 25, "degr": A["DEGR"], "opex_esc": A["OPEX_ESC"], "tax": A["TAX_KSA"],
        "dep_years": 25}
 NAJRAN_T, NAJRAN_E = 0.0109682, PVGIS["NAJRAN"] * CAL
@@ -85,7 +86,7 @@ def test_najran_outputs_match_reference(values):
 
 
 def test_pf_equity_irr_matches_reference(values):
-    pf = project_finance(NAJRAN_T, CAPEX_2025, NAJRAN_E, debt_rate=KD, tenor=int(A["TENOR"]),
+    pf = project_finance(NAJRAN_T, CAPEX_2025, NAJRAN_E, debt_rate=KD_AWARD, tenor=int(A["TENOR"]),
                          dscr=A["DSCR"], gear_max=A["GEAR_MAX"], **KSA)
     assert values["Cover"]["C12"].value == pytest.approx(pf["equity_irr"], abs=1e-7)
 
@@ -164,10 +165,9 @@ def test_drivers_bridge_end_matches_reference(values):
     tracker = list(csv.DictReader((ROOT / "data" / "tracker.csv").read_text().splitlines()))
     r7 = [t for t in tracker if t["round"] == "R7" and t["id"] in PVGIS]
     e_r7 = sum(float(t["mw_ac"]) * PVGIS[t["id"]] * CAL for t in r7) / sum(float(t["mw_ac"]) for t in r7)
-    ust = {r["year"]: float(r["ust10_pct"]) / 100 for r in csv.DictReader((ROOT / "data" / "rates.csv").read_text().splitlines())}
     rate = irr(project_cash_flows(NAJRAN_T, CAPEX_2025, NAJRAN_E, **KSA))
-    rate += (ust["2026"] - ust["2025"]) * (A["GEAR_WACC"] * (1 - A["TAX_KSA"]) + 1 - A["GEAR_WACC"])
-    capex = CAPEX_2025 + (A["MOD_NOV26"] - A["MODULE_PRICE"]) * 1000 * A["DCAC"] + A["WAR_RISK"]
+    rate += (A["UST10_DEC26"] - A["UST10_OCT25"]) * (A["GEAR_WACC"] * (1 - A["TAX_KSA"]) + 1 - A["GEAR_WACC"])
+    capex = CAPEX_2025 + (A["MODULE_PRICE"] - A["MOD_OCT25_OPIS"]) * 1000 * A["DCAC"] + A["WAR_RISK"]
     assert named(values, "DRV_R8_NOW").value == pytest.approx(100 * lcoe(capex, e_r7, rate=rate, **KSA), abs=1e-7)
 
 
@@ -203,4 +203,4 @@ def test_yield_factors_sit_in_their_stated_ranges(values):
 
 
 def test_check_count(values):
-    assert named(values, "N_CHECKS").value == 26
+    assert named(values, "N_CHECKS").value == 27

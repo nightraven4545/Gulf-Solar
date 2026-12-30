@@ -272,7 +272,7 @@ def build(path=DECK):
     eng = m.table("Engine", 4)
     tr = m.table("Tracker", 4)
     najran = next(r for r in eng if r["ID"] == "NAJRAN")
-    kd = m["KD_KSA"]
+    kd = m["KD_KSA_AWARD"]
     d = Deck()
 
     t_naj, real_naj, irr_naj = m["T_NAJRAN"], m["REAL_NAJRAN"], m["IRR_NAJRAN"]
@@ -454,7 +454,7 @@ def build(path=DECK):
     # What changed ---------------------------------------------------------
     yr = {int(r[0]): r for r in m.rows("CHANGES_TABLE")}
     r21, r25 = yr[2021], yr[2025]
-    per_pt = (tor_map["BASE_RATE"][2] - tor_map["BASE_RATE"][1]) / ((m["BASE_RATE_HI"] - m["BASE_RATE_LO"]) * 100)
+    per_pt = (tor_map["SWAP10_DEC25"][2] - tor_map["SWAP10_DEC25"][1]) / ((m["SWAP10_DEC25_HI"] - m["SWAP10_DEC25_LO"]) * 100)
     per_usd = (tor_map["CAPEX"][2] - tor_map["CAPEX"][1]) / (m["CAPEX_HI"] - m["CAPEX_LO"])
     d_rate, d_cx = (r25[1] - r21[1]) * 100, r25[3] - r21[3]
     s = d.slide(f"Since 2021 USD rates have risen {d_rate:.1f} points and disclosed costs have fallen "
@@ -565,7 +565,7 @@ def build(path=DECK):
     # Tariff vs LCOE -------------------------------------------------------
     s = d.slide(f"A flat nominal tariff hides inflation: in real terms Najran's {t_naj:.2f} ¢ is {real_naj:.2f} ¢, "
                 "a fifth of IRENA's own Saudi average of 4.0 ¢",
-                f"Source: model Engine tab (real equivalent at {m['WACC_KSA']:.1%} nominal WACC and {m['US_CPI']:.1%} "
+                f"Source: model Engine tab (real equivalent at {m['WACC_KSA_AWARD']:.1%} nominal WACC and {m['US_CPI']:.1%} "
                 "inflation, COD-year dollars); IRENA RPGC 2025 (S21) Fig. 3.7 and 3.6",
                 notes="A flat 25-year price loses value every year. The constant real price with the same present value is the "
                       "number to compare with IRENA's real LCOE. IRENA's Saudi average reflects plants bid in 2022-23.", section=sec_a)
@@ -675,7 +675,7 @@ def build(path=DECK):
     ch.plots[0].gap_width = 60
     for i, v in enumerate(vin):
         label(ser.points[i], f"{v[1]:.0f}", pos=XL_LABEL_POSITION.OUTSIDE_END)
-    text(s, 8.5, 5.4, 4.3, 1.3, [(f"Implied by 2025 tariffs at the {m['WACC_KSA']:.1%} hurdle: USD {pts_[4]:.0f}/kWac on "
+    text(s, 8.5, 5.4, 4.3, 1.3, [(f"Implied by 2025 tariffs at the {m['WACC_KSA_AWARD']:.1%} hurdle: USD {pts_[4]:.0f}/kWac on "
                                  f"average, {1 - pts_[4] / pts_[0]:.0%} below what was disclosed")], size=14, bold=True)
 
     # IRR dot plot -------------------------------------------------------
@@ -738,7 +738,7 @@ def build(path=DECK):
     wt = m.rows("WHTBT")
     w_cols = wt[0][1:]
     lives = {int(r[0]): r[1:] for r in wt[1:]}
-    h_ = min(range(len(w_cols)), key=lambda j: abs(w_cols[j] - m["WACC_KSA"]))
+    h_ = min(range(len(w_cols)), key=lambda j: abs(w_cols[j] - m["WACC_KSA_AWARD"]))
     lo_life, hi_life = min(lives), max(lives)
     best = lives[hi_life][0]
     naj_mw = next(r["MWac"] for r in tr if r["ID"] == "NAJRAN")
@@ -799,7 +799,7 @@ def build(path=DECK):
     tor = sorted(m.rows("TORNADO"), key=lambda r: -r[3])
     names = {"CAPEX": "Capex (USD 450-650/kWac)", "PPA_YEARS": "PPA length (35 / 20 yrs)",
              "YIELD_CAL": "Yield factor (1.15-1.35)", "OPEX": "O&M (USD 6-12/kWac-yr)",
-             "EQ_HURDLE": "Equity hurdle (7-12%)", "BASE_RATE": "Swap rate (3.5-4.5%)",
+             "EQ_HURDLE": "Equity hurdle (7-12%)", "SWAP10_DEC25": "Swap rate at award (3.5-4.1%)",
              "MARGIN": "Debt margin (1.0-1.75%)", "DEGR": "Degradation (0.3-0.6%/yr)", "TAX_KSA": "Tax (2.5-20%)"}
     s = d.slide(f"Capex, PPA length and yield move the required tariff most; at Najran's site a "
                 f"{t_naj:.2f} ¢ bid clears only near USD 350/kWac and a 4.5% WACC",

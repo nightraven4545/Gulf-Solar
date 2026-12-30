@@ -180,10 +180,14 @@ def build(out=OUT):
          "=YIELD_CAL_KSA7", "#,##0.000", "ratio", "Mean of seven Saudi plants: planned output / (MWac x PVGIS yield), Yield tab"),
         ("OMN_YIELD_CAL", "The same factor for Oman, from energy bought in 2025", "=YIELD_CAL_OMN2", "#,##0.000", "ratio",
          "Midpoint of Ibri II (best full year) and Manah II (floor), Yield tab"),
-        ("KD_KSA", "Cost of senior debt (KSA)", "=BASE_RATE+MARGIN", PCT2, "per yr", "Swap + margin"),
-        ("WACC_KSA", "Hurdle WACC, nominal after tax (KSA)",
+        ("KD_KSA", "Cost of senior debt (KSA), priced today", "=BASE_RATE+MARGIN", PCT2, "per yr", "December 2026 swap + margin"),
+        ("WACC_KSA", "Hurdle WACC, nominal after tax (KSA), priced today",
          "=GEAR_WACC*KD_KSA*(1-TAX_KSA)+(1-GEAR_WACC)*EQ_HURDLE", PCT2, "per yr", "Gearing x Kd x (1-t) + equity share x Ke"),
-        ("REAL_KSA", "Hurdle WACC in real terms", "=(1+WACC_KSA)/(1+US_CPI)-1", PCT2, "per yr", "Fisher"),
+        ("KD_KSA_AWARD", "Cost of senior debt (KSA), at Najran's award", "=SWAP10_DEC25+MARGIN", PCT2, "per yr",
+         "December 2025 swap + margin; judges the bids already made"),
+        ("WACC_KSA_AWARD", "Hurdle WACC, nominal after tax (KSA), at Najran's award",
+         "=GEAR_WACC*KD_KSA_AWARD*(1-TAX_KSA)+(1-GEAR_WACC)*EQ_HURDLE", PCT2, "per yr", "As above; the equity hurdle is held at both dates"),
+        ("REAL_KSA", "Award-date hurdle WACC in real terms", "=(1+WACC_KSA_AWARD)/(1+US_CPI)-1", PCT2, "per yr", "Fisher"),
         ("KD_OMN", "Cost of senior debt (Oman)", "=KD_KSA+DS_OMN-DS_KSA", PCT2, "per yr", "KSA debt cost + sovereign default spread gap"),
         ("KE_OMN", "Cost of equity (Oman)", "=EQ_HURDLE+CRP_OMN-CRP_KSA", PCT2, "per yr", "KSA hurdle + country risk premium gap"),
     ]
@@ -423,7 +427,7 @@ def build(out=OUT):
 
     # Engine -----------------------------------------------------------
     ws = bk.sheet("Engine", "LCOE engine: what each awarded tariff implies",
-                  "One row per tariff. Closed-form after-tax LCOE at the hurdle WACC. Implied capex = the capex at which the tariff earns exactly the hurdle; IRR = return at the disclosed cost of that project, or its vintage average where none is published.",
+                  "One row per tariff. Closed-form after-tax LCOE at the award-date hurdle WACC (December 2025 swap, the nearest to Round 6). Implied capex = the capex at which the tariff earns exactly the hurdle; IRR = return at the disclosed cost of that project, or its vintage average where none is published.",
                   widths=[12, 24, 7, 9, 6, 9, 8, 7, 7, 10, 10, 8, 8, 8, 9, 8, 9, 9, 8, 11, 11, 11, 10, 10, 8, 9, 10, 11])
     hdr = ["ID", "Project", "Country", "Track", "Round", "Date", "Vintage", "MWac", "PPA yrs",
            "Tariff USc/kWh", "Energy kWh/kWac", "AC CF", "Hurdle WACC", "q energy", "PV factor energy",
@@ -446,7 +450,7 @@ def build(out=OUT):
         put(ws, f"J{r}", f"=INDEX({tr('X')},{m})", F_LINK, CENTS)
         put(ws, f"K{r}", f"=INDEX(Yield!$H:$H,MATCH($A{r},Yield!$A:$A,0))", F_LINK, NUM0)
         put(ws, f"L{r}", f"=K{r}/8760", fmt=PCT)
-        put(ws, f"M{r}", "=WACC_KSA", F_LINK, PCT2)
+        put(ws, f"M{r}", "=WACC_KSA_AWARD", F_LINK, PCT2)
         put(ws, f"N{r}", f"=(1-DEGR)/(1+M{r})", fmt="0.0000")
         put(ws, f"O{r}", f"=N{r}*(1-N{r}^I{r})/((1-N{r})*(1-DEGR))", fmt=NUM3)
         put(ws, f"P{r}", f"=(1+OPEX_ESC)/(1+M{r})", fmt="0.0000")
@@ -513,7 +517,7 @@ def build(out=OUT):
         ("PPA years", "=INDEX(Engine!$I:$I,MATCH($C$4,Engine!$A:$A,0))", NUM0),
         ("Capex (USD/kWac): disclosed for vintage, else base",
          '=IF(INDEX(Engine!$V:$V,MATCH($C$4,Engine!$A:$A,0))="",CAPEX,INDEX(Engine!$V:$V,MATCH($C$4,Engine!$A:$A,0)))', NUM0),
-        ("Cost of debt", "=KD_KSA", PCT2), ("Debt tenor (yrs)", "=TENOR", NUM0), ("Minimum DSCR", "=DSCR", "0.00x"),
+        ("Cost of debt, at award", "=KD_KSA_AWARD", PCT2), ("Debt tenor (yrs)", "=TENOR", NUM0), ("Minimum DSCR", "=DSCR", "0.00x"),
         ("Maximum gearing", "=GEAR_MAX", PCT), ("Tax rate", "=TAX_KSA", PCT), ("Depreciation years", "=DEP_YEARS", NUM0),
     ]
     for i, (label, f, fmt) in enumerate(pf_in):
@@ -582,23 +586,23 @@ def build(out=OUT):
     ws.freeze_panes = "D18"
 
     # Sensitivity ------------------------------------------------------
-    ws = bk.sheet("Sensitivity", "Najran: required tariff at the hurdle WACC, one driver at a time",
+    ws = bk.sheet("Sensitivity", "Najran: required tariff at the award-date hurdle WACC, one driver at a time",
                   "Each row recomputes the closed-form tariff with one input at its Low or High value. Base row equals Engine column U for Najran.",
                   widths=[30] + [10] * 16)
-    drivers = [("CAPEX", 0), ("YIELD_CAL", 1), ("OPEX", 2), ("DEGR", 3), ("BASE_RATE", 5), ("MARGIN", 5),
+    drivers = [("CAPEX", 0), ("YIELD_CAL", 1), ("OPEX", 2), ("DEGR", 3), ("SWAP10_DEC25", 5), ("MARGIN", 5),
                ("EQ_HURDLE", 6), ("TAX_KSA", 8), ("PPA_YEARS", 9)]
     base_n = list(BASE)
-    base_n[1] = "=E_NAJRAN"
+    base_n[1], base_n[5] = "=E_NAJRAN", "=KD_KSA_AWARD"
     srows = [("Base", base_n)]
     for d, idx in drivers:
         for side in ("LO", "HI"):
             v = list(base_n)
             if d == "YIELD_CAL":
                 v[1] = f"=E_NAJRAN/YIELD_CAL*YIELD_CAL_RANGE_{side}"
-            elif d == "BASE_RATE":
-                v[5] = f"=BASE_RATE_{side}+MARGIN"
+            elif d == "SWAP10_DEC25":
+                v[5] = f"=SWAP10_DEC25_{side}+MARGIN"
             elif d == "MARGIN":
-                v[5] = f"=BASE_RATE+MARGIN_{side}"
+                v[5] = f"=SWAP10_DEC25+MARGIN_{side}"
             else:
                 v[idx] = f"={d}_{side}"
             srows.append((f"{d} {side.lower()}", v))
@@ -651,7 +655,7 @@ def build(out=OUT):
         put(ws, f"C{rr}", b, F_LINK, fmt)
     put(ws, "A9", "Real-equivalent tariff (USD/MWh, no degradation)")
     put(ws, "B9", "=IRENA_LCOE", F_LINK, NUM1)
-    put(ws, "C9", f"=T_NAJRAN*10*{annuity('WACC_KSA', 'PPA_YEARS')}/{annuity('REAL_KSA', 'PPA_YEARS')}", fmt=NUM1)
+    put(ws, "C9", f"=T_NAJRAN*10*{annuity('WACC_KSA_AWARD', 'PPA_YEARS')}/{annuity('REAL_KSA', 'PPA_YEARS')}", fmt=NUM1)
     put(ws, "A10", "Implied real return (solves to the tariff)")
     for c in "BC":
         put(ws, f"{c}10", f"=RATE({c}8,{c}9/1000*{c}6-{c}7,-{c}5)", fmt=PCT2, fill=FILL_OUT)
@@ -690,7 +694,7 @@ def build(out=OUT):
 
     # Oman -------------------------------------------------------------
     ws = bk.sheet("Oman", "Replicability: could Nama PWP (Oman) reach a Saudi-style tariff?",
-                  "Same closed-form engine. Oman's financing = KSA terms plus the sovereign spread and country risk premium gap (Damodaran, Jan 2026).",
+                  "Same closed-form engine. Everything here is priced today (December 2026 swap). Oman's financing = KSA terms plus the sovereign spread and country risk premium gap (Damodaran, Jan 2026).",
                   widths=[34] + [11] * 16)
     ksa = list(BASE)
     ksa[1] = "=E_NAJRAN"
@@ -869,7 +873,7 @@ def build(out=OUT):
     put(ws, "A5", "Lifetime O&M (USD/kWac)")
     put(ws, "B5", "=OPEX*((1+OPEX_ESC)^PPA_YEARS-1)/OPEX_ESC", fmt=NUM0)
     put(ws, "A6", "Required tariff at the hurdle WACC, before tax (USc)")
-    pe, po = pvf("WACC_KSA", "PPA_YEARS", "-DEGR"), pvf("WACC_KSA", "PPA_YEARS", "OPEX_ESC")
+    pe, po = pvf("WACC_KSA_AWARD", "PPA_YEARS", "-DEGR"), pvf("WACC_KSA_AWARD", "PPA_YEARS", "OPEX_ESC")
     put(ws, "B6", f"=100*(CAPEX+OPEX*{po})/(E_NAJRAN*{pe})", fmt=CENTS)
     header(ws, 8, ["Najran cost stack", "USc/kWh", "Share", "", "", "", "", "Who captures it"])
     who = {r["segment"]: f'{r["who"]}: {r["example"]} ({r["source_id"]})' for r in load("value_chain.csv")}
@@ -905,7 +909,7 @@ def build(out=OUT):
         bold=True)
     wh = r + 1
     put(ws, f"A{wh}", "Life (yrs) \\ WACC")
-    for k, w in enumerate(["0.03", "0.04", "0.05", "=WACC_KSA", "0.07"]):
+    for k, w in enumerate(["0.03", "0.04", "0.05", "=WACC_KSA_AWARD", "0.07"]):
         put(ws, f"{col(2 + k)}{wh}", float(w) if w[0] != "=" else w, F_INPUT if w[0] != "=" else F_LINK, PCT)
     for j, life in enumerate([25, 30, 35]):
         rr = wh + 1 + j
@@ -1115,17 +1119,20 @@ def build(out=OUT):
 
     # Drivers ----------------------------------------------------------
     ws = bk.sheet("Drivers", "Drivers: dearer modules, war risk and higher rates lift the next Saudi round above Najran",
-                  "Najran's bid re-priced one driver at a time from its own return and 2025 cost, then Oman case 3 with "
-                  "the same steps. Every row is the closed form of Engine column U.",
+                  "Najran's bid re-priced one driver at a time from its own return and 2025 cost, then Oman's 25-yr, GW-scale "
+                  "tender with the same steps. All steps run from the October 2025 award to December 2026.",
                   widths=[44] + [11] * 17)
     put(ws, "A4", "What moved since the Najran bid", bold=True)
     header(ws, 5, ["Driver", "Value"])
-    mv = [("DRV_MOD_STEP", "Module price move, InfoLink Nov 2026 less the capex build price (USD/kWac)",
-           "=(MOD_NOV26-MODULE_PRICE)*1000*DCAC", NUM1),
-          ("DRV_MOD_YTD", "Memo: InfoLink module price, Mar to Nov 2026 (USD/Wdc)", "=MOD_NOV26-MOD_MAR26", "0.000"),
-          ("DRV_RATE_MOVE", "US 10-yr Treasury, 2026 average less 2025", "=UST10_2026-UST10_2025", PCT2),
-          ("DRV_RATE_ADD", "Added to the return (both debt and equity move with the long rate)",
+    mv = [("DRV_MOD_STEP", "Module price move, OPIS October 2025 to December 2026 (USD/kWac)",
+           "=(MODULE_PRICE-MOD_OCT25_OPIS)*1000*DCAC", NUM1),
+          ("DRV_MOD_CHECK", "Memo: InfoLink over the same months, different regions (USD/kWac)",
+           "=(MOD_DEC26-MOD_OCT25_INFO)*1000*DCAC", NUM1),
+          ("DRV_RATE_MOVE", "US 10-yr Treasury, December 2026 less October 2025 (monthly averages)",
+           "=UST10_DEC26-UST10_OCT25", PCT2),
+          ("DRV_RATE_ADD", "Added to Najran's return (both debt and equity move with the long rate)",
            "=DRV_RATE_MOVE*(GEAR_WACC*(1-TAX_KSA)+1-GEAR_WACC)", PCT2),
+          ("DRV_RATE_OMN", "Added to Oman's cost of debt: 10-yr swap, December 2025 to 2026", "=BASE_RATE-SWAP10_DEC25", PCT2),
           ("DRV_R7_E", "Round 7 sites, MW-weighted energy (kWh/kWac)",
            "=SUMPRODUCT(INDEX(R7_TABLE,0,3),INDEX(R7_TABLE,0,4))/SUM(INDEX(R7_TABLE,0,3))", NUM0),
           ("DRV_FED", "Memo: US fed funds upper bound", "=FED_UPPER", PCT2),
@@ -1135,6 +1142,8 @@ def build(out=OUT):
         put(ws, f"A{6 + i}", label)
         put(ws, f"B{6 + i}", f, F_LINK if f[1:].isidentifier() else F_BASE, fmt)
         bk.name(name, f"Drivers!$B${6 + i}")
+    put(ws, "C6", "One index at both dates, but its module class changed from above 600 W to below 655 W in between, so part "
+                  "of the step may be a change of product.", F_NOTE)
     # Najran at its bid return: no gearing, so the scenario WACC is the return itself.
     bid = ["=CX_DISCLOSED_2025", "=E_NAJRAN", "=OPEX", "=DEGR", "=OPEX_ESC", "=KD_KSA", "=IRR_NAJRAN", "=0", "=TAX_KSA",
            "=PPA_YEARS", "=DEP_YEARS"]
@@ -1156,8 +1165,10 @@ def build(out=OUT):
 
     put(ws, "A15", "Saudi Arabia: Najran's bid re-priced one driver at a time", bold=True)
     ksa_bridge = scenario_table(ws, 16, walk(bid, {6: "DRV_RATE_ADD"}, "=DRV_R7_E"))
-    put(ws, "A23", "Oman case 3 with the same steps (Ibri keeps its own sun)", bold=True)
-    omn_bridge = scenario_table(ws, 24, walk(scaled, {5: "DRV_RATE_MOVE", 6: "DRV_RATE_MOVE"}, None))
+    put(ws, "A23", "Oman's GW-scale, 25-yr tender with the same steps: 2025 cost and swap to today's (Ibri keeps its own sun)", bold=True)
+    omn_2025 = list(scaled)
+    omn_2025[0], omn_2025[5] = "=CX_DISCLOSED_2025", "=KD_OMN-DRV_RATE_OMN"
+    omn_bridge = scenario_table(ws, 24, walk(omn_2025, {5: "DRV_RATE_OMN"}, None))
     put(ws, "A31", "Hormuz scenarios for the next Saudi round (war-risk premium only)", bold=True)
     scen = [(label, walk(bid, {6: "DRV_RATE_ADD"}, "=DRV_R7_E", war)[-1][1]) for label, war in
             (("Normal shipping", "WAR_RISK_LO"), ("Partial disruption", "WAR_RISK"), ("Strait closed", "WAR_RISK_HI"))]
@@ -1330,7 +1341,7 @@ def build(out=OUT):
                          f"+TAX_KSA*IF({c}$4<=DEP_YEARS,IMPL_NAJRAN/DEP_YEARS,0),0)", fmt=NUM1)
     put(ws, "B5", f"=IRR(D5:{col(4 + YEARS)}5)", fmt=PCT2)
     checks = [
-        (5, "=ABS(B5-WACC_KSA)<0.000001"),
+        (5, "=ABS(B5-WACC_KSA_AWARD)<0.000001"),
         (6, "=ABS(SENS_BASE-INDEX(Engine!$U:$U,MATCH(\"NAJRAN\",Engine!$A:$A,0)))<0.000001"),
         (7, "=ABS(Bridge!H14-IRENA_LCOE)<0.000001"),
         (8, "=ABS(Bridge!H29-Bridge!C9)<0.000001"),
@@ -1370,6 +1381,7 @@ def build(out=OUT):
         ("Ladder tariff rises at every notch",
          f"=SUMPRODUCT(--({c_lad.format(l_top + 1, l_bot)}<={c_lad.format(l_top, l_bot - 1)}))=0"),
         ("Drivers bridge starts at Najran's awarded tariff", f"=ABS({ksa_bridge['Start']}-T_NAJRAN)<0.000001"),
+        ("Oman's drivers bridge ends on today's cost of debt", f"=ABS(Drivers!$G${24 + len(steps)}-KD_OMN)<0.000001"),
         ("Partial Hormuz scenario equals the bridge end", f"=ABS({scen_out['Partial disruption']}-DRV_R8_NOW)<0.000001"),
         ("Trade oil value at base Brent equals Impact",
          "=AND(ABS(TR_OIL_OP_BASE-IMP_OP_VALUE)<0.000001,ABS(TR_OIL_CT_BASE-IMP_CT_VALUE)<0.000001)"),
@@ -1411,7 +1423,8 @@ def build(out=OUT):
         "Oman financing adds the Baa3-Aa3 default spread gap to debt and the country risk premium gap to equity.",
         "Oman's moves are steps between cumulative cases, counted only on solar not yet under PPA. Credit is priced as multilateral cover with a yearly fee on debt and equity.",
         "Credit ladder: equity moves with the default spread gap scaled by Oman's country-risk-to-spread ratio, so the ends match Saudi and Omani financing.",
-        "Drivers: Najran's bid return is held, then capex, the long rate and site energy change one at a time; war risk is an assumed capex premium.",
+        "Two dated financing sets. Award-date (December 2025 swap) judges bids already made: Engine, PF_Model, Sensitivity, Bridge, Value_chain. Priced today (December 2026 swap) prices Oman and the next tenders: Oman, Credit, Drivers.",
+        "Drivers: Najran's bid return is held, then modules, freight, the long rate and site energy move from October 2025 to December 2026 one at a time.",
     ]
     for i, n in enumerate(notes):
         put(ws, f"A{3 + i}", n)
@@ -1428,7 +1441,7 @@ def build(out=OUT):
     key = [
         ("Najran awarded tariff (USc/kWh)", "=T_NAJRAN", CENTS),
         ("Najran real-equivalent tariff (USc/kWh)", "=REAL_NAJRAN", CENTS),
-        ("Hurdle WACC, KSA (nominal, after tax)", "=WACC_KSA", PCT2),
+        ("Hurdle WACC, KSA, at Najran's award (nominal, after tax)", "=WACC_KSA_AWARD", PCT2),
         ("Capex Najran's tariff supports at the hurdle (USD/kWac)", "=IMPL_NAJRAN", USD0),
         ("Disclosed Saudi capex, 2025 PPAs (USD/kWac)", "=CX_DISCLOSED_2025", USD0),
         ("Najran project IRR at the 2025 disclosed cost", "=IRR_NAJRAN", PCT2),

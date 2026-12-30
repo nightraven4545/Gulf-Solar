@@ -141,7 +141,7 @@ OMN_DPS_DEMAND_2031,Evidence,Oman Dhofar system demand 2031,10.1,10.1,10.1,TWh,R
 OMN_PEAK_2032,Evidence,Oman MIS peak demand 2032 (PWP plan),14147,14147,14147,MW,Reported,S140,
 OMN_RE_2025,Evidence,Oman renewables share of generation 2025 (actual),0.09,0.09,0.09,share,Reported,S140,'Around 9%'
 OMN_RE_2032,Evidence,Oman renewables share of generation 2032 (PWP plan),0.39,0.39,0.39,share,Reported,S140,
-SWAP10_DEC25,Evidence,10-year SOFR swap a year earlier (December 2025),0.0375,0.0375,0.0375,per yr,Reported,S128,The nearest sourced swap rate to the October 2025 Najran award
+SWAP10_DEC25,Evidence,10-year SOFR swap a year earlier (December 2025),0.0375,0.035,0.0412,per yr,Reported,S128,"The nearest sourced swap rate to the October 2025 Najran award; prices the award-date set (KD_KSA_AWARD). High is the 30-year swap on the same day, low is a quarter point below (assumed)"
 UST10_OCT25,Evidence,"US 10-year Treasury, October 2025 average",0.0406,0.0406,0.0406,per yr,Derived,S129,Month of the Najran award; average of 22 daily values
 UST10_DEC26,Evidence,"US 10-year Treasury, December 2026 average",0.0499,0.0499,0.0506,per yr,Derived,S129,Average of 21 daily values to 30 December; high is the 30 December close
 MOD_OCT25_OPIS,Evidence,TOPCon module price FOB China (21 October 2025),0.089,0.086,0.093,USD/Wdc,Reported,S134,"OPIS CMM, the same index as MODULE_PRICE. The benchmark's module class moved from above 600 W to below 655 W in between, so not strictly like for like"
