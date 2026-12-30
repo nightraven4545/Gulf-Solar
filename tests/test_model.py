@@ -286,5 +286,20 @@ def test_yield_factors_sit_in_their_stated_ranges(values):
         assert A[rng] == pytest.approx(ref, abs=5e-4)  # the range row quotes the same point value
 
 
+def test_model_guide_quotes_the_workbook(values):
+    guide = (ROOT / "docs" / "model-guide.md").read_text(encoding="utf-8")
+    v = lambda n: named(values, n).value
+    moves = named(values, "OMN_MOVES")
+    for text in (f"| 1. As today: 500 MW, 20-year PPA, Oman risk | {v('OMN_CASE1'):.3f} |",
+                 f"| 2. Plus GW-scale tenders | {v('OMN_CASE2'):.3f} | {moves[0][1].value:.3f} | {moves[0][2].value:.0f} |",
+                 f"| 3. Plus 25-year PPAs | {v('OMN_CASE3'):.3f} | {moves[1][1].value:.3f} | {moves[1][2].value:.0f} |",
+                 f"net of its fee | {v('OMN_CASE4'):.3f} | {moves[2][1].value:.3f} | {moves[2][2].value:.0f} |",
+                 f"is {v('BT_REV_C'):.2f} cents. This is an implied price", f"USD {v('IMPL_NAJRAN'):.0f}/kWac",
+                 f"{v('IRR_NAJRAN'):.2%} after tax", f"{v('DRV_R8_NOW'):.3f} (`DRV_R8_NOW`)", f"{v('IMP_OP_KBD'):.0f} kb/d for the installed fleet",
+                 f"beats gas fuel in {named(values, 'UNC_MARGIN1')[0][6].value:.0%} of draws",
+                 f"in {named(values, 'UNC_MARGIN3')[0][6].value:.1%}", f"USD {v('OMN_PARITY_CAPEX1'):.0f}/kWac"):
+        assert text in guide, text
+
+
 def test_check_count(values):
     assert named(values, "N_CHECKS").value == 33
