@@ -56,11 +56,11 @@ def test_committed_model_matches_build(tmp_path):
 
 
 def test_no_hardcoded_numbers_in_calc_tabs():
-    allowed = {"0", "1", "2", "3", "4", "6", "8", "10", "12", "100", "365", "1000", "8760", "1000000", "2024", "2025",
+    allowed = {"0", "0.01", "2019", "1", "2", "3", "4", "6", "8", "10", "12", "100", "365", "1000", "8760", "1000000", "2024", "2025",
                "0.000001", "0.001"}
     wb = load_workbook(MODEL)
     for name in ("Engine", "Engine_CF", "PF_Model", "Bridge", "Oman", "Capex", "Checks", "Impact", "Value_chain",
-                 "Changes", "Forecast", "Credit", "Drivers", "Roadmap", "Trade"):
+                 "Changes", "Forecast", "Credit", "Drivers", "Roadmap", "Trade", "Backtest"):
         for row in wb[name].iter_rows():
             for c in row:
                 if isinstance(c.value, str) and c.value.startswith("="):
@@ -201,6 +201,39 @@ def test_oman_moves_match_reference_and_skip_contracted_solar(values):
     assert tariff(A["CAPEX"], A["OPEX"], 25, x, x) == pytest.approx(ref[2])
 
 
+def test_ibri2_back_test_matches_reference(values):
+    price = A["IBRI2_REV_2025"] / A["FX_SAR"] / A["IBRI2_GWH_2025"]
+    e, capex = A["IBRI2_GWH_2025"] * 1000 / MW["IBRI2"], A["IBRI2_COST_USDM"] * 1000 / MW["IBRI2"]
+    assert named(values, "BT_REV_C").value == pytest.approx(100 * price)
+    for name, years in (("BT_IRR_PPA", 15), ("BT_IRR_LIFE", int(A["IBRI2_LIFE"]))):
+        flows = project_cash_flows(price, capex, e, A["OMN_OPEX"], years, A["DEGR"], A["OPEX_ESC"], A["TAX_OMN"], years)
+        assert named(values, name).value == pytest.approx(irr(flows), abs=1e-7)
+    kd = A["IBRI2_FIN_2025"] / mean([A["IBRI2_DEBT_2024"], A["IBRI2_DEBT_2025"]])
+    ke = A["EQ_HURDLE"] + A["CRP_OMN"] - A["CRP_KSA"]
+    w = A["GEAR_WACC"] * kd * (1 - A["TAX_OMN"]) + (1 - A["GEAR_WACC"]) * ke
+    ref = lcoe(capex, e, A["OMN_OPEX"], w, 15, A["DEGR"], A["OPEX_ESC"], A["TAX_OMN"], 15)
+    assert named(values, "BT_MODEL_PPA").value == pytest.approx(100 * ref)
+    # The two years of accounts bracket the O&M input
+    om = [(A[f"IBRI2_REV_{y}"] - A[f"IBRI2_EBITDA_{y}"]) / A["FX_SAR"] * 1000 / MW["IBRI2"] for y in (2024, 2025)]
+    assert om[0] < A["OMN_OPEX"] < om[1] and A["OMN_OPEX"] == pytest.approx(mean(om), abs=0.1)
+
+
+def test_round6_back_test_matches_reference(values):
+    tracker = list(csv.DictReader((ROOT / "data" / "tracker.csv").read_text().splitlines()))
+    ev = [r for r in csv.DictReader((ROOT / "data" / "capex_evidence.csv").read_text().splitlines()) if r["country"] == "KSA"]
+    cost = lambda r: float(r["total_cost"]) / (A["FX_SAR"] if r["currency"] == "SAR m" else 1) * 1000 / float(r["mw_ac"])
+    own, avg24 = {r["id"]: cost(r) for r in ev}, mean(cost(r) for r in ev if r["vintage"] == "2024")
+    usc = lambda t: float(t["tariff_usc"]) if t["tariff_usc"] else float(t["tariff_halala"]) / A["FX_SAR"]
+    r5 = [t for t in tracker if t["round"] == "R5" and t["in_analysis"] == "Y"]
+    rate = sum(MW[t["id"]] * irr(project_cash_flows(usc(t) / 100, own.get(t["id"], avg24), PVGIS[t["id"]] * CAL, **KSA))
+               for t in r5) / sum(MW[t["id"]] for t in r5)
+    assert named(values, "BT_R5_RATE").value == pytest.approx(rate, abs=1e-7)
+    r6 = [t for t in tracker if t["round"] == "R6" and t["in_analysis"] == "Y"]
+    weigh = lambda f: sum(MW[t["id"]] * f(t) for t in r6) / sum(MW[t["id"]] for t in r6)
+    predicted = weigh(lambda t: 100 * lcoe(avg24, PVGIS[t["id"]] * CAL, rate=rate, **KSA))
+    assert named(values, "BT_R6_ERR").value == pytest.approx(predicted / weigh(usc) - 1, abs=1e-6)
+
+
 def test_yield_factors_sit_in_their_stated_ranges(values):
     for name, ref, rng in (("YIELD_CAL", CAL, "YIELD_CAL_RANGE"), ("OMN_YIELD_CAL", OMN_CAL, "OMN_YIELD_RANGE")):
         assert named(values, name).value == pytest.approx(ref)
@@ -208,4 +241,4 @@ def test_yield_factors_sit_in_their_stated_ranges(values):
 
 
 def test_check_count(values):
-    assert named(values, "N_CHECKS").value == 28
+    assert named(values, "N_CHECKS").value == 29

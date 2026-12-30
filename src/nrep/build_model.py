@@ -1356,6 +1356,109 @@ def build(out=OUT):
     bk.name("ROUTES", f"Trade!$A${r + 2}:$M${r + 1 + len(routes)}")
     extents["Trade"] = f"A1:M{r + 1 + len(routes)}"
 
+    # Backtest ---------------------------------------------------------
+    ws = bk.sheet("Backtest", "Back-test: Oman already bought one plant well below commercial cost; Round 5 returns come close to Round 6 on average but miss single sites by up to a fifth",
+                  "Ibri II's price is implied, not a contract tariff: its owner's audited revenue over the energy Nama PWP bought. The plant is "
+                  "an operating lease, so revenue may be straight-lined and may hold small non-energy items.",
+                  widths=[62] + [12] * 17)
+    put(ws, "A4", "Ibri II as filed (500 MWac, 15-year PPA from June 2021)", bold=True)
+    filed = [("BT_REV_C", "Implied revenue 2025 (USc/kWh)", "=100*IBRI2_REV_2025/FX_SAR/IBRI2_GWH_2025", CENTS),
+             ("BT_E", "Energy bought in 2025 (kWh/kWac)", f"=IBRI2_GWH_2025*1000/{mw_of('\"IBRI2\"')}", NUM0),
+             ("BT_CAPEX", "Cost (USD/kWac), ACWA Power's file", f"=IBRI2_COST_USDM*1000/{mw_of('\"IBRI2\"')}", NUM0),
+             ("BT_OM25", "O&M 2025: revenue less operating profit before depreciation (USD/kWac)",
+              f"=(IBRI2_REV_2025-IBRI2_EBITDA_2025)/FX_SAR*1000/{mw_of('\"IBRI2\"')}", NUM1),
+             ("BT_OM24", "The same in 2024", f"=(IBRI2_REV_2024-IBRI2_EBITDA_2024)/FX_SAR*1000/{mw_of('\"IBRI2\"')}", NUM1),
+             ("BT_KD", "Finance charges over average debt 2025", "=IBRI2_FIN_2025/AVERAGE(IBRI2_DEBT_2024,IBRI2_DEBT_2025)", PCT2),
+             ("BT_DSCR", "Operating profit over interest plus debt repaid, 2025 (x)",
+              "=IBRI2_EBITDA_2025/(IBRI2_FIN_2025+IBRI2_DEBT_2024-IBRI2_DEBT_2025)", "0.00x"),
+             ("BT_LIFE", "Life the owner's depreciation implies (years)", "=IBRI2_COST_USDM*FX_SAR/IBRI2_DEP_2025", NUM1),
+             ("BT_PPA", "Contract length (years)", "=INDEX(Tracker!$S:$S,MATCH(\"IBRI2\",Tracker!$A:$A,0))", "0")]
+    for i, (name, label, f, fmt) in enumerate(filed):
+        put(ws, f"A{5 + i}", label)
+        put(ws, f"B{5 + i}", f, fmt=fmt, fill=FILL_OUT if i == 0 else None)
+        bk.name(name, f"Backtest!$B${5 + i}")
+    own = ["=BT_CAPEX", "=BT_E", "=OMN_OPEX", "=DEGR", "=OPEX_ESC", "=BT_KD", "=KE_OMN", "=GEAR_WACC", "=TAX_OMN", "=BT_PPA", "=BT_PPA"]
+    own_life = [*own[:9], "=IBRI2_LIFE", "=IBRI2_LIFE"]
+    put(ws, "A15", "What the model says Ibri II needs at commercial returns: its own cost, output, O&M and filed cost of debt", bold=True)
+    bt = scenario_table(ws, 16, [("Over the 15-year contract", own), ("Over a 30-year life", own_life)])
+    bk.name("BT_MODEL_PPA", bt["Over the 15-year contract"])
+    bk.name("BT_MODEL_LIFE", bt["Over a 30-year life"])
+    put(ws, "A20", "Implied revenue against the contract-length tariff")
+    put(ws, "B20", "=BT_REV_C/BT_MODEL_PPA-1", fmt=PCT, fill=FILL_OUT)
+    put(ws, "A21", "Implied revenue against the 30-year tariff")
+    put(ws, "B21", "=BT_REV_C/BT_MODEL_LIFE-1", fmt=PCT, fill=FILL_OUT)
+    bk.name("BT_GAP_PPA", "Backtest!$B$20")
+    bk.name("BT_GAP_LIFE", "Backtest!$B$21")
+
+    put(ws, "A23", "Return each plant earns at its own price, unlevered and after tax", bold=True)
+    header(ws, 24, ["Case", "Price USc/kWh", "Energy kWh/kWac", "O&M USD/kWac", "Capex USD/kWac", "Tax", "Years", "Return",
+                    "US 10-yr, award year", "Return less US 10-yr", "First-year profit / capex"])
+    ibri = ["=BT_REV_C", "=BT_E", "=OMN_OPEX", "=BT_CAPEX", "=TAX_OMN"]
+    naj = ["=T_NAJRAN", "=E_NAJRAN", "=OPEX", "=CX_DISCLOSED_2025", "=TAX_KSA"]
+    u19, u25 = "=INDEX(Changes!$B$5:$B$13,MATCH(2019,Changes!$A$5:$A$13,0))", "=UST10_OCT25"
+    rets = [("Ibri II, 15-year contract", ibri, "=BT_PPA", u19, "BT_IRR_PPA"), ("Ibri II, extended to 30 years", ibri, "=IBRI2_LIFE", u19, "BT_IRR_LIFE"),
+            ("Ibri II at USD 400m, 15-year contract", [*ibri[:3], f"=IBRI2_COST_USDM_LO*1000/{mw_of('\"IBRI2\"')}", ibri[4]], "=BT_PPA", u19, "BT_IRR_PPA400"),
+            ("Ibri II at USD 400m, extended to 30 years", [*ibri[:3], f"=IBRI2_COST_USDM_LO*1000/{mw_of('\"IBRI2\"')}", ibri[4]], "=IBRI2_LIFE", u19, "BT_IRR_LIFE400"),
+            ("Najran, 25-year contract", naj, "=PPA_YEARS", u25, "BT_NAJ_PPA"), ("Najran, extended to 30 years", naj, "=IBRI2_LIFE", u25, "BT_NAJ_LIFE")]
+    put(ws, "L24", "Yearly cash flow, USD/kWac: year 0 onwards", F_HEAD, fill=FILL_HEAD)
+    for t in range(YEARS + 1):
+        put(ws, f"{col(12 + t)}23", t, fmt="0")
+    cf_end = col(12 + YEARS)
+    for i, (label, src, yrs, ust, name) in enumerate(rets):
+        r = 25 + i
+        put(ws, f"A{r}", label)
+        for c, f, fmt in zip("BCDEF", src, (CENTS, NUM0, NUM1, NUM0, PCT)):
+            put(ws, f"{c}{r}", f, F_LINK, fmt)
+        put(ws, f"G{r}", yrs, F_LINK, "0")
+        put(ws, f"H{r}", f"=IRR(L{r}:{cf_end}{r},0.01)", fmt=PCT2, fill=FILL_OUT)
+        put(ws, f"I{r}", ust, F_LINK, PCT2)
+        put(ws, f"J{r}", f"=H{r}-I{r}", fmt=PCT2)
+        put(ws, f"K{r}", f"=(B{r}/100*C{r}-D{r})/E{r}", fmt=PCT)
+        put(ws, f"L{r}", f"=-E{r}", fmt=NUM1)
+        for t in range(1, YEARS + 1):
+            c = col(12 + t)
+            put(ws, f"{c}{r}", f"=IF({c}$23<=$G{r},($B{r}/100*$C{r}*(1-DEGR)^({c}$23-1)-$D{r}*(1+OPEX_ESC)^({c}$23-1))*(1-$F{r})"
+                               f"+$F{r}*$E{r}/$G{r},0)", fmt=NUM1)
+        bk.name(name, f"Backtest!$H${r}")
+    bk.name("BT_RETURNS", f"Backtest!$A$25:$K${24 + len(rets)}")
+    put(ws, "A32", "O&M for Ibri II is OMN_OPEX, the mean of its 2024 and 2025 accounts. Extension assumes the same price after the contract, which "
+                   "nobody has promised. Returns exclude what sponsors earn on fees, O&M contracts and refinancing.", F_NOTE)
+
+    put(ws, "A34", "Round 6 predicted from Round 5 returns, the way Round 7 is predicted from Round 6", bold=True)
+    r5 = f'SUMPRODUCT(--({eng_rng("E")}="R5"),{eng_rng("H")},{eng_rng("X")})/SUMIFS({eng_rng("H")},{eng_rng("E")},"R5")'
+    put(ws, "A35", "Round 5 return, weighted by MW, at each project's disclosed cost or the 2024 average")
+    put(ws, "B35", f"={r5}", fmt=PCT2, fill=FILL_OUT)
+    bk.name("BT_R5_RATE", "Backtest!$B$35")
+    bk.name("CX_DISCLOSED_2024", f"Capex!$G${ff + 1}")
+    r6 = [t for t in tracker if t["round"] == "R6" and t["in_analysis"] == "Y" and t["id"] in yields]
+    pred = lambda cx: [(f"{t['project']}{' ' * (cx == 'CX_DISCLOSED_2025')}", [f"={cx}", f"=E_{t['id']}", "=OPEX", "=DEGR", "=OPEX_ESC",
+                        "=KD_KSA_AWARD", "=BT_R5_RATE", "=0", "=TAX_KSA", "=PPA_YEARS", "=DEP_YEARS"]) for t in r6]
+    then_, hind = scenario_table(ws, 36, pred("CX_DISCLOSED_2024")), scenario_table(ws, 42, pred("CX_DISCLOSED_2025"))
+    header(ws, 48, ["Site", "MWac", "Actual USc", "Predicted, 2024 cost known then", "Error", "Predicted, 2025 cost", "Error"])
+    for i, t in enumerate(r6):
+        r = 49 + i
+        put(ws, f"A{r}", t["project"])
+        put(ws, f"B{r}", f"=INDEX(Engine!$H:$H,MATCH(\"{t['id']}\",Engine!$A:$A,0))", F_LINK, NUM0)
+        put(ws, f"C{r}", f"=T_{t['id']}", F_LINK, CENTS)
+        put(ws, f"D{r}", f"={then_[t['project']]}", F_LINK, CENTS)
+        put(ws, f"F{r}", f"={hind[t['project'] + ' ']}", F_LINK, CENTS)
+    b, e_ = 49, 48 + len(r6)
+    put(ws, f"A{e_ + 1}", "Round 6, weighted by MW", bold=True)
+    for c in "CDF":
+        put(ws, f"{c}{e_ + 1}", f"=SUMPRODUCT($B{b}:$B{e_},{c}{b}:{c}{e_})/SUM($B{b}:$B{e_})", fmt=CENTS, fill=FILL_OUT)
+    for r in range(b, e_ + 2):
+        put(ws, f"E{r}", f"=D{r}/C{r}-1", fmt=PCT)
+        put(ws, f"G{r}", f"=F{r}/C{r}-1", fmt=PCT)
+    put(ws, f"A{e_ + 2}", "Average size of the site errors")
+    for c in "EG":
+        put(ws, f"{c}{e_ + 2}", f"=SUMPRODUCT(ABS({c}{b}:{c}{e_}))/COUNT({c}{b}:{c}{e_})", fmt=PCT, fill=FILL_OUT)
+    bk.name("BT_R6", f"Backtest!$A${b}:$G${e_ + 1}")
+    bk.name("BT_R6_ERR", f"Backtest!$E${e_ + 1}")
+    bk.name("BT_R6_ERR25", f"Backtest!$G${e_ + 1}")
+    bk.name("BT_R6_MAE", f"Backtest!$E${e_ + 2}")
+    bk.name("BT_R6_MAE25", f"Backtest!$G${e_ + 2}")
+    extents["Backtest"] = f"A1:{cf_end}{e_ + 2}"
+
     # Checks -----------------------------------------------------------
     ws = bk.sheet("Checks", "Model checks", "All must be TRUE. The Cover shows the combined result.",
                   widths=[60, 14, 10] + [7] * 36)
@@ -1419,9 +1522,10 @@ def build(out=OUT):
         ("No financial close before award", f'=COUNTIF(Trade!$H${dl_top}:$H${dl_bot},"<0")=0'),
         ("The liquids share falls as the Saudi fleet grows, and oil freed stays under the daylight ceiling",
          "=AND(IMP_OP_AVG_SHARE<LIQ_SHARE,IMP_CT_AVG_SHARE<IMP_OP_AVG_SHARE,IMP_CT_KBD<IMP_POOL)"),
+        ("Back-test: Najran's contract return equals the Engine's", "=ABS(BT_NAJ_PPA-IRR_NAJRAN)<0.000001"),
         ("Oman's moves add up to the whole step, in cents and in dollars",
          "=AND(ABS(OMN_MOVES_SUM-(OMN_CASE1-OMN_CASE4))<0.000001,ABS(OMN_MOVES_USDM-OMN_IMP_MOVES_2031)<0.000001)"),
-        ("No errors on Credit, Drivers, Roadmap, Trade",
+        ("No errors on the tabs from Credit onwards",
          "=" + "+".join(f"SUMPRODUCT(--ISERROR({t}!{rng_}))" for t, rng_ in extents.items()) + "=0"),
     ]
     for i, (label, f) in enumerate(more):
@@ -1516,6 +1620,7 @@ def build(out=OUT):
              ("Credit", "Who carries each risk, ratings, and Oman case 3 at every rating notch"),
              ("Drivers", "Najran and Oman case 3 re-priced for modules, war risk, rates and sun; Hormuz cases"),
              ("Roadmap", "Dated tender, regulation, credit, grid, storage and trade events; Oman grid metrics"),
+             ("Backtest", "Ibri II's implied price and return against the model and Najran; Round 6 predicted from Round 5"),
              ("Trade", "Deal terms, fuel freed at three oil prices, Nama PWP's cost, hydrogen, the link, routes")]
     for i, (tab, desc) in enumerate(guide):
         c = ws.cell(row=r + 1 + i, column=2, value=tab)

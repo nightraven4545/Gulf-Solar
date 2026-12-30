@@ -2,7 +2,7 @@
 
 > Why Saudi Arabia's solar bids reach about 1.1 US cents per kWh, and which parts of the tender design
 > Oman's single buyer, Nama PWP, can copy. An outside-in case built from public data by Shreshtha and Anklesh.
-> Every figure comes from a recalculated 22-tab Excel model with 28 checks. Figures as of 2026-12-31.
+> Every figure comes from a recalculated 23-tab Excel model with 29 checks. Figures as of 2026-12-31.
 
 ## Key findings
 
