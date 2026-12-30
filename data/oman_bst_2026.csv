@@ -1,0 +1,49 @@
+month,band,hours,days,omr_per_mwh,source_id
+1,Off-peak,03:00-12:59;16:00-21:59,All,12,S170
+1,Night peak,22:00-02:59,All,12,S170
+1,Weekday day peak,13:00-15:59,Sun-Thu,12,S170
+1,Weekend day peak,13:00-15:59,Fri-Sat,12,S170
+2,Off-peak,03:00-12:59;16:00-21:59,All,12,S170
+2,Night peak,22:00-02:59,All,12,S170
+2,Weekday day peak,13:00-15:59,Sun-Thu,12,S170
+2,Weekend day peak,13:00-15:59,Fri-Sat,12,S170
+3,Off-peak,03:00-12:59;16:00-21:59,All,12,S170
+3,Night peak,22:00-02:59,All,12,S170
+3,Weekday day peak,13:00-15:59,Sun-Thu,12,S170
+3,Weekend day peak,13:00-15:59,Fri-Sat,12,S170
+4,Off-peak,03:00-12:59;16:00-21:59,All,13,S170
+4,Night peak,22:00-02:59,All,13,S170
+4,Weekday day peak,13:00-15:59,Sun-Thu,13,S170
+4,Weekend day peak,13:00-15:59,Fri-Sat,13,S170
+5,Off-peak,03:00-12:59;16:00-21:59,All,19,S170
+5,Night peak,22:00-02:59,All,45,S170
+5,Weekday day peak,13:00-15:59,Sun-Thu,35,S170
+5,Weekend day peak,13:00-15:59,Fri-Sat,32,S170
+6,Off-peak,03:00-12:59;16:00-21:59,All,19,S170
+6,Night peak,22:00-02:59,All,45,S170
+6,Weekday day peak,13:00-15:59,Sun-Thu,35,S170
+6,Weekend day peak,13:00-15:59,Fri-Sat,32,S170
+7,Off-peak,03:00-12:59;16:00-21:59,All,19,S170
+7,Night peak,22:00-02:59,All,45,S170
+7,Weekday day peak,13:00-15:59,Sun-Thu,35,S170
+7,Weekend day peak,13:00-15:59,Fri-Sat,32,S170
+8,Off-peak,03:00-12:59;16:00-21:59,All,15,S170
+8,Night peak,22:00-02:59,All,27,S170
+8,Weekday day peak,13:00-15:59,Sun-Thu,18,S170
+8,Weekend day peak,13:00-15:59,Fri-Sat,17,S170
+9,Off-peak,03:00-12:59;16:00-21:59,All,15,S170
+9,Night peak,22:00-02:59,All,27,S170
+9,Weekday day peak,13:00-15:59,Sun-Thu,18,S170
+9,Weekend day peak,13:00-15:59,Fri-Sat,17,S170
+10,Off-peak,03:00-12:59;16:00-21:59,All,13,S170
+10,Night peak,22:00-02:59,All,13,S170
+10,Weekday day peak,13:00-15:59,Sun-Thu,13,S170
+10,Weekend day peak,13:00-15:59,Fri-Sat,13,S170
+11,Off-peak,03:00-12:59;16:00-21:59,All,12,S170
+11,Night peak,22:00-02:59,All,12,S170
+11,Weekday day peak,13:00-15:59,Sun-Thu,12,S170
+11,Weekend day peak,13:00-15:59,Fri-Sat,12,S170
+12,Off-peak,03:00-12:59;16:00-21:59,All,12,S170
+12,Night peak,22:00-02:59,All,12,S170
+12,Weekday day peak,13:00-15:59,Sun-Thu,12,S170
+12,Weekend day peak,13:00-15:59,Fri-Sat,12,S170
