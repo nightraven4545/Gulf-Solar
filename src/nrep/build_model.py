@@ -995,7 +995,7 @@ def build(out=OUT):
         put(ws, f"C{rr}", f'=IFERROR(AVERAGEIFS({eng_rng("J")},{eng_rng("G")},A{rr},{eng_rng("C")},"KSA"),"")', fmt=CENTS)
         put(ws, f"D{rr}", f'=IFERROR(INDEX(CX_AVG,MATCH(A{rr},CX_VIN,0)),"")', F_LINK, NUM0)
         put(ws, f"E{rr}", f'=COUNTIFS({eng_rng("G")},A{rr},{eng_rng("C")},"KSA")', fmt="0")
-        if yr >= 2025:
+        if yr in (2019, 2025, 2026):
             bk.name(f"UST10_{yr}", f"Changes!$B${rr}")
     bk.name("CHANGES_TABLE", "Changes!$A$5:$E$13")
     put(ws, "A16", "Delivery: contracted is not connected (Aug 2026, GW)", bold=True)
@@ -1018,10 +1018,11 @@ def build(out=OUT):
         put(ws, f"B{27 + i}", f, F_LINK, NUM1)
 
     # Forecast ---------------------------------------------------------
-    ws = bk.sheet("Forecast", "Round 7 forecast: what the four sites clear at if bidders accept Round 6 returns",
+    ws = bk.sheet("Forecast", "Forecasts: Round 7 frozen on 19 November 2026, and new dated rows for Round 8 and Oman before bids close",
                   "Same closed form as Engine column U, at the 2025 disclosed cost and each site's yield. Returns are the "
-                  "project IRRs Round 6 winners accepted (Engine column X). Made 19 November 2026, before any award.",
-                  widths=[14, 18, 8, 10, 8, 9, 9, 9, 9, 9, 9, 9, 10, 10])
+                  "project IRRs Round 6 winners accepted (Engine column X). The scorecard at the foot holds the dated forecasts; the block above it "
+                  "reruns the same method on today's inputs and is not the forecast.",
+                  widths=[34, 18, 8, 10, 8, 9, 9, 11, 9, 9, 14, 13, 10, 10, 10, 10, 10, 10, 60, 60])
     put(ws, "A4", "Return accepted in Round 6 (project IRR at the 2025 disclosed cost)", bold=True)
     rates_r7 = [("Low: Najran, the most aggressive Round 6 bid", "=IRR_NAJRAN"),
                 ("Mid: Round 6 average, weighted by MW",
@@ -1030,7 +1031,7 @@ def build(out=OUT):
     for i, (label, f) in enumerate(rates_r7):
         put(ws, f"A{5 + i}", label)
         put(ws, f"B{5 + i}", f, fmt=PCT2, fill=FILL_OUT)
-    for i, k in enumerate(("R7_RATE_LO", "R7_RATE_MID", "R7_RATE_HI")):
+    for i, k in enumerate(("R7_LIVE_RATE_LO", "R7_LIVE_RATE_MID", "R7_LIVE_RATE_HI")):
         bk.name(k, f"Forecast!$B${5 + i}")
     header(ws, 9, ["ID", "Project", "MWac", "Energy kWh/kWac", "Case", "Return", "q energy", "PV factor energy", "q O&M",
                    "PV factor O&M", "Dep. annuity", "Tax shield", "Capex USD/kWac", "Tariff (USc)"])
@@ -1057,7 +1058,7 @@ def build(out=OUT):
     parity = f_top + len(calc) - 1
     bk.name("R7_PARITY", f"Forecast!$N${parity}")
     s_top = parity + 3
-    put(ws, f"A{s_top - 1}", "Forecast by site (USc/kWh)", bold=True)
+    put(ws, f"A{s_top - 1}", "The same method on today's inputs, by site (USc/kWh)", bold=True)
     header(ws, s_top, ["ID", "Project", "MWac", "Energy kWh/kWac", "Low", "Mid", "High"])
     for i, t in enumerate(sites):
         r, src = s_top + 1 + i, f_top + 3 * i
@@ -1068,19 +1069,56 @@ def build(out=OUT):
         for j, c in enumerate("EFG"):
             put(ws, f"{c}{r}", f"=N{src + j}", fmt=CENTS, fill=FILL_OUT)
     s_bot = s_top + len(sites)
-    bk.name("R7_TABLE", f"Forecast!$A${s_top + 1}:$G${s_bot}")
+    bk.name("R7_LIVE", f"Forecast!$A${s_top + 1}:$G${s_bot}")
     put(ws, f"A{s_bot + 1}", "Round 7, weighted by MW")
     for c in "EFG":
         put(ws, f"{c}{s_bot + 1}", f"=SUMPRODUCT($C${s_top + 1}:$C${s_bot},{c}{s_top + 1}:{c}{s_bot})/SUM($C${s_top + 1}:$C${s_bot})",
             fmt=CENTS, fill=FILL_OUT)
-    bk.name("R7_MID_AVG", f"Forecast!$F${s_bot + 1}")
-    bk.name("R7_LO_MIN", f"Forecast!$E${s_bot + 2}")
-    bk.name("R7_HI_MAX", f"Forecast!$G${s_bot + 2}")
-    put(ws, f"A{s_bot + 2}", "Lowest and highest site forecast")
-    put(ws, f"E{s_bot + 2}", f"=MIN(E{s_top + 1}:E{s_bot})", fmt=CENTS)
-    put(ws, f"G{s_bot + 2}", f"=MAX(G{s_top + 1}:G{s_bot})", fmt=CENTS)
+    bk.name("R7_LIVE_MID", f"Forecast!$F${s_bot + 1}")
 
-    extents = {}  # tab -> used range, for the error check
+    k2 = "AL_KAMIL1"  # Al Kamil II sits beside Al Kamil I
+    put(ws, f"A{s_bot + 4}", "Al Kamil II (1 GW, Oman): the working behind its dated row", bold=True)
+    life = lambda ret: ["=CAPEX", f"=INDEX(Yield!$H:$H,MATCH(\"{k2}\",Yield!$A:$A,0))", "=OPEX", "=DEGR", "=OPEX_ESC", "=KD_OMN", ret, "=0",
+                        "=TAX_OMN", "=IBRI2_LIFE", "=IBRI2_LIFE"]
+    hurdle = [*life("=KE_OMN")[:7], "=GEAR_WACC", "=TAX_OMN", "=OMN_PPA", "=OMN_PPA"]
+    ak = scenario_table(ws, s_bot + 5, [("Low: Ibri II's 30-year return", life("=BT_IRR_LIFE")),
+                                        ("Mid: plus the rise in the US 10-year since 2019", life("=BT_IRR_LIFE+UST10_DEC26-UST10_2019")),
+                                        ("High: commercial returns, 20-year contract", hurdle)])
+    for k, c_ in zip(("AK2_LO", "AK2_MID", "AK2_HI"), ak.values()):
+        bk.name(k, c_)
+
+    fc = load("forecasts.csv")
+    f0 = s_bot + 12
+    put(ws, f"A{f0 - 1}", "Scorecard: dated forecasts, frozen once made (USc/kWh)", bold=True)
+    header(ws, f0, ["ID", "Project", "MWac", "Energy kWh/kWac", "Low", "Mid", "High", "Made", "Round", "Actual", "Winner", "Status",
+                    "Actual over mid", "Inside range", "Capex USD/kWac", "Return: low", "Return: mid", "Return: high", "Basis",
+                    "What scores it if no tariff is published"])
+    for i, x in enumerate(fc):
+        r = f0 + 1 + i
+        for c, k, fmt in (("A", "site", None), ("B", "project", None), ("C", "mw_ac", NUM0), ("D", "energy", NUM0), ("E", "low", CENTS),
+                          ("F", "mid", CENTS), ("G", "high", CENTS), ("H", "made", None), ("I", "round", None), ("J", "actual", CENTS),
+                          ("K", "winner", None), ("L", "status", None), ("O", "capex", NUM0), ("P", "ret_low", PCT2), ("Q", "ret_mid", PCT2),
+                          ("R", "ret_high", PCT2), ("S", "basis", None), ("T", "score_if_unpublished", None)):
+            put(ws, f"{c}{r}", num(x[k]) if fmt else x[k], F_NOTE if c in "ST" else F_INPUT if fmt or c == "H" else F_BASE, fmt)
+        put(ws, f"M{r}", f'=IF(J{r}="","",J{r}/F{r}-1)', fmt=PCT)
+        put(ws, f"N{r}", f'=IF(J{r}="","",AND(J{r}>=E{r},J{r}<=G{r}))')
+    bk.name("SCORECARD", f"Forecast!$A${f0 + 1}:$T${f0 + len(fc)}")
+    f1, f2 = f0 + 1, f0 + sum(x["round"] == "R7" for x in fc)
+    bk.name("R7_TABLE", f"Forecast!$A${f1}:$G${f2}")
+    for k, c in zip(("R7_RATE_LO", "R7_RATE_MID", "R7_RATE_HI", "R7_CAPEX"), "PQRO"):
+        bk.name(k, f"Forecast!${c}${f1}")
+    r = f0 + len(fc) + 2
+    for i, (name, label, f) in enumerate([
+            ("R7_MID_AVG", "Round 7 as frozen, weighted by MW", f"=SUMPRODUCT(C{f1}:C{f2},F{f1}:F{f2})/SUM(C{f1}:C{f2})"),
+            ("R7_LO_MIN", "Lowest site forecast", f"=MIN(E{f1}:E{f2})"), ("R7_HI_MAX", "Highest site forecast", f"=MAX(G{f1}:G{f2})")]):
+        put(ws, f"A{r + i}", label)
+        put(ws, f"F{r + i}", f, fmt=CENTS, fill=FILL_OUT)
+        bk.name(name, f"Forecast!$F${r + i}")
+    put(ws, f"A{r + 3}", "How far off this method was last time: Round 6 from Round 5 returns, average site error")
+    put(ws, f"F{r + 3}", "=BT_R6_MAE", F_LINK, PCT)
+    fc_bot = r + 3
+
+    extents = {"Forecast": f"A4:T{fc_bot}"}  # tab -> used range, for the error check
 
     # Credit -----------------------------------------------------------
     ws = bk.sheet("Credit", "Credit: the buyer's rating moves Oman's tariff more than any single cost lever",
@@ -1161,7 +1199,7 @@ def build(out=OUT):
            "=DRV_RATE_MOVE*(GEAR_WACC*(1-TAX_KSA)+1-GEAR_WACC)", PCT2),
           ("DRV_RATE_OMN", "Added to Oman's cost of debt: 10-yr swap, December 2025 to 2026", "=BASE_RATE-SWAP10_DEC25", PCT2),
           ("DRV_R7_E", "Round 7 sites, MW-weighted energy (kWh/kWac)",
-           "=SUMPRODUCT(INDEX(R7_TABLE,0,3),INDEX(R7_TABLE,0,4))/SUM(INDEX(R7_TABLE,0,3))", NUM0),
+           "=SUMPRODUCT(INDEX(R7_LIVE,0,3),INDEX(R7_LIVE,0,4))/SUM(INDEX(R7_LIVE,0,3))", NUM0),
           ("DRV_FED", "Memo: US fed funds upper bound", "=FED_UPPER", PCT2),
           ("DRV_SAMA", "Memo: SAMA repo rate", "=SAMA_REPO", PCT2),
           ("DRV_CBO", "Memo: Central Bank of Oman repo rate", "=OMN_REPO", PCT2)]
@@ -1395,7 +1433,7 @@ def build(out=OUT):
                     "US 10-yr, award year", "Return less US 10-yr", "First-year profit / capex"])
     ibri = ["=BT_REV_C", "=BT_E", "=OMN_OPEX", "=BT_CAPEX", "=TAX_OMN"]
     naj = ["=T_NAJRAN", "=E_NAJRAN", "=OPEX", "=CX_DISCLOSED_2025", "=TAX_KSA"]
-    u19, u25 = "=INDEX(Changes!$B$5:$B$13,MATCH(2019,Changes!$A$5:$A$13,0))", "=UST10_OCT25"
+    u19, u25 = "=UST10_2019", "=UST10_OCT25"
     rets = [("Ibri II, 15-year contract", ibri, "=BT_PPA", u19, "BT_IRR_PPA"), ("Ibri II, extended to 30 years", ibri, "=IBRI2_LIFE", u19, "BT_IRR_LIFE"),
             ("Ibri II at USD 400m, 15-year contract", [*ibri[:3], f"=IBRI2_COST_USDM_LO*1000/{mw_of('\"IBRI2\"')}", ibri[4]], "=BT_PPA", u19, "BT_IRR_PPA400"),
             ("Ibri II at USD 400m, extended to 30 years", [*ibri[:3], f"=IBRI2_COST_USDM_LO*1000/{mw_of('\"IBRI2\"')}", ibri[4]], "=IBRI2_LIFE", u19, "BT_IRR_LIFE400"),
@@ -1636,7 +1674,7 @@ def build(out=OUT):
          f"=SUMPRODUCT(--(Uncertainty!$D$5:$D${u_bot}<Uncertainty!$G$5:$G${u_bot}))+SUMPRODUCT(--(Uncertainty!$F$5:$F${u_bot}>Uncertainty!$H$5:$H${u_bot}))=0"),
         ("Oman's moves add up to the whole step, in cents and in dollars",
          "=AND(ABS(OMN_MOVES_SUM-(OMN_CASE1-OMN_CASE4))<0.000001,ABS(OMN_MOVES_USDM-OMN_IMP_MOVES_2031)<0.000001)"),
-        ("No errors on the tabs from Credit onwards",
+        ("No errors on Forecast and the tabs from Credit onwards",
          "=" + "+".join(f"SUMPRODUCT(--ISERROR({t}!{rng_}))" for t, rng_ in extents.items()) + "=0"),
     ]
     for i, (label, f) in enumerate(more):
@@ -1700,7 +1738,7 @@ def build(out=OUT):
         ("Value of that oil vs tariff paid (x)", "=IMP_OP_RATIO", "0.0x"),
         ("Najran cost before financing and tax (USc/kWh)", "=VC_PRE_FIN", CENTS),
         ("Oman gas price at which solar matches gas, case 1 (USD/MMBtu)", "=OMN_BE_GAS1", "0.00"),
-        ("Round 7 forecast at Round 6 average returns, MW-weighted (USc/kWh)", "=R7_MID_AVG", CENTS),
+        ("Round 7 forecast made 19 November 2026, MW-weighted (USc/kWh)", "=R7_MID_AVG", CENTS),
         ("All model checks pass", "=ALL_CHECKS", None),
     ]
     for i, (label, f, fmt) in enumerate(key):
@@ -1727,7 +1765,7 @@ def build(out=OUT):
              ("Value_chain", "Najran cost stack, what has to be true, timelines"),
              ("Changes", "Rates, costs, delivery gap, storage"), ("Checks", "Integrity checks"),
              ("Sources", "Source register"), ("Log", "Method notes"),
-             ("Forecast", "Round 7 tariffs at the returns Round 6 winners accepted"),
+             ("Forecast", "Dated forecasts and scorecard: Round 7 (frozen), Round 8, Sinaw and Al Kamil II"),
              ("Credit", "Who carries each risk, ratings, and Oman case 3 at every rating notch"),
              ("Drivers", "Najran and Oman case 3 re-priced for modules, war risk, rates and sun; Hormuz cases"),
              ("Roadmap", "Dated tender, regulation, credit, grid, storage and trade events; Oman grid metrics"),

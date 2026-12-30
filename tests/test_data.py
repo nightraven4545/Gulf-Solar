@@ -112,5 +112,15 @@ def test_round7_forecast_is_frozen():
     assert len(r7) == len(frozen)
 
 
+def test_forecasts_made_on_31_december_are_dated_and_scorable():
+    new = [r for r in load("forecasts.csv") if r["round"] != "R7"]
+    assert {r["site"] for r in new} == {"R8AMOAH", "R8TUMAIR", "ALKAMIL2", "SINAW"}
+    ak = next(r for r in new if r["site"] == "ALKAMIL2")
+    assert (ak["made"], ak["low"], ak["mid"], ak["high"]) == ("2026-12-31", "1.39119", "1.81207", "2.23325")
+    for r in new:
+        assert r["score_if_unpublished"]
+        assert bool(r["mid"]) != (r["status"] == "pending yield"), r["site"]
+
+
 def test_solar_with_storage_stays_out_of_pv_averages():
     assert not [r["id"] for r in load("tracker.csv") if r["tech"] != "PV" and r["in_analysis"] == "Y"]

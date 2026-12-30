@@ -146,6 +146,10 @@ def case(m):
         "round7": {"round": round_of[r7[0][0]], "rates": {"low": m["R7_RATE_LO"], "mid": m["R7_RATE_MID"], "high": m["R7_RATE_HI"]},
                    "midAvg": m["R7_MID_AVG"], "r6": [min(r6), max(r6)],
                    "bidsClosed": next(e["date"] for e in road if e["id"] == "R7_BIDS"),
+                   "made": str(next(x[7] for x in m.rows("SCORECARD") if x[8] == "R7")), "capex": m["R7_CAPEX"],
+                   # The frozen method rerun on today's inputs, so the calculator can be tested against it. Not the forecast.
+                   "live": {"rates": {"low": m["R7_LIVE_RATE_LO"], "mid": m["R7_LIVE_RATE_MID"], "high": m["R7_LIVE_RATE_HI"]},
+                            "sites": [{"id": x[0], "energy": x[3], "low": x[4], "mid": x[5], "high": x[6]} for x in m.rows("R7_LIVE")]},
                    "sites": [{"id": x[0], "project": x[1], "region": region[x[0]], "mw": x[2], "energy": x[3],
                               "low": x[4], "mid": x[5], "high": x[6]} for x in r7]},
         "oman": {"cases": [{"label": s[0], "value": s[16]} for s in scen], "gasPrice": m["OMN_GAS"], "heatRate": m["OMN_HR"],

@@ -57,7 +57,7 @@ def test_committed_model_matches_build(tmp_path):
 
 
 def test_no_hardcoded_numbers_in_calc_tabs():
-    allowed = {"0", "0.01", "0.00001", "2019", "1", "2", "3", "4", "6", "8", "10", "12", "100", "365", "1000", "8760", "1000000", "2024", "2025",
+    allowed = {"0", "0.01", "0.00001", "1", "2", "3", "4", "6", "8", "10", "12", "100", "365", "1000", "8760", "1000000", "2024", "2025",
                "0.000001", "0.001"}
     wb = load_workbook(MODEL)
     for name in ("Engine", "Engine_CF", "PF_Model", "Bridge", "Oman", "Capex", "Checks", "Impact", "Value_chain",
@@ -261,6 +261,20 @@ def test_curtailment_curve_matches_reference(values):
     assert named(values, "SYS_BREAKEVEN")[0][1].value == pytest.approx(max(0, 1 - c1 / gas))
     assert named(values, "SYS_BE_GAS3").value == pytest.approx(1 - c3 / gas)
     assert named(values, "OMN_SPOT").value == pytest.approx(A["OMN_SMP_2025"] / A["FX_OMR"] / 10)
+
+
+def test_frozen_forecasts_match_their_stored_inputs():
+    # Each row carries the energy, cost and returns it was made with, so it can be checked after the live inputs move on.
+    for f in csv.DictReader((ROOT / "data" / "forecasts.csv").read_text().splitlines()):
+        if f["round"] in ("R7", "R8") and f["low"]:
+            for case in ("low", "mid", "high"):
+                ref = lcoe(float(f["capex"]), float(f["energy"]), rate=float(f[f"ret_{case}"]), **KSA)
+                assert float(f[case]) == pytest.approx(100 * ref, abs=2e-5), (f["site"], case)
+        if f["site"] == "ALKAMIL2":  # low and mid over a 30-year life, high over the 20-year contract
+            for case, years in (("low", 30), ("mid", 30), ("high", 20)):
+                ref = lcoe(float(f["capex"]), float(f["energy"]), A["OPEX"], float(f[f"ret_{case}"]), years, A["DEGR"],
+                           A["OPEX_ESC"], A["TAX_OMN"], years)
+                assert float(f[case]) == pytest.approx(100 * ref, abs=2e-5), case
 
 
 def test_yield_factors_sit_in_their_stated_ranges(values):

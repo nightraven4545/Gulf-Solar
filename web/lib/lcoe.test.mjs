@@ -10,11 +10,11 @@ for (const p of data.presets) {
   });
 }
 
-test("calculator reproduces every Round 7 forecast cell", () => {
+test("calculator reproduces the Round 7 method on today's inputs, cell by cell", () => {
   const base = data.presets[1]; // Najran at its bid return: 2025 disclosed cost, Saudi terms
-  for (const s of data.round7.sites) {
+  for (const s of data.round7.live.sites) {
     for (const k of ["low", "mid", "high"]) {
-      const got = tariff({ ...base, energy: s.energy, wacc: data.round7.rates[k] });
+      const got = tariff({ ...base, energy: s.energy, wacc: data.round7.live.rates[k] });
       assert.ok(Math.abs(got - s[k]) < 1e-9, `${s.id} ${k}`);
     }
   }
