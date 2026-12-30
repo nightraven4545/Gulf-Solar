@@ -1,6 +1,6 @@
 MODEL := model/NREP_Tariff_LCOE_Model.xlsx
 
-.PHONY: data images model deck site check all
+.PHONY: data images simulate model deck site check all
 
 data:
 	uv run python -m nrep.fetch
@@ -8,6 +8,10 @@ data:
 # Sentinel-2 plant views and Commons photos for the case page; credits land in data/images.csv.
 images:
 	uv run python -m nrep.fetch images
+
+# Seeded draws behind the Uncertainty tab. Rerun after any input changes, then rebuild the model.
+simulate:
+	uv run python -m nrep.simulate
 
 # openpyxl writes formulas only; LibreOffice recalculates so the saved file carries values.
 model:

@@ -47,11 +47,12 @@ def project_cash_flows(tariff, capex, energy, opex, years, degr=0.0, opex_esc=0.
 def irr(flows, lo=-0.99, hi=1.0):
     """Bisection; assumes one sign change, which holds for build-then-operate flows."""
     npv = lambda r: sum(cf / (1 + r) ** t for t, cf in enumerate(flows))
-    if npv(lo) * npv(hi) > 0:
+    start = npv(lo)
+    if start * npv(hi) > 0:
         return None
-    for _ in range(200):
+    for _ in range(60):  # 2 / 2^60 is below float precision
         mid = (lo + hi) / 2
-        if npv(lo) * npv(mid) <= 0:
+        if start * npv(mid) <= 0:
             hi = mid
         else:
             lo = mid

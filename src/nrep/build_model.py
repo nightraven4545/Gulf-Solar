@@ -1459,6 +1459,68 @@ def build(out=OUT):
     bk.name("BT_R6_MAE25", f"Backtest!$G${e_ + 2}")
     extents["Backtest"] = f"A1:{cf_end}{e_ + 2}"
 
+    # Uncertainty ------------------------------------------------------
+    ws = bk.sheet("Uncertainty", "Uncertainty: on today's terms Oman's solar is more likely dearer than gas fuel than cheaper; with scale and tenor it is almost always cheaper",
+                  "Percentiles are inputs from src/nrep/simulate.py: 10,000 draws, fixed seed, each input triangular over its low, base and high, drawn "
+                  "independently. Inputs that move together would widen or narrow these ranges.",
+                  widths=[56, 14, 12, 12, 12, 12, 14, 14, 14] + [11] * 9)
+    header(ws, 4, ["Headline", "Unit", "Base (live)", "P10", "P50", "P90", "All inputs at their low end for this output",
+                   "All inputs at their high end", "Share of draws above zero", "Base when simulated"])
+    unc = load("uncertainty.csv")
+    for i, u in enumerate(unc):
+        r = 5 + i
+        f_ = PCT2 if u["unit"] == "share" else CENTS if u["unit"] == "USc/kWh" else NUM0
+        put(ws, f"A{r}", u["label"])
+        put(ws, f"B{r}", u["unit"])
+        put(ws, f"C{r}", f"={u['live']}", F_LINK, f_)
+        for c, k in zip("DEFGHJ", ("p10", "p50", "p90", "corner_low", "corner_high", "base")):
+            put(ws, f"{c}{r}", float(u[k]), F_INPUT, f_)
+        put(ws, f"I{r}", num(u["share_above_zero"]), F_INPUT, PCT)
+        bk.name(f"UNC_{u['id']}", f"Uncertainty!$C${r}:$I${r}")
+    u_bot = 4 + len(unc)
+    bk.name("UNC_TABLE", f"Uncertainty!$A$5:$I${u_bot}")
+    put(ws, f"A{u_bot + 1}", "The low and high columns are not a forecast range: they need every input to miss in the same direction at once. "
+                             "Medians sit away from the base because several ranges are lopsided.", F_NOTE)
+
+    r = u_bot + 3
+    put(ws, f"A{r}", "Oman tornado: one input at a time, live formulas (USc/kWh)", bold=True)
+    swings = [("Capex", 0, {1: "OMN_CAPEX", 3: "CAPEX"}), ("Yield factor", 1, None), ("O&M", 2, {1: "OMN_OPEX", 3: "OPEX"}),
+              ("Degradation", 3, {1: "DEGR", 3: "DEGR"}), ("Swap rate", 5, "BASE_RATE"), ("Debt margin", 5, "MARGIN"),
+              ("Equity hurdle", 6, None)]
+    t_rows = []
+    for k, start in ((1, omn), (3, scaled)):
+        for label, idx, ids in swings:
+            for side in ("LO", "HI"):
+                v = list(start)
+                if label == "Yield factor":
+                    v[1] = f"=E_OMN/OMN_YIELD_CAL*OMN_YIELD_RANGE_{side}"
+                elif label == "Equity hurdle":
+                    v[6] = f"=KE_OMN+EQ_HURDLE_{side}-EQ_HURDLE"
+                elif idx == 5:
+                    v[5] = f"=KD_OMN+{ids}_{side}-{ids}"
+                else:
+                    v[idx] = f"={ids[k]}_{side}"
+                t_rows.append((f"Case {k}: {label} {side.lower()}", v))
+    top_t = r + 4 + len(swings)
+    header(ws, r + 1, ["Input", "Today: low", "Today: high", "Swing", "Scale and tenor: low", "Scale and tenor: high", "Swing"])
+    tor = scenario_table(ws, top_t, t_rows)
+    for i, (label, _, _) in enumerate(swings):
+        rr = r + 2 + i
+        put(ws, f"A{rr}", label)
+        for c, k, side in (("B", 1, "lo"), ("C", 1, "hi"), ("E", 3, "lo"), ("F", 3, "hi")):
+            put(ws, f"{c}{rr}", f"={tor[f'Case {k}: {label} {side}']}", F_LINK, CENTS)
+        put(ws, f"D{rr}", f"=ABS(C{rr}-B{rr})", fmt=CENTS)
+        put(ws, f"G{rr}", f"=ABS(F{rr}-E{rr})", fmt=CENTS)
+    bk.name("OMN_TORNADO", f"Uncertainty!$A${r + 2}:$G${r + 1 + len(swings)}")
+    r = top_t + len(t_rows) + 2
+    put(ws, f"A{r}", "Capex at which solar only matches gas fuel cost (USD/kWac)", bold=True)
+    for i, (k, tax) in enumerate(((1, "TAX_OMN"), (3, "TAX_OMN"))):
+        o_ = f"Oman!${{}}${40 + k}".format
+        put(ws, f"A{r + 1 + i}", {1: "Oman today", 3: "With GW-scale tenders and 25-yr PPAs"}[k])
+        put(ws, f"B{r + 1 + i}", f"=(1-{tax})*(OMN_AVOIDED_GAS/100*{o_('C')}*{o_('N')}-{o_('D')}*{o_('O')})/(1-{o_('P')})", fmt=NUM0, fill=FILL_OUT)
+        bk.name(f"OMN_PARITY_CAPEX{k}", f"Uncertainty!$B${r + 1 + i}")
+    extents["Uncertainty"] = f"A1:Q{r + 2}"
+
     # Checks -----------------------------------------------------------
     ws = bk.sheet("Checks", "Model checks", "All must be TRUE. The Cover shows the combined result.",
                   widths=[60, 14, 10] + [7] * 36)
@@ -1523,6 +1585,10 @@ def build(out=OUT):
         ("The liquids share falls as the Saudi fleet grows, and oil freed stays under the daylight ceiling",
          "=AND(IMP_OP_AVG_SHARE<LIQ_SHARE,IMP_CT_AVG_SHARE<IMP_OP_AVG_SHARE,IMP_CT_KBD<IMP_POOL)"),
         ("Back-test: Najran's contract return equals the Engine's", "=ABS(BT_NAJ_PPA-IRR_NAJRAN)<0.000001"),
+        ("The simulation was run on today's inputs: its base values equal the live ones",
+         f"=SUMPRODUCT(--(ABS(Uncertainty!$C$5:$C${u_bot}-Uncertainty!$J$5:$J${u_bot})>0.00001))=0"),
+        ("Every simulated P10 to P90 range lies inside its corners",
+         f"=SUMPRODUCT(--(Uncertainty!$D$5:$D${u_bot}<Uncertainty!$G$5:$G${u_bot}))+SUMPRODUCT(--(Uncertainty!$F$5:$F${u_bot}>Uncertainty!$H$5:$H${u_bot}))=0"),
         ("Oman's moves add up to the whole step, in cents and in dollars",
          "=AND(ABS(OMN_MOVES_SUM-(OMN_CASE1-OMN_CASE4))<0.000001,ABS(OMN_MOVES_USDM-OMN_IMP_MOVES_2031)<0.000001)"),
         ("No errors on the tabs from Credit onwards",
@@ -1621,6 +1687,7 @@ def build(out=OUT):
              ("Drivers", "Najran and Oman case 3 re-priced for modules, war risk, rates and sun; Hormuz cases"),
              ("Roadmap", "Dated tender, regulation, credit, grid, storage and trade events; Oman grid metrics"),
              ("Backtest", "Ibri II's implied price and return against the model and Najran; Round 6 predicted from Round 5"),
+             ("Uncertainty", "P10 to P90 for the headlines, their corners, an Oman tornado and gas-parity capex"),
              ("Trade", "Deal terms, fuel freed at three oil prices, Nama PWP's cost, hydrogen, the link, routes")]
     for i, (tab, desc) in enumerate(guide):
         c = ws.cell(row=r + 1 + i, column=2, value=tab)

@@ -11,6 +11,7 @@ from openpyxl import load_workbook
 
 from nrep import build_model
 from nrep.lcoe import implied_capex, irr, lcoe, project_cash_flows, project_finance, real_from_flat
+from nrep.simulate import HEADER, simulate
 
 ROOT = Path(__file__).resolve().parents[1]
 MODEL = ROOT / "model" / "NREP_Tariff_LCOE_Model.xlsx"
@@ -56,11 +57,11 @@ def test_committed_model_matches_build(tmp_path):
 
 
 def test_no_hardcoded_numbers_in_calc_tabs():
-    allowed = {"0", "0.01", "2019", "1", "2", "3", "4", "6", "8", "10", "12", "100", "365", "1000", "8760", "1000000", "2024", "2025",
+    allowed = {"0", "0.01", "0.00001", "2019", "1", "2", "3", "4", "6", "8", "10", "12", "100", "365", "1000", "8760", "1000000", "2024", "2025",
                "0.000001", "0.001"}
     wb = load_workbook(MODEL)
     for name in ("Engine", "Engine_CF", "PF_Model", "Bridge", "Oman", "Capex", "Checks", "Impact", "Value_chain",
-                 "Changes", "Forecast", "Credit", "Drivers", "Roadmap", "Trade", "Backtest"):
+                 "Changes", "Forecast", "Credit", "Drivers", "Roadmap", "Trade", "Backtest"):  # Uncertainty holds simulated inputs
         for row in wb[name].iter_rows():
             for c in row:
                 if isinstance(c.value, str) and c.value.startswith("="):
@@ -234,6 +235,21 @@ def test_round6_back_test_matches_reference(values):
     assert named(values, "BT_R6_ERR").value == pytest.approx(predicted / weigh(usc) - 1, abs=1e-6)
 
 
+def test_uncertainty_file_reproduces():
+    fresh, _ = simulate()
+    with (ROOT / "data" / "uncertainty.csv").open(newline="") as f:
+        shipped = list(csv.reader(f))
+    assert shipped == [HEADER, *fresh]
+
+
+def test_oman_gas_parity_capex_matches_reference(values):
+    kd, ke = KD + A["DS_OMN"] - A["DS_KSA"], A["EQ_HURDLE"] + A["CRP_OMN"] - A["CRP_KSA"]
+    w = A["GEAR_WACC"] * kd * (1 - A["TAX_OMN"]) + (1 - A["GEAR_WACC"]) * ke
+    ref = implied_capex(A["OMN_GAS"] * A["OMN_HR"] / 1000, PVGIS["IBRI3"] * OMN_CAL, A["OMN_OPEX"], w, 20, A["DEGR"],
+                        A["OPEX_ESC"], A["TAX_OMN"], 20)
+    assert named(values, "OMN_PARITY_CAPEX1").value == pytest.approx(ref)
+
+
 def test_yield_factors_sit_in_their_stated_ranges(values):
     for name, ref, rng in (("YIELD_CAL", CAL, "YIELD_CAL_RANGE"), ("OMN_YIELD_CAL", OMN_CAL, "OMN_YIELD_RANGE")):
         assert named(values, name).value == pytest.approx(ref)
@@ -241,4 +257,4 @@ def test_yield_factors_sit_in_their_stated_ranges(values):
 
 
 def test_check_count(values):
-    assert named(values, "N_CHECKS").value == 29
+    assert named(values, "N_CHECKS").value == 31
