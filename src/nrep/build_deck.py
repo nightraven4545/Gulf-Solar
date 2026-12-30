@@ -279,7 +279,7 @@ def build(path=DECK):
     disc25, req_naj = m["CX_DISCLOSED_2025"], najran["Required tariff at base capex (USc)"]
     wf = {k: v for k, v in m.rows("WATERFALL")}
     ob = {r[0]: r[1] for r in m.rows("OMN_BRIDGE")}
-    cases = [m[f"OMN_CASE{i}"] for i in range(1, 5)]
+    cases = [m[f"OMN_CASE{i}"] for i in range(1, 6)]
     gas, lng = m["OMN_AVOIDED_GAS"], m["OMN_AVOIDED_LNG"]
     ksa_pv = [r for r in tr if r["Country"] == "KSA" and r["Tech"] == "PV" and r["Tariff basis"] != "pending"]
     gw_sppc = sum(r["MWac"] for r in ksa_pv if r["Track"] == "SPPC") / 1000
@@ -324,7 +324,7 @@ def build(path=DECK):
           f"accepted return {share('Return accepted (and life)'):.0%}. Najran costs {cents(m['VC_PRE_FIN'])} before any "
           f"return, leaving {cents(m['VC_LEFT'])} for capital.")),
         ("C. Oman can copy the design", (f"Credit support, GW-scale tenders and 25-year PPAs take Oman to "
-                                        f"{cents(cases[2])}, below the {cents(gas, 1)} fuel cost of gas power, a saving "
+                                        f"{cents(cases[3])}, below the {cents(gas, 1)} fuel cost of gas power, a saving "
                                         f"of about USD {moves_m:.0f}m a year by 2031.")),
     ]
     y = 1.5
@@ -335,7 +335,7 @@ def build(path=DECK):
     stats = [(cents(t_naj), "Najran tariff, Oct 2025 (record low in Round 6)"),
              (f"{irr_naj:.1%}", f"Najran return before leverage at USD {disc25:.0f}/kWac"),
              (f"{m['IMP_OP_KBD']:.0f} kb/d", "Crude freed by the solar fleet now running"),
-             (cents(cases[2]), "Oman with Saudi-style tender design")]
+             (cents(cases[3]), "Oman with Saudi-style tender design")]
     for i, (big, small) in enumerate(stats):
         yy = 1.5 + i * 1.32
         text(s, 9.5, yy, 3.3, 0.65, [(big, {"size": 34, "bold": True, "color": [AMBER, AMBER, AMBER, TEAL][i]})])
@@ -1016,8 +1016,8 @@ def build(path=DECK):
                 notes="Cases are cumulative. Case 4 is not a recommendation: it shows what a Najran-style sponsor return would "
                       "do. Even the commercial case beats the fuel cost of gas power, before counting capacity value.", section=sec_c)
     cd = CategoryChartData()
-    cats = ["1. Oman today: 500 MW, 20-yr PPA", "2. + Saudi-grade financing", "3. + GW-scale tender, 25-yr PPA",
-            "4. + Najran-style sponsor return", "Gas fuel cost, regulated price", "Gas fuel cost, LNG netback"]
+    cats = ["1. Oman today: 500 MW, 20-yr PPA", "2. + GW-scale tenders", "3. + 25-yr PPAs",
+            "4. + Credit cover, net of its fee", "5. + Najran-style sponsor return", "Gas fuel cost, regulated price", "Gas fuel cost, LNG netback"]
     vals = cases + [gas, lng]
     cd.categories = cats
     cd.add_series("USc/kWh", vals)
@@ -1029,21 +1029,21 @@ def build(path=DECK):
     ch.value_axis.has_major_gridlines = False
     ch.plots[0].gap_width = 55
     ser = ch.plots[0].series[0]
-    for i, c in enumerate([TEAL, TEAL, TEAL, TEAL, GREY, GREY]):
+    for i, c in enumerate([TEAL] * 5 + [GREY, GREY]):
         fill(ser.points[i], c)
         label(ser.points[i], cents(vals[i]), pos=XL_LABEL_POSITION.OUTSIDE_END, bold=i == 2)
     text(s, 9.4, 1.6, 3.4, 5, [
         ("So what for Nama PWP", {"bold": True}),
         ("Oman does not need Saudi's tariff for solar to be the cheapest new energy", {"bullet": True}),
         (f"Cases 2 and 3 are design choices worth {cases[0] - cases[2]:.2f} ¢ together", {"bullet": True}),
-        ("Case 4 depends on who bids, not on what Nama PWP designs", {"bullet": True}),
+        ("Case 5 depends on who bids, not on what Nama PWP designs", {"bullet": True}),
         ((f"Solar beats gas while gas costs more than USD {m['OMN_BE_GAS1']:.1f}/MMBtu, or {m['OMN_BE_GAS3']:.1f} "
          f"with cases 2 and 3; the assumed price is {m['OMN_GAS']:.2f}"), {"bullet": True}),
     ], size=14)
 
     # Four moves -----------------------------------------------------------
     twh31, per01 = m["OMN_SOLAR_TWH_2031"], m["OMN_IMP_PER01_2031"]
-    usd = lambda c_: f"{c_ * twh31 * 10:.0f}"  # 1 USc/kWh on 1 TWh = USD 10m
+    usd = lambda c_: f"{c_ * m['OMN_OPEN_TWH_2031'] * 10:.0f}"  # 1 USc/kWh on 1 TWh = USD 10m
     s = d.slide(f"Four moves for Nama PWP, in order of what it controls; the first three are worth about USD "
                 f"{moves_m:.0f}m a year on the solar in its 2031 plan",
                 "Source: model Oman and Impact tabs (case steps and Shapley effects); 2031 solar output from Nama PWP's "
@@ -1051,24 +1051,24 @@ def build(path=DECK):
                 "sovereign ratings from Damodaran (S22)",
                 notes="Impacts are from the Oman tab and are not additive with each other beyond case 3. Dollar values "
                       "apply each saving to 2031 solar output.", section=sec_c)
-    moves = [("1. Credit support for the buyer", "Debt and equity priced nearer Saudi terms", cases[0] - cases[1],
-              "SPPC: sovereign-backed single buyer"),
-             ("2. GW-scale, state-prepared sites", "Capex per kW; land and grid outside the bid", ob["Capex and scale"],
+    moves = [("1. GW-scale, state-prepared sites", "Capex and O&M per kW; land and grid outside the bid", cases[0] - cases[1],
               "Najran 1.4 GW; PIF sites of 2-3 GW"),
-             ("3. 25-year PPAs (or longer)", "Spreads capex over more years", ob["Contract tenor"],
-              "SPPC 25 years; three PIF projects at 35"),
-             ("4. Widen the bidder pool", "Lets strategic sponsors price below commercial returns", cases[2] - cases[3],
+             ("2. 25-year PPAs (or longer)", "Spreads capex over more years", cases[1] - cases[2],
+              "SPPC 25 years; five projects at 35"),
+             ("3. Multilateral credit cover, net of its fee", "Debt and equity priced nearer Saudi terms", cases[2] - cases[3],
+              "SPPC: sovereign-backed single buyer"),
+             ("4. Widen the bidder pool", "Lets strategic sponsors price below commercial returns", cases[3] - cases[4],
               "Masdar, ACWA, EDF, KEPCO, SPIC, Jinko Power")]
-    so_far = ["Buyer backed by a Baa3 sovereign; Saudi Arabia is Aa3",
-              f"{len(omn_pv)} projects of {min(omn_mw):.0f} MW each since {omn_first}",
-              f"PPAs of {min(omn_ppa)} to {max(omn_ppa)} years", ", ".join(omn_leads)]
+    so_far = [f"{len(omn_pv)} projects of {min(omn_mw):.0f} MW each since {omn_first}",
+              f"PPAs of {min(omn_ppa)} to {max(omn_ppa)} years",
+              "Buyer rated Baa3, level with its sovereign; Saudi Arabia is Aa3", ", ".join(omn_leads)]
     rows = [["Move", "What it changes", "Effect on tariff", "USD m a year, 2031", "Saudi precedent", "Oman so far"]]
     for i, (mv, what, c_, prec) in enumerate(moves):
         up = "up to " if i == 3 else ""
         rows.append([mv, what, f"{up}-{c_:.2f} ¢", f"{up}{usd(c_)}", prec, so_far[i]])
     table(s, rows, 0.5, 1.5, 12.3, [2.35, 2.45, 1.3, 1.3, 2.45, 2.45], size=12, row_h=0.72)
     text(s, 0.5, 5.55, 12.3, 1.25, [
-        ((f"Moves 1 to 3 are in Nama PWP's hands and together take Oman from {cents(cases[0])} to {cents(cases[2])}. "
+        ((f"Moves 1 to 3 are in Nama PWP's hands and together take Oman from {cents(cases[0])} to {cents(cases[3])}. "
          f"On the {twh31:.0f} TWh of solar in its 2031 plan, every 0.1 ¢ is worth USD {per01:.0f}m a year. The gas that "
          f"solar saves is worth USD {m['OMN_IMP_GAS_2031']:.0f}m a year at the regulated price and "
          f"USD {m['OMN_IMP_LNG_2031'] / 1000:.2f}bn as LNG."), {})], size=14)
@@ -1237,7 +1237,6 @@ def build(path=DECK):
 def build_onepager(path=ONEPAGER):
     m = Model()
     wf = {k: v for k, v in m.rows("WATERFALL")}
-    cases = [m[f"OMN_CASE{i}"] for i in range(1, 5)]
     d = Deck()
     s = d.slide("Saudi Arabia's 1.1 ¢ solar bids rest on cheap sunshine and returns no commercial investor would "
                 "accept; Oman can copy the design and still beat gas",
@@ -1272,7 +1271,7 @@ def build_onepager(path=ONEPAGER):
          {"bullet": True}),
         ((f"Sunshine and capex explain {(-wf['Energy yield'] - wf['Capex']) / gap:.0%} of the gap to the global "
          f"average; accepted return {-wf['Return accepted (and life)'] / gap:.0%}"), {"bullet": True}),
-        ((f"Oman reaches {cases[2]:.1f} ¢ with credit support, GW-scale tenders and 25-year PPAs, below the "
+        ((f"Oman reaches {m['OMN_CASE4']:.1f} ¢ with credit support, GW-scale tenders and 25-year PPAs, below the "
          f"{m['OMN_AVOIDED_GAS']:.1f} ¢ fuel cost of gas power"), {"bullet": True}),
     ], size=12)
     card(s, 8.3, 5.3, 4.5, 1.45, "With paid data I would", [

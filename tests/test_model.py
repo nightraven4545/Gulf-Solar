@@ -1,6 +1,7 @@
 """The workbook must be what build_model writes, and its recalculated numbers must match lcoe.py."""
 
 import csv
+import itertools
 import re
 from pathlib import Path
 from statistics import mean
@@ -176,6 +177,25 @@ def test_nama_cost_and_lng_share_match_reference(values):
     assert named(values, "TR_LNG_SHARE").value == pytest.approx(share)
 
 
+def test_oman_moves_match_reference_and_skip_contracted_solar(values):
+    e = PVGIS["IBRI3"] * OMN_CAL
+    spread, crp, fee = A["DS_OMN"] - A["DS_KSA"], A["CRP_OMN"] - A["CRP_KSA"], A["GUAR_FEE"]
+
+    def tariff(capex, opex, years, debt_add, equity_add):
+        w = A["GEAR_WACC"] * (KD + debt_add) * (1 - A["TAX_OMN"]) + (1 - A["GEAR_WACC"]) * (A["EQ_HURDLE"] + equity_add)
+        return 100 * lcoe(capex, e, opex, w, years, A["DEGR"], A["OPEX_ESC"], A["TAX_OMN"], years)
+
+    ref = [tariff(A["OMN_CAPEX"], A["OMN_OPEX"], 20, spread, crp), tariff(A["CAPEX"], A["OPEX"], 20, spread, crp),
+           tariff(A["CAPEX"], A["OPEX"], 25, spread, crp), tariff(A["CAPEX"], A["OPEX"], 25, fee, fee)]
+    assert [named(values, f"OMN_CASE{i}").value for i in (1, 2, 3, 4)] == pytest.approx(ref)
+    open_twh = A["OMN_SOLAR_TWH_2031"] - A["OMN_CONTRACTED_GW"] * e / 1000
+    assert [r[2].value for r in named(values, "OMN_MOVES")][:3] == pytest.approx(
+        [(a - b) * open_twh * 10 for a, b in itertools.pairwise(ref)])
+    # At the break-even fee the cover saves nothing
+    x = named(values, "CR_FEE_MAX").value
+    assert tariff(A["CAPEX"], A["OPEX"], 25, x, x) == pytest.approx(ref[2])
+
+
 def test_yield_factors_sit_in_their_stated_ranges(values):
     for name, ref, rng in (("YIELD_CAL", CAL, "YIELD_CAL_RANGE"), ("OMN_YIELD_CAL", OMN_CAL, "OMN_YIELD_RANGE")):
         assert named(values, name).value == pytest.approx(ref)
@@ -183,4 +203,4 @@ def test_yield_factors_sit_in_their_stated_ranges(values):
 
 
 def test_check_count(values):
-    assert named(values, "N_CHECKS").value == 25
+    assert named(values, "N_CHECKS").value == 26

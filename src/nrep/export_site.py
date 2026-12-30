@@ -37,10 +37,9 @@ def case(m):
     najran = next(e for e in eng if e["ID"] == "NAJRAN")
     vcd = {k: v for k, v, _ in m.rows("VC_STACK")}
     wf = dict(m.rows("WATERFALL"))
-    ob = {k: v for k, v, _ in m.rows("OMN_BRIDGE")}
-    cases = [m[f"OMN_CASE{i}"] for i in range(1, 5)]
+    cases = [m[f"OMN_CASE{i}"] for i in range(1, 6)]
     scen = m.rows("OMN_CASES")
-    twh31 = m["OMN_SOLAR_TWH_2031"]
+    twh31, open31 = m["OMN_SOLAR_TWH_2031"], m["OMN_OPEN_TWH_2031"]
     omn_pv = sorted((t for t in tr if t["Country"] == "Oman" and t["Tech"] in ("PV", "PV+BESS")), key=lambda t: str(t["Date"]))
     ppa = [int(t["PPA yrs"]) for t in omn_pv if t["PPA yrs"]]
     ratings = keyed(m, "CR_RATINGS", ("entity", "role", "agency", "rating", "outlook", "date", "sources"))
@@ -58,21 +57,21 @@ def case(m):
          "energy": najran["Energy kWh/kWac"], "tax": m["TAX_KSA"], "years": int(najran["PPA yrs"]),
          "dep": int(m["DEP_YEARS"]), "wacc": m["IRR_NAJRAN"], "expected": m["T_NAJRAN"]},
     ]
-    for key, label, s in (("oman_today", "Oman as today", scen[0]), ("oman_moves", "Oman with moves 1 to 3", scen[2])):
+    for key, label, s in (("oman_today", "Oman as today", scen[0]), ("oman_moves", "Oman with moves 1 to 3", scen[3])):
         presets.append({"key": key, "label": label, "capex": s[1], "energy": s[2], "opex": s[3], "degr": s[4],
                         "esc": s[5], "tax": s[9], "years": int(s[10]), "dep": int(s[11]), "wacc": s[12],
                         "expected": s[16]})
 
-    moves = [("Credit support for the buyer", "Debt and equity priced nearer Saudi terms", cases[0] - cases[1],
-              "SPPC: sovereign-backed single buyer",
-              f"Buyer backed by a {moodys['Oman']} sovereign; Saudi Arabia is {moodys['Saudi Arabia']}"),
-             ("GW-scale, state-prepared sites", "Capex per kW; land and grid outside the bid", ob["Capex and scale"],
+    moves = [("GW-scale, state-prepared sites", "Capex and O&M per kW; land and grid outside the bid", cases[0] - cases[1],
               f"Najran {najran['MWac'] / 1000:.1f} GW; PIF sites of {min(pif25):.0f}-{max(pif25):.0f} GW",
               f"{len(omn_pv)} projects of {min(t['MWac'] for t in omn_pv):.0f} MW each since {str(omn_pv[0]['Date'])[:4]}"),
-             (f"{m['PPA_YEARS']:.0f}-year PPAs (or longer)", "Spreads capex over more years", ob["Contract tenor"],
+             (f"{m['PPA_YEARS']:.0f}-year PPAs (or longer)", "Spreads capex over more years", cases[1] - cases[2],
               f"SPPC {m['PPA_YEARS']:.0f} years; {pif_ppa.count(max(pif_ppa))} PIF projects at {max(pif_ppa):.0f}",
               f"PPAs of {min(ppa)} to {max(ppa)} years"),
-             ("Widen the bidder pool", "Lets strategic sponsors price below commercial returns", cases[2] - cases[3],
+             ("Multilateral credit cover, net of its fee", "Debt and equity priced nearer Saudi terms", cases[2] - cases[3],
+              "SPPC: sovereign-backed single buyer",
+              f"Buyer rated {moodys['Oman']}, level with its sovereign; Saudi Arabia is {moodys['Saudi Arabia']}"),
+             ("Widen the bidder pool", "Lets strategic sponsors price below commercial returns", cases[3] - cases[4],
               "Masdar, ACWA, EDF, KEPCO, SPIC, Jinko Power", ", ".join(t["Lead sponsor"] for t in omn_pv))]
 
     r7 = [x for x in m.rows("R7_TABLE") if x[0]]
@@ -114,7 +113,7 @@ def case(m):
             "tariff": m["T_NAJRAN"], "real": m["REAL_NAJRAN"], "irr": m["IRR_NAJRAN"], "kd": m["KD_KSA"],
             "wacc": m["WACC_KSA"], "capexDisclosed": m["CX_DISCLOSED_2025"], "capexImplied": m["IMPL_NAJRAN"],
             "irena": m["IRENA_LCOE"] / 10, "irenaKsa": m["IRENA_LCOE_KSA"] / 10, "contractedGw": m["KSA_PV_AWARDED_GW"],
-            "omanCommercial": cases[0], "omanMoves": cases[2], "gas": m["OMN_AVOIDED_GAS"], "lng": m["OMN_AVOIDED_LNG"],
+            "omanCommercial": cases[0], "omanDesign": cases[2], "omanMoves": cases[3], "gas": m["OMN_AVOIDED_GAS"], "lng": m["OMN_AVOIDED_LNG"],
             "preFin": m["VC_PRE_FIN"], "left": m["VC_LEFT"], "required": m["VC_TOTAL"],
             "najran": {"mw": najran["MWac"], "round": najran["Round"], "date": str(najran["Date"])},
         },
@@ -147,10 +146,10 @@ def case(m):
                    "sites": [{"id": x[0], "project": x[1], "region": region[x[0]], "mw": x[2], "energy": x[3],
                               "low": x[4], "mid": x[5], "high": x[6]} for x in r7]},
         "oman": {"cases": [{"label": s[0], "value": s[16]} for s in scen], "gasPrice": m["OMN_GAS"], "heatRate": m["OMN_HR"],
-                 "breakeven": [m["OMN_BE_GAS1"], m["OMN_BE_GAS3"]], "twh2031": twh31, "per01": m["OMN_IMP_PER01_2031"],
+                 "breakeven": [m["OMN_BE_GAS1"], m["OMN_BE_GAS4"]], "twh2031": twh31, "openTwh2031": open31, "per01": m["OMN_IMP_PER01_2031"],
                  "gasValue": m["OMN_IMP_GAS_2031"], "lngValue": m["OMN_IMP_LNG_2031"], "movesValue": m["OMN_IMP_MOVES_2031"],
                  "wacc": [w for (w,) in m.rows("OMN_WACC")],
-                 "moves": [{"move": a, "what": b, "cents": c, "usdm": c * twh31 * 10, "saudi": d, "oman": e}
+                 "moves": [{"move": a, "what": b, "cents": c, "usdm": c * open31 * 10, "saudi": d, "oman": e}
                            for a, b, c, d, e in moves]},
         "credit": {
             "matrix": keyed(m, "RISK_MATRIX", ("risk", "market", "buyer", "sponsor", "lender", "government", "mechanism")),
@@ -158,7 +157,8 @@ def case(m):
             "ladder": [{"rating": x[0], "spread": s, "kd": x[6], "ke": x[7], "wacc": x[12], "tariff": x[16]}
                        for x, s in zip(m.rows("CR_LADDER"), spreads)],
             "notches": m["CR_NOTCHES"], "perNotch": m["CR_PER_NOTCH"], "support": m["CR_SUPPORT"],
-            "supportUsdm": m["CR_SUPPORT_USDM"], "downgrade": m["CR_DOWNGRADE"],
+            "supportUsdm": m["CR_SUPPORT_USDM"], "supportNet": m["CR_SUPPORT_NET"],
+            "supportNetUsdm": m["CR_SUPPORT_NET_USDM"], "fee": m["GUAR_FEE"], "feeMax": m["CR_FEE_MAX"], "downgrade": m["CR_DOWNGRADE"],
         },
         "drivers": {
             "bridge": step("DRV_BRIDGE", 1), "omanBridge": step("DRV_BRIDGE", 3),
@@ -285,9 +285,9 @@ def llms(c):
 - Najran ({h['najran']['mw'] / 1000:.1f} GW, Saudi Arabia) was awarded at {h['tariff']:.5f} US cents per kWh, the lowest Saudi solar award since {lower['project']} at {lower['tariff']:.2f} cents in {int(lower['t'])}. In constant real terms that is {h['real']:.2f} cents, against IRENA's average cost of {h['irenaKsa']:.1f} cents for Saudi solar and {h['irena']:.1f} cents worldwide.
 - Najran costs about {h['preFin']:.2f} cents per kWh to build and run before any return. The bid leaves {h['left']:.2f} cents for lenders, equity and tax, against {h['required'] - h['preFin']:.2f} cents at a commercial hurdle. At the average disclosed 2025 cost the project returns {h['irr']:.1%} a year before leverage.
 - Priced today, a Saudi bid at Najran's return needs about {dr['r8Now']:.2f} cents: {calm:.2f} with normal shipping through the Strait of Hormuz and {shut:.2f} with the strait closed for the whole build.
-- Oman's solar needs about {h['omanCommercial']:.2f} cents at commercial returns and about {h['omanMoves']:.2f} cents with credit support, GW-scale tenders and longer PPAs, below the {h['gas']:.1f} cent fuel cost of gas power at Oman's regulated price and the {h['lng']:.1f} cent value of that gas as LNG.
-- The first three design moves are worth about USD {o['movesValue']:.0f}m a year on the {o['twh2031']:.0f} TWh of solar in Nama PWP's 2031 plan.
-- Each Moody's notch between Saudi Arabia's and Oman's sovereign ratings adds about {cr['perNotch']:.3f} cents to Oman's solar tariff; Saudi-grade credit support saves {cr['support']:.3f} cents, about USD {cr['supportUsdm']:.0f}m a year.
+- Oman's solar needs about {h['omanCommercial']:.2f} cents at commercial returns and about {h['omanMoves']:.2f} cents with GW-scale tenders, longer PPAs and multilateral credit cover, below the {h['gas']:.1f} cent fuel cost of gas power at Oman's regulated price and the {h['lng']:.1f} cent value of that gas as LNG.
+- The first three design moves are worth about USD {o['movesValue']:.0f}m a year on the {o['openTwh2031']:.0f} TWh of 2031 solar that Nama PWP has not yet contracted.
+- Each Moody's notch between Saudi Arabia's and Oman's sovereign ratings adds about {cr['perNotch']:.3f} cents to Oman's solar tariff; Saudi-grade credit saves {cr['support']:.3f} cents before a guarantee fee and {cr['supportNet']:.3f} cents after it.
 - Nama PWP paid an average {nama['avgC']:.2f} cents per kWh for power in its latest annual report, {nama['xNajran']:.1f} times Najran's tariff.
 - The {op['gw']:.1f} GW of Saudi solar now running frees about {op['kbd']:.0f} thousand barrels a day of crude, worth USD {op['value']:.1f}bn a year against USD {op['cost']:.2f}bn of tariffs.
 

@@ -277,6 +277,8 @@ def build(out=OUT):
         put(ws, f"G{r}", float(yv["poa_kwh_m2_yr"]), F_INPUT, NUM0)
         put(ws, f"H{r}", f"=F{r}*{'OMN_YIELD_CAL' if t['country'] == 'Oman' else 'YIELD_CAL'}", fmt=NUM0)
         put(ws, f"I{r}", f"=H{r}/8760", fmt=PCT)
+        if t["id"] == "IBRI3":
+            bk.name("E_OMN", f"Yield!$H${r}")
     # Calibration: delivered kWh per kWac over PVGIS kWh per kWp, one plant a row
     header(ws, 4, ["Plant", "MWac", "GWh a year", "PVGIS kWh/kWp", "Factor", "Basis"], start=11)
     mw_of = lambda i: f"INDEX(Tracker!$H:$H,MATCH({i},Tracker!$A:$A,0))"
@@ -692,7 +694,7 @@ def build(out=OUT):
                   widths=[34] + [11] * 16)
     ksa = list(BASE)
     ksa[1] = "=E_NAJRAN"
-    omn = ["=OMN_CAPEX", "=INDEX(Yield!$H:$H,MATCH(\"IBRI3\",Yield!$A:$A,0))", "=OMN_OPEX", "=DEGR", "=OPEX_ESC",
+    omn = ["=OMN_CAPEX", "=E_OMN", "=OMN_OPEX", "=DEGR", "=OPEX_ESC",
            "=KD_OMN", "=KE_OMN", "=GEAR_WACC", "=TAX_OMN", "=OMN_PPA", "=OMN_PPA"]
     markets = scenario_table(ws, 4, [("KSA (Najran site, hurdle returns)", ksa), ("Oman (Ibri site, hurdle returns)", omn)])
     bk.name("OMN_COMMERCIAL", markets["Oman (Ibri site, hurdle returns)"])
@@ -738,39 +740,69 @@ def build(out=OUT):
         put(ws, f"C{31 + i}", note, F_NOTE)
     bk.name("OMN_BRIDGE", "Oman!$A$31:$C$36")
 
-    put(ws, "A39", "Oman tariff cases (USc/kWh)", bold=True)
-    credit = list(omn)
-    credit[5], credit[6] = "=KD_KSA", "=EQ_HURDLE"
-    scaled = list(credit)
-    scaled[0], scaled[2], scaled[9], scaled[10] = "=CAPEX", "=OPEX", "=PPA_YEARS", "=PPA_YEARS"
+    # Cases run in the order Nama PWP controls them: lot size, contract length, then credit, which a third party must sell it.
+    put(ws, "A39", "Oman tariff cases (USc/kWh), cumulative, in the order Nama PWP controls them", bold=True)
+    big = list(omn)
+    big[0], big[2] = "=CAPEX", "=OPEX"
+    scaled = list(big)
+    scaled[9], scaled[10] = "=PPA_YEARS", "=PPA_YEARS"
+    credit = list(scaled)
+    credit[5], credit[6] = "=KD_KSA+GUAR_FEE", "=EQ_HURDLE+GUAR_FEE"
     record = list(scaled)
     record[6], record[7] = "=IRR_NAJRAN", "=0"
     cases = scenario_table(ws, 40, [
         ("1. As today: 500 MW, 20-yr PPA, Oman risk", omn),
-        ("2. Plus Saudi-grade financing (credit support)", credit),
-        ("3. Plus GW-scale tender and 25-yr PPA", scaled),
-        ("4. Plus a Najran-style sponsor return", record),
+        ("2. Plus GW-scale tenders", big),
+        ("3. Plus 25-yr PPAs", scaled),
+        ("4. Plus multilateral credit cover, net of its fee", credit),
+        ("5. Plus a Najran-style sponsor return", record),
     ])
     for i, k in enumerate(cases):
         bk.name(f"OMN_CASE{i + 1}", cases[k])
-    bk.name("OMN_CASES", "Oman!$A$41:$Q$44")
-    bk.name("OMN_WACC", "Oman!$M$41:$M$44")
+    bk.name("OMN_CASES", "Oman!$A$41:$Q$45")
+    bk.name("OMN_WACC", "Oman!$M$41:$M$45")
     bk.name("OMN_MARKETS", "Oman!$A$5:$Q$6")
+    free, capex_only = list(credit), list(big)
+    free[5], free[6], capex_only[2] = "=KD_KSA", "=EQ_HURDLE", "=OMN_OPEX"
+    memo = scenario_table(ws, 47, [
+        ("Memo: case 4 if the cover cost nothing", free),
+        ("Memo: case 2 if O&M stays at the 500 MW level", capex_only),
+    ])
+    bk.name("OMN_CASE4_FREE", memo["Memo: case 4 if the cover cost nothing"])
+    bk.name("OMN_CASE2_CAPEX", memo["Memo: case 2 if O&M stays at the 500 MW level"])
 
-    put(ws, "A47", "Avoided cost of gas-fired power in Oman (USc/kWh)", bold=True)
-    put(ws, "A48", "Fuel at the regulated power-sector gas price")
-    put(ws, "B48", "=OMN_GAS*OMN_HR/10", fmt=CENTS, fill=FILL_OUT)
-    put(ws, "A49", "Fuel at LNG export netback (opportunity cost)")
-    put(ws, "B49", "=(BRENT*LNG_SLOPE-LNG_NETBACK_COST)*OMN_HR/10", fmt=CENTS, fill=FILL_OUT)
-    bk.name("OMN_AVOIDED_GAS", "Oman!$B$48")
-    bk.name("OMN_AVOIDED_LNG", "Oman!$B$49")
-    put(ws, "A51", "Gas price at which solar matches the fuel cost of gas power (USD/MMBtu)", bold=True)
-    put(ws, "A52", "Case 1: Oman as today")
-    put(ws, "B52", "=OMN_CASE1*10/OMN_HR", fmt="0.00", fill=FILL_OUT)
-    put(ws, "A53", "Case 3: with credit support, a GW-scale tender and a 25-yr PPA")
-    put(ws, "B53", "=OMN_CASE3*10/OMN_HR", fmt="0.00", fill=FILL_OUT)
-    bk.name("OMN_BE_GAS1", "Oman!$B$52")
-    bk.name("OMN_BE_GAS3", "Oman!$B$53")
+    put(ws, "A52", "Moves (each is the step between two cases, so they add up)", bold=True)
+    header(ws, 53, ["Move", "USc/kWh saved", "USD m a year on uncontracted 2031 solar", "Who decides"])
+    moves = [("GW-scale tenders", 1, "Nama PWP. Issue 20 already plans ten 1 GW lots, so this is under way"),
+             ("25-yr PPAs", 2, "Nama PWP"),
+             ("Multilateral credit cover, net of its fee", 3, ("A multilateral such as MIGA, at its price. Nama PWP is rated level "
+              "with Oman, so a state guarantee adds nothing")),
+             ("Najran-style sponsor return", 4, "The bidders")]
+    for i, (label, k, who_) in enumerate(moves):
+        put(ws, f"A{54 + i}", label)
+        put(ws, f"B{54 + i}", f"=OMN_CASE{k}-OMN_CASE{k + 1}", fmt=CENTS)
+        put(ws, f"C{54 + i}", f"=B{54 + i}*OMN_OPEN_TWH_2031*10", fmt=NUM0)
+        put(ws, f"D{54 + i}", who_, F_NOTE)
+    put(ws, "A58", "First three moves", bold=True)
+    put(ws, "B58", "=SUM(B54:B56)", fmt=CENTS, fill=FILL_OUT)
+    put(ws, "C58", "=SUM(C54:C56)", fmt=NUM0, fill=FILL_OUT)
+    bk.name("OMN_MOVES", "Oman!$A$54:$D$57")
+    bk.name("OMN_MOVES_SUM", "Oman!$B$58")
+    bk.name("OMN_MOVES_USDM", "Oman!$C$58")
+
+    put(ws, "A61", "Avoided cost of gas-fired power in Oman (USc/kWh)", bold=True)
+    put(ws, "A62", "Fuel at the regulated power-sector gas price")
+    put(ws, "B62", "=OMN_GAS*OMN_HR/10", fmt=CENTS, fill=FILL_OUT)
+    put(ws, "A63", "Fuel at LNG export netback (opportunity cost)")
+    put(ws, "B63", "=(BRENT*LNG_SLOPE-LNG_NETBACK_COST)*OMN_HR/10", fmt=CENTS, fill=FILL_OUT)
+    bk.name("OMN_AVOIDED_GAS", "Oman!$B$62")
+    bk.name("OMN_AVOIDED_LNG", "Oman!$B$63")
+    put(ws, "A65", "Gas price at which solar matches the fuel cost of gas power (USD/MMBtu)", bold=True)
+    for i, (k, label) in enumerate(((1, "Case 1: Oman as today"), (3, "Case 3: GW-scale tenders and 25-yr PPAs"),
+                                    (4, "Case 4: with credit cover as well"))):
+        put(ws, f"A{66 + i}", label)
+        put(ws, f"B{66 + i}", f"=OMN_CASE{k}*10/OMN_HR", fmt="0.00", fill=FILL_OUT)
+        bk.name(f"OMN_BE_GAS{k}", f"Oman!$B${66 + i}")
 
     # Impact -----------------------------------------------------------
     ws = bk.sheet("Impact", "Economic impact: what solar is worth to Saudi Arabia, and to Oman",
@@ -802,22 +834,28 @@ def build(out=OUT):
         bk.name(f"IMP_CT_{n}", f"Impact!$C${5 + i}")
     header(ws, 17, ["Oman (Nama PWP plan)", "2030", "2031", "Logic"])
     omn_imp = [
-        ("Solar output (TWh/yr)", "=OMN_SOLAR_TWH_2030", "=OMN_SOLAR_TWH_2031", "0.0", "PWP 7-Year Statement 2026-2032"),
+        ("Solar output (TWh/yr)", "=OMN_SOLAR_TWH_2030", "=OMN_SOLAR_TWH_2031", "0.0", "PWP 7-Year Statement 2026-2032, whole country"),
+        ("of which already under PPA", "=OMN_CONTRACTED_GW*E_OMN/1000", None, "0.0",
+         "Five 500 MW plants at the Omani yield; their terms cannot change"),
+        ("of which not yet contracted", "={c}18-{c}19", None, "0.0", "The only output the moves can touch"),
         ("Gas saved (million MMBtu/yr)", "={c}18*OMN_HR", None, NUM0, "TWh x CCGT heat rate"),
-        ("Value at the regulated gas price (USD m/yr)", "={c}19*OMN_GAS", None, NUM0, ""),
-        ("Value at the LNG export netback (USD m/yr)", "={c}19*(BRENT*LNG_SLOPE-LNG_NETBACK_COST)", None, NUM0, ""),
-        ("Saving from moves 1-3 on Oman's solar (USD m/yr)", "={c}18*(OMN_CASE1-OMN_CASE3)*10", None, NUM0,
+        ("Value at the regulated gas price (USD m/yr)", "={c}21*OMN_GAS", None, NUM0, ""),
+        ("Value at the LNG export netback (USD m/yr)", "={c}21*(BRENT*LNG_SLOPE-LNG_NETBACK_COST)", None, NUM0, ""),
+        ("Saving from moves 1-3 on uncontracted solar (USD m/yr)", "={c}20*(OMN_CASE1-OMN_CASE4)*10", None, NUM0,
          "TWh x USc/kWh saved x 10 = USD m"),
-        ("Saving per 0.1 USc/kWh of tariff (USD m/yr)", "={c}18", None, NUM0, "0.1 USc on 1 TWh = USD 1m"),
+        ("Saving per 0.1 USc/kWh on uncontracted solar (USD m/yr)", "={c}20", None, NUM0, "0.1 USc on 1 TWh = USD 1m"),
+        ("Moves 1-3 if tenders already out keep their terms (USD m/yr)",
+         "=({c}20-OMN_TENDERED_GW*E_OMN/1000)*(OMN_CASE1-OMN_CASE4)*10", None, NUM0, "Sinaw and Al Kamil II, bids due by February 2027"),
     ]
     for i, (label, f, f2, fmt, note) in enumerate(omn_imp):
         rr = 18 + i
         put(ws, f"A{rr}", label)
         for c in "BC":
             fx = (f2 if f2 and c == "C" else f).format(c=c)
-            put(ws, f"{c}{rr}", fx, fmt=fmt, fill=FILL_OUT if rr in (20, 21, 22) else None)
+            put(ws, f"{c}{rr}", fx, fmt=fmt, fill=FILL_OUT if rr in (20, 22, 23, 24) else None)
         put(ws, f"D{rr}", note, F_NOTE)
-    for i, n in enumerate(["TWH", "MMBTU", "GAS", "LNG", "MOVES", "PER01"]):
+    bk.name("OMN_OPEN_TWH_2031", "Impact!$C$20")
+    for i, n in enumerate(["TWH", "CONTRACTED", "OPEN", "MMBTU", "GAS", "LNG", "MOVES", "PER01", "MOVES_LATE"]):
         bk.name(f"OMN_IMP_{n}_2031", f"Impact!$C${18 + i}")
         bk.name(f"OMN_IMP_{n}_2030", f"Impact!$B${18 + i}")
 
@@ -1015,7 +1053,7 @@ def build(out=OUT):
 
     # Credit -----------------------------------------------------------
     ws = bk.sheet("Credit", "Credit: the buyer's rating moves Oman's tariff more than any single cost lever",
-                  "Who carries each risk under a Gulf solar PPA, the ratings behind the buyer, and Oman case 3 re-priced "
+                  "Who carries each risk under a Gulf solar PPA, the ratings behind the buyer, and Oman case 3 (GW-scale, 25-yr PPA) re-priced "
                   "at every notch from Saudi Arabia's Aa3 to one notch below Oman.",
                   widths=[16, 10, 10, 10, 10, 11, 10, 10, 10, 11, 10, 10, 10, 10, 10, 10, 11, 10])
     put(ws, "A4", "Who carries each risk (Carries = bears the loss; Shares = takes part of it)", bold=True)
@@ -1040,7 +1078,7 @@ def build(out=OUT):
     r += 3 + len(ratings)
     put(ws, f"A{r}", "Rating ladder on Oman case 3 (GW-scale tender, 25-yr PPA): only the buyer's credit changes", bold=True)
     put(ws, f"A{r + 1}", "Debt pays the Saudi cost plus the default spread gap; equity adds the same gap scaled by Oman's "
-                         "country-risk-to-spread ratio, so Aa3 is case 3 and Baa3 is Oman's own financing.", F_NOTE)
+                         "country-risk-to-spread ratio, so Baa3 is case 3 and Aa3 is what free cover would give.", F_NOTE)
     rungs = [("Aa3", "DS_KSA"), ("A1", "DS_A1"), ("A2", "DS_A2"), ("A3", "DS_A3"), ("Baa1", "DS_BAA1"),
              ("Baa2", "DS_BAA2"), ("Baa3", "DS_OMN"), ("Ba1", "DS_BA1")]
     lad = []
@@ -1060,9 +1098,14 @@ def build(out=OUT):
     baa3_row = l_top + [k for k, _ in rungs].index("Baa3")
     r = l_bot + 2
     cr = [("CR_NOTCHES", "Notches from Aa3 to Baa3", f'=MATCH("Baa3",$A${l_top}:$A${l_bot},0)-MATCH("Aa3",$A${l_top}:$A${l_bot},0)', "0"),
-          ("CR_SUPPORT", "Tariff saved by Saudi-grade credit support (Baa3 less Aa3, USc/kWh)", f"={baa3}-{aa3}", CENTS),
+          ("CR_SUPPORT", "Tariff saved by Saudi-grade credit before any fee (Baa3 less Aa3, USc/kWh)", f"={baa3}-{aa3}", CENTS),
           ("CR_PER_NOTCH", "Average cost of one notch (USc/kWh)", "=CR_SUPPORT/CR_NOTCHES", CENTS),
-          ("CR_SUPPORT_USDM", "Credit support on Oman's 2031 solar output (USD m/yr)", "=CR_SUPPORT*OMN_SOLAR_TWH_2031*10", NUM0),
+          ("CR_SUPPORT_USDM", "The same on uncontracted 2031 solar (USD m/yr)", "=CR_SUPPORT*OMN_OPEN_TWH_2031*10", NUM0),
+          ("CR_SUPPORT_NET", "Left after the guarantee fee (USc/kWh)", "=OMN_CASE3-OMN_CASE4", CENTS),
+          ("CR_SUPPORT_NET_USDM", "Left after the fee, on uncontracted 2031 solar (USD m/yr)", "=CR_SUPPORT_NET*OMN_OPEN_TWH_2031*10", NUM0),
+          ("CR_FEE_MAX", "Fee at which credit cover saves nothing (share a year)",
+           ("=GEAR_WACC*(DS_OMN-DS_KSA)*(1-TAX_OMN)/(GEAR_WACC*(1-TAX_OMN)+1-GEAR_WACC)"
+           "+(1-GEAR_WACC)*(CRP_OMN-CRP_KSA)/(GEAR_WACC*(1-TAX_OMN)+1-GEAR_WACC)"), PCT2),
           ("CR_DOWNGRADE", "Cost of a downgrade from Baa3 to Ba1 (USc/kWh)", f"={ba1}-{baa3}", CENTS)]
     for i, (name, label, f, fmt) in enumerate(cr):
         put(ws, f"A{r + i}", label)
@@ -1166,7 +1209,6 @@ def build(out=OUT):
     put(ws, f"B{r + 1}", 2025, F_INPUT, "0")
     put(ws, f"C{r + 1}", 2032, F_INPUT, "0")
     put(ws, f"A{r + 1}", "7-Year Statement base and end year")
-    e_ibri = 'INDEX(Yield!$H:$H,MATCH("IBRI3",Yield!$A:$A,0))'
     grd = [("OMN_PEAK_CAGR_CALC", "MIS peak growth, 2025 to 2032 (calculated)",
             f"=(OMN_PEAK_2032/OMN_PEAK_2025)^(1/(C{r + 1}-B{r + 1}))-1", PCT2),
            ("OMN_PEAK_CAGR_REP", "MIS peak growth reported by Nama PWP", "=OMN_PEAK_CAGR", PCT2),
@@ -1174,7 +1216,7 @@ def build(out=OUT):
            ("OMN_SOLAR_SHARE_2031", "Solar share of 2031 MIS demand (the 16-23 in circulation are TWh)",
             "=OMN_SOLAR_TWH_2031/OMN_DEMAND_2031", PCT),
            ("OMN_RE_SHARE_2031", "All renewables, share of 2031 generation (PWP plan)", "=OMN_RE_2031", PCT),
-           ("OMN_SOLAR_GW_2031", "Solar capacity that output implies at Ibri's yield (GW)", f"=OMN_SOLAR_TWH_2031*1000/{e_ibri}",
+           ("OMN_SOLAR_GW_2031", "Solar capacity that output implies at Ibri's yield (GW)", "=OMN_SOLAR_TWH_2031*1000/E_OMN",
             "0.0"),
            ("OMN_SOLAR_PEAK_SHARE", "That capacity as a share of 2031 peak demand (curtailment flag)",
             "=OMN_SOLAR_GW_2031*1000/OMN_PEAK_2031", PCT),
@@ -1321,7 +1363,8 @@ def build(out=OUT):
     put(ws, "A23", "Credit, drivers, roadmap and trade", bold=True)
     c_lad = "Credit!$Q${}:$Q${}"
     more = [
-        ("Ladder at Aa3 equals Oman case 3 at Saudi credit", f"=ABS({aa3}-OMN_CASE3)<0.000001"),
+        ("Ladder at Aa3 equals Oman case 4 with free cover, and at Baa3 case 3",
+         f"=AND(ABS({aa3}-OMN_CASE4_FREE)<0.000001,ABS({baa3}-OMN_CASE3)<0.000001)"),
         ("Ladder at Baa3 uses Oman's own cost of debt and equity",
          f"=AND(ABS(Credit!$G${baa3_row}-KD_OMN)<0.000001,ABS(Credit!$H${baa3_row}-KE_OMN)<0.000001)"),
         ("Ladder tariff rises at every notch",
@@ -1333,6 +1376,8 @@ def build(out=OUT):
         ("Every risk has a carrier in each market", f"=COUNTIF(Credit!$N${rk_top}:$N${rk_bot},0)=0"),
         ("Oman peak growth recomputes within 0.1 point of the reported rate", "=ABS(OMN_PEAK_CAGR_CALC-OMN_PEAK_CAGR)<0.001"),
         ("No financial close before award", f'=COUNTIF(Trade!$H${dl_top}:$H${dl_bot},"<0")=0'),
+        ("Oman's moves add up to the whole step, in cents and in dollars",
+         "=AND(ABS(OMN_MOVES_SUM-(OMN_CASE1-OMN_CASE4))<0.000001,ABS(OMN_MOVES_USDM-OMN_IMP_MOVES_2031)<0.000001)"),
         ("No errors on Credit, Drivers, Roadmap, Trade",
          "=" + "+".join(f"SUMPRODUCT(--ISERROR({t}!{rng_}))" for t, rng_ in extents.items()) + "=0"),
     ]
@@ -1364,6 +1409,7 @@ def build(out=OUT):
         "No loss carry-forward in the PF model; taxable profit is positive in all base runs.",
         "Bridge uses IRENA's basis (per kWdc, real, pre-tax, no degradation) at both ends; DC/AC ratio converts Saudi inputs.",
         "Oman financing adds the Baa3-Aa3 default spread gap to debt and the country risk premium gap to equity.",
+        "Oman's moves are steps between cumulative cases, counted only on solar not yet under PPA. Credit is priced as multilateral cover with a yearly fee on debt and equity.",
         "Credit ladder: equity moves with the default spread gap scaled by Oman's country-risk-to-spread ratio, so the ends match Saudi and Omani financing.",
         "Drivers: Najran's bid return is held, then capex, the long rate and site energy change one at a time; war risk is an assumed capex premium.",
     ]
@@ -1417,7 +1463,7 @@ def build(out=OUT):
              ("Engine_CF", "Cash flows behind the Engine IRRs"), ("PF_Model", "Levered single-asset model"),
              ("Sensitivity", "Tornado and capex x WACC grid for Najran"),
              ("Bridge", "IRENA global average to Najran, Shapley attribution"),
-             ("Oman", "Replicability bridge, Oman tariff cases, avoided cost"),
+             ("Oman", "Replicability bridge, Oman tariff cases and moves, avoided cost"),
              ("Impact", "Oil displaced and its value; Oman gas saved"),
              ("Value_chain", "Najran cost stack, what has to be true, timelines"),
              ("Changes", "Rates, costs, delivery gap, storage"), ("Checks", "Integrity checks"),

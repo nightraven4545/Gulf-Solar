@@ -150,3 +150,5 @@ MOD_DEC26,Evidence,TOPCon module price outside China (23 December 2026),0.112,0.
 JKM_DEC26,Evidence,JKM LNG spot (18 December 2026),20.8,20.0,22.0,USD/MMBtu,Derived,S137,Numeric reading of 'high USD 20s'; range covers the week
 YANBU_PORT_MBD,Evidence,Yanbu port crude loading capacity,5,5,5,mb/d,Reported,S147,"The port, not the pipeline, limits how much freed crude can be exported"
 YANBU_LOAD_MBD,Evidence,"Yanbu crude loadings, March-November 2026 average",3.6,3.6,3.6,mb/d,Reported,S147,1.3 mb/d in 2025
+GUAR_FEE,Credit,Yearly fee for multilateral cover of Nama PWP's payment obligations,0.0092,0.005,0.015,share,Derived,S200,"MIGA's premium income over its average exposure in the year to June 2024 (USD 272.3m on USD 29.7bn). Charged on both debt and equity. A portfolio average, not a quote for Oman; low and high are assumed, and Oman's eligibility was not checked"
+OMN_TENDERED_GW,Evidence,Oman standalone solar with bids due by February 2027,1.5,1.5,1.5,GW,Reported,S146,"Sinaw (500 MW) and Al Kamil II (1 GW). Their terms are largely set, so the savings can miss them"
