@@ -177,8 +177,9 @@ def build(out=OUT):
     header(ws, r, ["ID", "", "Parameter", "Value", "", "", "Unit", "", "", "Formula logic"])
     derived = [
         ("YIELD_CAL", "AC energy per kWac per kWh/kWp of PVGIS tracked yield",
-         "=SAKAKA_GWH*1000000/(SAKAKA_MW*1000)/INDEX(Yield!$F:$F,MATCH(\"SAKAKA\",Yield!$A:$A,0))",
-         "#,##0.000", "ratio", "Sakaka planned output / (MWac x PVGIS yield at Sakaka)"),
+         "=YIELD_CAL_KSA7", "#,##0.000", "ratio", "Mean of seven Saudi plants: planned output / (MWac x PVGIS yield), Yield tab"),
+        ("OMN_YIELD_CAL", "The same factor for Oman, from energy bought in 2025", "=YIELD_CAL_OMN2", "#,##0.000", "ratio",
+         "Midpoint of Ibri II (best full year) and Manah II (floor), Yield tab"),
         ("KD_KSA", "Cost of senior debt (KSA)", "=BASE_RATE+MARGIN", PCT2, "per yr", "Swap + margin"),
         ("WACC_KSA", "Hurdle WACC, nominal after tax (KSA)",
          "=GEAR_WACC*KD_KSA*(1-TAX_KSA)+(1-GEAR_WACC)*EQ_HURDLE", PCT2, "per yr", "Gearing x Kd x (1-t) + equity share x Ke"),
@@ -258,9 +259,9 @@ def build(out=OUT):
         fmt=CENTS, bold=True)
 
     # Yield ------------------------------------------------------------
-    ws = bk.sheet("Yield", "Site resource: PVGIS 5.3 (SARAH3) horizontal single-axis tracking, calibrated to Sakaka's planned output",
-                  "Column F is the PVGIS annual yield with zero system loss (temperature, angle and spectral losses only). Column H applies the Sakaka calibration.",
-                  widths=[12, 28, 8, 8, 10, 14, 14, 14, 10])
+    ws = bk.sheet("Yield", "Site resource: PVGIS 5.3 (SARAH3) horizontal single-axis tracking, calibrated to seven Saudi plants and two in Oman",
+                  "Column F is the PVGIS annual yield with zero system loss (temperature, angle and spectral losses only). Column H applies the Omani factor to Omani sites and the Saudi factor to the rest.",
+                  widths=[12, 28, 8, 8, 10, 14, 14, 14, 10, 3, 12, 10, 12, 14, 10, 60])
     header(ws, 4, ["ID", "Project", "Lat", "Lon", "Location", "PVGIS yield kWh/kWp-yr", "POA irradiation kWh/m2-yr",
                    "AC energy kWh/kWac-yr", "AC capacity factor"])
     y_rows = [t for t in tracker if t["id"] in yields]
@@ -274,8 +275,33 @@ def build(out=OUT):
         put(ws, f"E{r}", t["loc_quality"])
         put(ws, f"F{r}", float(yv["yield_kwh_kwp_yr"]), F_INPUT, NUM0)
         put(ws, f"G{r}", float(yv["poa_kwh_m2_yr"]), F_INPUT, NUM0)
-        put(ws, f"H{r}", f"=F{r}*YIELD_CAL", fmt=NUM0)
+        put(ws, f"H{r}", f"=F{r}*{'OMN_YIELD_CAL' if t['country'] == 'Oman' else 'YIELD_CAL'}", fmt=NUM0)
         put(ws, f"I{r}", f"=H{r}/8760", fmt=PCT)
+    # Calibration: delivered kWh per kWac over PVGIS kWh per kWp, one plant a row
+    header(ws, 4, ["Plant", "MWac", "GWh a year", "PVGIS kWh/kWp", "Factor", "Basis"], start=11)
+    mw_of = lambda i: f"INDEX(Tracker!$H:$H,MATCH({i},Tracker!$A:$A,0))"
+    cal = [("SAKAKA", "SAKAKA_GWH"), ("SUDAIR", "PLAN_GWH_SUDAIR"), ("ARRASS1", "PLAN_GWH_ARRASS1"),
+           ("SHUAIBAH1", "PLAN_GWH_SHUAIBAH1"), ("JEDDAH", "PLAN_GWH_JEDDAH"), ("RABIGH1", "PLAN_GWH_RABIGH1"),
+           ("QURAYYAT", "PLAN_GWH_QURAYYAT"), ("IBRI2", "IBRI2_GWH_2025"), ("MANAH2", "MANAH2_GWH_2025"),
+           ("MANAH1", "MANAH1_GWH_2025")]
+    basis = {"IBRI2": "Bought in 2025, fourth full year", "MANAH2": "Bought in 2025, probably with ramp-up: a floor",
+             "MANAH1": "Bought from 5 March 2025: part year, not used"}
+    for i, (pid, gwh) in enumerate(cal):
+        r = 5 + i
+        put(ws, f"K{r}", pid)
+        put(ws, f"L{r}", f"={mw_of(f'K{r}')}", F_LINK, NUM0)
+        put(ws, f"M{r}", f"={gwh}", F_LINK, NUM0)
+        put(ws, f"N{r}", f"=INDEX($F:$F,MATCH(K{r},$A:$A,0))", F_LINK, NUM0)
+        put(ws, f"O{r}", f"=M{r}*1000/L{r}/N{r}", fmt="0.000")
+        put(ws, f"P{r}", basis.get(pid, "Planned output, published December 2021"), F_NOTE)
+        bk.name(f"CAL_{pid}", f"Yield!$O${r}")
+    for i, (label, f, name) in enumerate([("Saudi factor, mean of seven", "=AVERAGE(O5:O11)", "YIELD_CAL_KSA7"),
+                                          ("Omani factor, midpoint of two", "=AVERAGE(O12:O13)", "YIELD_CAL_OMN2")]):
+        put(ws, f"K{16 + i}", label, bold=True)
+        put(ws, f"O{16 + i}", f, fmt="0.000", fill=FILL_OUT)
+        bk.name(name, f"Yield!$O${16 + i}")
+    put(ws, "K18", "Manah II over Ibri II, output per MWp")
+    put(ws, "O18", "=M13/MANAH2_MWP/(M12/IBRI2_MWP)", fmt=PCT)
     g = 4 + len(y_rows) + 3
     put(ws, f"A{g}", "PVGIS grid: one-degree samples over Saudi Arabia and Oman (same settings as column F)", bold=True)
     grid = load("yield_grid.csv")
@@ -666,13 +692,13 @@ def build(out=OUT):
                   widths=[34] + [11] * 16)
     ksa = list(BASE)
     ksa[1] = "=E_NAJRAN"
-    omn = ["=OMN_CAPEX", "=INDEX(Yield!$H:$H,MATCH(\"IBRI3\",Yield!$A:$A,0))", "=OPEX", "=DEGR", "=OPEX_ESC",
+    omn = ["=OMN_CAPEX", "=INDEX(Yield!$H:$H,MATCH(\"IBRI3\",Yield!$A:$A,0))", "=OMN_OPEX", "=DEGR", "=OPEX_ESC",
            "=KD_OMN", "=KE_OMN", "=GEAR_WACC", "=TAX_OMN", "=OMN_PPA", "=OMN_PPA"]
     markets = scenario_table(ws, 4, [("KSA (Najran site, hurdle returns)", ksa), ("Oman (Ibri site, hurdle returns)", omn)])
     bk.name("OMN_COMMERCIAL", markets["Oman (Ibri site, hurdle returns)"])
     bk.name("KSA_COMMERCIAL", markets["KSA (Najran site, hurdle returns)"])
 
-    groups = {"Resource": [1], "Capex and scale": [0], "Financing and tax": [5, 6, 8],
+    groups = {"Resource": [1], "Capex and scale": [0, 2], "Financing and tax": [5, 6, 8],
               "Contract tenor": [9, 10]}
     names = list(groups)
     shap_rows = []
@@ -702,7 +728,7 @@ def build(out=OUT):
     header(ws, 30, ["Step", "Value", "Portable?"])
     obr = [("KSA at hurdle returns", f"={shap['mask 0']}", ""),
            ("Resource", "=SUM(Y11:Y26)", "Inherited"),
-           ("Capex and scale", "=SUM(Z11:Z26)", "Designable: tender size and site preparation"),
+           ("Capex and scale", "=SUM(Z11:Z26)", "Designable: tender size and site preparation, in both capex and O&M"),
            ("Financing and tax", "=SUM(AA11:AA26)", "Partly designable: offtaker credit support"),
            ("Contract tenor", "=SUM(AB11:AB26)", "Designable: PPA length"),
            ("Oman at hurdle returns", f"={shap['mask 15']}", "")]
@@ -716,7 +742,7 @@ def build(out=OUT):
     credit = list(omn)
     credit[5], credit[6] = "=KD_KSA", "=EQ_HURDLE"
     scaled = list(credit)
-    scaled[0], scaled[9], scaled[10] = "=CAPEX", "=PPA_YEARS", "=PPA_YEARS"
+    scaled[0], scaled[2], scaled[9], scaled[10] = "=CAPEX", "=OPEX", "=PPA_YEARS", "=PPA_YEARS"
     record = list(scaled)
     record[6], record[7] = "=IRR_NAJRAN", "=0"
     cases = scenario_table(ws, 40, [
@@ -1331,7 +1357,7 @@ def build(out=OUT):
     notes = [
         f"Built {date.today().isoformat()} from data/*.csv by src/nrep/build_model.py.",
         "Tariffs are flat nominal USD for the PPA term; the engine treats them as energy-only revenue with no merchant tail.",
-        "Yield: PVGIS tracked yield x a single calibration factor from Sakaka's planned output. One factor for all sites.",
+        "Yield: PVGIS tracked yield x a factor for each country. Saudi sites use the mean of seven plants' planned output; Omani sites use energy bought in 2025 from Ibri II and Manah II.",
         "Implied capex uses the KSA hurdle WACC for every row, including UAE and Qatar comparators.",
         "Project IRR uses the disclosed cost of that project where published, else the Saudi average for its vintage; rows outside 2021-2025 show blank.",
         "Debt is sculpted on CFADS after unlevered tax to avoid a circular reference; the interest tax shield goes to equity.",
@@ -1385,7 +1411,7 @@ def build(out=OUT):
     r += 7
     put(ws, f"B{r}", "Tabs", bold=True)
     guide = [("Inputs", "Every assumption with low/high range, type and source"),
-             ("Tracker", "Awarded tariffs, Saudi and GCC"), ("Yield", "PVGIS site yields and Sakaka calibration"),
+             ("Tracker", "Awarded tariffs, Saudi and GCC"), ("Yield", "PVGIS site yields and the Saudi and Omani calibration"),
              ("Capex", "Disclosed costs, bottom-up build, football field"),
              ("Engine", "What each tariff implies: capex at hurdle, IRR at disclosed cost, real equivalent"),
              ("Engine_CF", "Cash flows behind the Engine IRRs"), ("PF_Model", "Levered single-asset model"),

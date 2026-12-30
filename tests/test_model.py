@@ -16,7 +16,11 @@ MODEL = ROOT / "model" / "NREP_Tariff_LCOE_Model.xlsx"
 A = {r["id"]: float(r["value"]) for r in csv.DictReader((ROOT / "data" / "assumptions.csv").read_text().splitlines())}
 PVGIS = {p: float(r["yield_kwh_kwp_yr"]) for r in csv.DictReader((ROOT / "data" / "yield.csv").read_text().splitlines())
          for p in r["projects"].split(";")}
-CAL = A["SAKAKA_GWH"] * 1e6 / (A["SAKAKA_MW"] * 1e3) / PVGIS["SAKAKA"]
+MW = {r["id"]: float(r["mw_ac"]) for r in csv.DictReader((ROOT / "data" / "tracker.csv").read_text().splitlines())}
+factor = lambda plant, gwh: gwh * 1e3 / MW[plant] / PVGIS[plant]
+CAL = mean([factor("SAKAKA", A["SAKAKA_GWH"])] + [factor(p, A[f"PLAN_GWH_{p}"]) for p in (
+    "SUDAIR", "ARRASS1", "SHUAIBAH1", "JEDDAH", "RABIGH1", "QURAYYAT")])
+OMN_CAL = mean(factor(p, A[f"{p}_GWH_2025"]) for p in ("IBRI2", "MANAH2"))
 KD = A["BASE_RATE"] + A["MARGIN"]
 WACC = A["GEAR_WACC"] * KD * (1 - A["TAX_KSA"]) + (1 - A["GEAR_WACC"]) * A["EQ_HURDLE"]
 KSA = {"opex": A["OPEX"], "years": 25, "degr": A["DEGR"], "opex_esc": A["OPEX_ESC"], "tax": A["TAX_KSA"],
@@ -90,7 +94,7 @@ def oman_commercial():
     ke = A["EQ_HURDLE"] + A["CRP_OMN"] - A["CRP_KSA"]
     w = A["GEAR_WACC"] * kd * (1 - A["TAX_OMN"]) + (1 - A["GEAR_WACC"]) * ke
     n = int(A["OMN_PPA"])
-    return lcoe(A["OMN_CAPEX"], PVGIS["IBRI3"] * CAL, A["OPEX"], w, n, A["DEGR"], A["OPEX_ESC"], A["TAX_OMN"], n)
+    return lcoe(A["OMN_CAPEX"], PVGIS["IBRI3"] * OMN_CAL, A["OMN_OPEX"], w, n, A["DEGR"], A["OPEX_ESC"], A["TAX_OMN"], n)
 
 
 def test_oman_commercial_tariff_matches_reference(values):
@@ -150,7 +154,7 @@ def test_credit_ladder_matches_reference(values):
     for row, ds in zip(rows, spreads):
         kd, ke = KD + ds - A["DS_KSA"], A["EQ_HURDLE"] + (ds - A["DS_KSA"]) * ratio
         w = A["GEAR_WACC"] * kd * (1 - A["TAX_OMN"]) + (1 - A["GEAR_WACC"]) * ke
-        ref = lcoe(A["CAPEX"], PVGIS["IBRI3"] * CAL, A["OPEX"], w, 25, A["DEGR"], A["OPEX_ESC"], A["TAX_OMN"], 25)
+        ref = lcoe(A["CAPEX"], PVGIS["IBRI3"] * OMN_CAL, A["OPEX"], w, 25, A["DEGR"], A["OPEX_ESC"], A["TAX_OMN"], 25)
         assert row[16].value == pytest.approx(100 * ref, rel=1e-9), row[0].value
     assert rows[6][6].value == pytest.approx(KD + A["DS_OMN"] - A["DS_KSA"])
 
@@ -170,6 +174,12 @@ def test_nama_cost_and_lng_share_match_reference(values):
     assert named(values, "NAMA_AVG_C").value == pytest.approx(100 * A["NAMA_COST_OMR_M"] / A["FX_OMR"] / A["NAMA_GWH_2025"])
     share = A["OMN_SOLAR_TWH_2031"] * A["OMN_HR"] / (A["OMN_LNG_MT_2025"] * A["MMBTU_PER_T_LNG"])
     assert named(values, "TR_LNG_SHARE").value == pytest.approx(share)
+
+
+def test_yield_factors_sit_in_their_stated_ranges(values):
+    for name, ref, rng in (("YIELD_CAL", CAL, "YIELD_CAL_RANGE"), ("OMN_YIELD_CAL", OMN_CAL, "OMN_YIELD_RANGE")):
+        assert named(values, name).value == pytest.approx(ref)
+        assert A[rng] == pytest.approx(ref, abs=5e-4)  # the range row quotes the same point value
 
 
 def test_check_count(values):
