@@ -1495,7 +1495,51 @@ def build(out=OUT):
     bk.name("BT_R6_ERR25", f"Backtest!$G${e_ + 1}")
     bk.name("BT_R6_MAE", f"Backtest!$E${e_ + 2}")
     bk.name("BT_R6_MAE25", f"Backtest!$G${e_ + 2}")
-    extents["Backtest"] = f"A1:{cf_end}{e_ + 2}"
+    r = e_ + 5
+    put(ws, f"A{r}", "Does design still matter if Oman's bidders take Ibri II's return? Next tenders at a 30-year life (USc/kWh)", bold=True)
+    thin = lambda start, ret: [*start[:5], start[5], ret, "=0", "=TAX_OMN", "=IBRI2_LIFE", "=IBRI2_LIFE"]
+    des = scenario_table(ws, r + 1, [
+        ("500 MW, at Ibri II's 30-year return", thin(omn, "=BT_IRR_LIFE")),
+        ("GW scale, at Ibri II's 30-year return", thin(scaled, "=BT_IRR_LIFE")),
+        ("500 MW, that return plus the rise in the US 10-year since 2019", thin(omn, "=BT_IRR_LIFE+UST10_DEC26-UST10_2019")),
+        ("GW scale, that return plus the rise in the US 10-year since 2019", thin(scaled, "=BT_IRR_LIFE+UST10_DEC26-UST10_2019"))])
+    for k, c_ in zip(("BT_THIN_500", "BT_THIN_GW", "BT_THIN_500_NOW", "BT_THIN_GW_NOW"), des.values()):
+        bk.name(k, c_)
+    extents["Backtest"] = f"A1:{cf_end}{r + 5}"
+
+    # Supply_chain -----------------------------------------------------
+    ws = bk.sheet("Supply_chain", "Supply chain, polysilicon to grid: the Gulf makes polysilicon and trackers today; wafers, cells and modules are still only announced",
+                  "Who makes or does each step, where, and its share of what Najran needs at commercial returns (Value_chain). GW a year is module "
+                  "capacity at full output. A share appears once a step, on its first row.",
+                  widths=[7, 24, 40, 12, 9, 46, 10, 13, 10, 34, 12, 14, 60])
+    sc = load("supply_chain.csv")
+    header(ws, 4, ["Step", "Stage", "Plant or party", "Place", "Country", "Owner", "GW a year", "Status", "Date", "Cost line on Value_chain",
+                   "Share of Najran's cost", "Sources", "Note"])
+    for i, x in enumerate(sc):
+        r = 5 + i
+        put(ws, f"A{r}", int(x["step"]), F_INPUT, "0")
+        for c, k in zip("BCDEFHIJLM", ("stage", "plant", "place", "country", "owner", "status", "date", "cost_part", "source_ids", "note")):
+            put(ws, f"{c}{r}", x[k], F_NOTE if c in "LM" else F_BASE)
+        put(ws, f"G{r}", num(x["gw_per_year"]), F_INPUT, "0")
+        put(ws, f"K{r}", f'=IF(J{r}="","",INDEX(VC_STACK,MATCH(J{r},INDEX(VC_STACK,0,1),0),3))', F_LINK, PCT)
+    s_bot = 4 + len(sc)
+    bk.name("SUPPLY_CHAIN", f"Supply_chain!$A$5:$M${s_bot}")
+    put(ws, f"A{s_bot + 1}", "Total", bold=True)
+    put(ws, f"K{s_bot + 1}", f"=SUM(K5:K{s_bot})", fmt=PCT, fill=FILL_OUT)
+    bk.name("SC_SHARE_SUM", f"Supply_chain!$K${s_bot + 1}")
+    r = s_bot + 3
+    put(ws, f"A{r}", "Gulf capacity by status (GW a year); announced plants are not counted as supply", bold=True)
+    header(ws, r + 1, ["", "Stage", "Operating", "Under construction", "Announced"])
+    made = list(dict.fromkeys(x["stage"] for x in sc if x["gw_per_year"]))
+    for i, stage in enumerate(made):
+        put(ws, f"B{r + 2 + i}", stage)
+        for c, st in zip("CDE", ("operating", "construction", "announced")):
+            put(ws, f"{c}{r + 2 + i}", f'=SUMIFS($G$5:$G${s_bot},$B$5:$B${s_bot},$B{r + 2 + i},$H$5:$H${s_bot},"{st}")', fmt="0", fill=FILL_OUT)
+    bk.name("SC_BY_STATUS", f"Supply_chain!$B${r + 2}:$E${r + 1 + len(made)}")
+    r += 3 + len(made)
+    put(ws, f"B{r}", "Oman's whole planned 2031 solar fleet (GWac)")
+    put(ws, f"C{r}", "=OMN_SOLAR_GW_2031", F_LINK, "0.0")
+    extents["Supply_chain"] = f"A1:M{r}"
 
     # System -----------------------------------------------------------
     ws = bk.sheet("System", "System value: scale and tenor leave Oman's solar room for some curtailment before gas fuel is cheaper; today's terms leave none",
@@ -1668,6 +1712,7 @@ def build(out=OUT):
         ("Back-test: Najran's contract return equals the Engine's", "=ABS(BT_NAJ_PPA-IRR_NAJRAN)<0.000001"),
         ("Delivered cost meets gas fuel exactly at the break-even curtailment",
          "=ABS(OMN_CASE3/(1-SYS_BE_GAS3)-OMN_AVOIDED_GAS)<0.000001"),
+        ("Supply-chain shares cover Najran's whole cost once", "=ABS(SC_SHARE_SUM-1)<0.000001"),
         ("The simulation was run on today's inputs: its base values equal the live ones",
          f"=SUMPRODUCT(--(ABS(Uncertainty!$C$5:$C${u_bot}-Uncertainty!$J$5:$J${u_bot})>0.00001))=0"),
         ("Every simulated P10 to P90 range lies inside its corners",
@@ -1770,6 +1815,7 @@ def build(out=OUT):
              ("Drivers", "Najran and Oman case 3 re-priced for modules, war risk, rates and sun; Hormuz cases"),
              ("Roadmap", "Dated tender, regulation, credit, grid, storage and trade events; Oman grid metrics"),
              ("Backtest", "Ibri II's implied price and return against the model and Najran; Round 6 predicted from Round 5"),
+             ("Supply_chain", "Twelve steps from polysilicon to grid: plants, owners, GW a year, status and share of Najran's cost"),
              ("System", "Delivered cost against curtailment, beside gas, spot and industrial gas; solar with storage"),
              ("Uncertainty", "P10 to P90 for the headlines, their corners, an Oman tornado and gas-parity capex"),
              ("Trade", "Deal terms, fuel freed at three oil prices, Nama PWP's cost, hydrogen, the link, routes")]

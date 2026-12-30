@@ -1,0 +1,19 @@
+step,stage,plant,place,country,owner,gw_per_year,status,date,cost_part,source_ids,note
+1,Polysilicon,United Solar polysilicon plant,Sohar,Oman,United Solar; Future Fund Oman is the largest holder,40,operating,2026-02,,S207,"GW of modules its 100,000 t a year could feed at full output; still ramping up. Cost sits inside modules"
+2,Ingots and wafers,"RELC, LumeTech and Vision Industries venture",not stated,KSA,PIF's RELC 40%; TCL Zhonghuan's LumeTech 40%; Vision Industries 20%,20,announced,2024-07,,S208,No report of construction or a start found. Cost sits inside modules
+3,Cells and modules,"Chinese makers, shipped in",China,China,LONGi supplied 1.29 GW to L&T for a Saudi plant,,imported,2022-11,Modules,S52,The only module supplier this project's sources name for a Gulf plant
+3,Cells and modules,"Jinko Solar, RELC and Vision Industries venture",not stated,KSA,PIF's RELC 40%; Jinko Solar 40%; Vision Industries 20%,10,announced,2024-07,,S208,Jinko planned first output for the second half of 2026; no report of a start found
+3,Cells and modules,Integrated cell and module plant,Sohar,Oman,Backed by Future Fund Oman,6,announced,2026-07,,S209,No start date given
+4,Shipping,Containers from China to Jeddah,Jeddah,KSA,Liner operators,,service,2026-09,Freight and duties,S138,Rates are set by the Red Sea and Hormuz; see Drivers
+5,Trackers,Arctech,Jeddah,KSA,Arctech,15,operating,2025-11,Single-axis trackers,S210,
+5,Trackers,PV Hardware,Jeddah,KSA,PV Hardware,8,operating,2022-11,,S211,
+5,Trackers,Nextpower Arabia,Jeddah,KSA,Nextpower and Abunayyan Holding,12,construction,2026-01,,S212,Planned to open in Q2 2026; opening not confirmed
+6,Inverters and MV stations,"Sineng, shipped in",China,China,Sineng supplies Bisha and Humaij,,imported,2026-02,Inverters and MV,S213,No inverter plant found in Saudi Arabia or Oman
+7,Electrical works and civils,Local and regional contractors,,KSA,,,service,,Electrical BoS and civils,,No named supplier with a published share found
+8,Construction,EPC contractors,,KSA,"L&T (Bisha, Humaij); PowerChina (Afif); CEEC (Khulais)",,service,2025-11,Installation and EPC margin,S122;S123,
+9,Development,Sponsors' own teams,,KSA,Masdar at Najran; ACWA Power on the PIF track,,service,2025-10,Development and owner's costs,S14;S43,Part of this can flow back to the sponsor as fees
+9,Lending,Project lenders,,KSA,"At Al Sadawi: Standard Chartered, KEXIM, ADCB, BNP Paribas and others",,service,2025-08,Financing fees and IDC,S18,
+10,Operation,O&M companies,,KSA,"Often the sponsor's own, such as ACWA Power's NOMAC",,service,2025-12,O&M (25 years),S115,The cost a sponsor pays itself is income elsewhere in its group
+11,Ownership,Sponsors and their lenders,,KSA,Masdar at Najran,,service,2025-10,Return on capital at the hurdle WACC,S14,At the bid price most of this return is not there; see Value_chain
+12,Sale and tax,Principal Buyer (SPPC),Riyadh,KSA,The state,,service,2025-10,Tax and Zakat,S18,Buys all output under one 25-year contract
+12,Grid,"Oman to GCC grid link, Ibri to Al Sila",Ibri,Oman,GCC Interconnection Authority,,construction,2026-11,,S80;S81,"About 35% complete, due by the end of 2027. Grid cost is outside the tariff"

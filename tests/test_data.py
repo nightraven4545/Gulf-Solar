@@ -16,7 +16,7 @@ def test_every_reference_resolves():
     refs += [r["source_id"] for r in load("capex_evidence.csv")]
     refs += [r["source_id"] for name in ("milestones.csv", "rates.csv") for r in load(name)]
     refs += [s for r in load("value_chain.csv") for s in r["source_id"].split(";") if s]
-    refs += [s for name in ("deals.csv", "risks.csv", "roadmap.csv", "routes.csv", "ratings.csv", "sponsors.csv")
+    refs += [s for name in ("deals.csv", "risks.csv", "roadmap.csv", "routes.csv", "ratings.csv", "sponsors.csv", "supply_chain.csv")
              for r in load(name) for s in r["source_ids"].split(";") if s]
     assert set(refs) <= ids
 
@@ -67,6 +67,16 @@ def test_value_and_capacity_ids_are_inputs():
     ids = {r["id"] for r in load("assumptions.csv")}
     used = [r["value_id"] for r in load("roadmap.csv")] + [r["capacity_id"] for r in load("routes.csv")]
     assert {u for u in used if u} <= ids
+
+
+def test_supply_chain_keeps_announced_plants_apart():
+    rows = load("supply_chain.csv")
+    assert [int(r["step"]) for r in rows] == sorted(int(r["step"]) for r in rows) and {int(r["step"]) for r in rows} == set(range(1, 13))
+    assert {r["status"] for r in rows} == {"operating", "construction", "announced", "imported", "service"}
+    parts = [r["cost_part"] for r in rows if r["cost_part"]]
+    assert len(parts) == len(set(parts))  # each cost line is counted once
+    # A plant is only operating if a source says it has started; everything else keeps its caveat
+    assert all(r["note"] for r in rows if r["status"] in ("announced", "construction"))
 
 
 def test_categories_use_allowed_words():

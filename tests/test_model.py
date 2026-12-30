@@ -61,7 +61,7 @@ def test_no_hardcoded_numbers_in_calc_tabs():
                "0.000001", "0.001"}
     wb = load_workbook(MODEL)
     for name in ("Engine", "Engine_CF", "PF_Model", "Bridge", "Oman", "Capex", "Checks", "Impact", "Value_chain",
-                 "Changes", "Forecast", "Credit", "Drivers", "Roadmap", "Trade", "Backtest", "System"):  # Uncertainty holds simulated inputs
+                 "Changes", "Forecast", "Credit", "Drivers", "Roadmap", "Trade", "Backtest", "System", "Supply_chain"):  # Uncertainty holds simulated inputs
         for row in wb[name].iter_rows():
             for c in row:
                 if isinstance(c.value, str) and c.value.startswith("="):
@@ -209,6 +209,10 @@ def test_ibri2_back_test_matches_reference(values):
     for name, years in (("BT_IRR_PPA", 15), ("BT_IRR_LIFE", int(A["IBRI2_LIFE"]))):
         flows = project_cash_flows(price, capex, e, A["OMN_OPEX"], years, A["DEGR"], A["OPEX_ESC"], A["TAX_OMN"], years)
         assert named(values, name).value == pytest.approx(irr(flows), abs=1e-7)
+    life = {"degr": A["DEGR"], "opex_esc": A["OPEX_ESC"], "tax": A["TAX_OMN"], "years": 30}
+    for name, capex_, opex in (("BT_THIN_500", "OMN_CAPEX", "OMN_OPEX"), ("BT_THIN_GW", "CAPEX", "OPEX")):
+        ref = lcoe(A[capex_], PVGIS["IBRI3"] * OMN_CAL, A[opex], irr(flows), **life)
+        assert named(values, name).value == pytest.approx(100 * ref, abs=1e-6)
     kd = A["IBRI2_FIN_2025"] / mean([A["IBRI2_DEBT_2024"], A["IBRI2_DEBT_2025"]])
     ke = A["EQ_HURDLE"] + A["CRP_OMN"] - A["CRP_KSA"]
     w = A["GEAR_WACC"] * kd * (1 - A["TAX_OMN"]) + (1 - A["GEAR_WACC"]) * ke
@@ -284,4 +288,4 @@ def test_yield_factors_sit_in_their_stated_ranges(values):
 
 
 def test_check_count(values):
-    assert named(values, "N_CHECKS").value == 32
+    assert named(values, "N_CHECKS").value == 33
