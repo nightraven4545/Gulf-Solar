@@ -110,3 +110,7 @@ def test_round7_forecast_is_frozen():
     assert {r["made"] for r in r7} == {"2026-11-19"}
     assert {r["site"]: " ".join(r[k] for k in ("mw_ac", "low", "mid", "high")) for r in r7} == frozen
     assert len(r7) == len(frozen)
+
+
+def test_solar_with_storage_stays_out_of_pv_averages():
+    assert not [r["id"] for r in load("tracker.csv") if r["tech"] != "PV" and r["in_analysis"] == "Y"]
