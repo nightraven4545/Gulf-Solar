@@ -150,7 +150,7 @@ def build(out=OUT):
                   widths=[16, 11, 42, 11, 11, 11, 20, 10, 12, 80])
     header(ws, 4, ["ID", "Section", "Parameter", "Value", "Low", "High", "Unit", "Type", "Source", "Rationale"])
     fmt_for = {"per yr": PCT2, "share": PCT2, "share of capex": PCT, "AC output per kWdc": PCT}
-    late = ("Credit", "Drivers", "Roadmap", "Trade")  # written after the Derived block so existing cells keep their place
+    late = ("Credit", "Drivers", "Roadmap", "Trade", "Evidence")  # written after the Derived block so existing cells keep their place
 
     def input_row(a, r):
         fmt = fmt_for.get(a["unit"], "#,##0.000" if float(a["value"]) < 10 else NUM0)
@@ -178,7 +178,7 @@ def build(out=OUT):
     derived = [
         ("YIELD_CAL", "AC energy per kWac per kWh/kWp of PVGIS tracked yield",
          "=SAKAKA_GWH*1000000/(SAKAKA_MW*1000)/INDEX(Yield!$F:$F,MATCH(\"SAKAKA\",Yield!$A:$A,0))",
-         "#,##0.000", "ratio", "Sakaka 2022 measured output / (MWac x PVGIS yield at Sakaka)"),
+         "#,##0.000", "ratio", "Sakaka planned output / (MWac x PVGIS yield at Sakaka)"),
         ("KD_KSA", "Cost of senior debt (KSA)", "=BASE_RATE+MARGIN", PCT2, "per yr", "Swap + margin"),
         ("WACC_KSA", "Hurdle WACC, nominal after tax (KSA)",
          "=GEAR_WACC*KD_KSA*(1-TAX_KSA)+(1-GEAR_WACC)*EQ_HURDLE", PCT2, "per yr", "Gearing x Kd x (1-t) + equity share x Ke"),
@@ -195,7 +195,7 @@ def build(out=OUT):
         put(ws, f"J{r}", logic, F_NOTE)
         bk.name(name, f"Inputs!$D${r}")
     r += 2
-    put(ws, f"A{r}", "Credit, cost drivers, roadmap and trade", bold=True)
+    put(ws, f"A{r}", "Credit, cost drivers, roadmap, trade and evidence", bold=True)
     header(ws, r + 1, ["ID", "Section", "Parameter", "Value", "Low", "High", "Unit", "Type", "Source", "Rationale"])
     r += 1
     for a in assumptions:
@@ -258,7 +258,7 @@ def build(out=OUT):
         fmt=CENTS, bold=True)
 
     # Yield ------------------------------------------------------------
-    ws = bk.sheet("Yield", "Site resource: PVGIS 5.3 (SARAH3) horizontal single-axis tracking, calibrated to Sakaka's 2022 output",
+    ws = bk.sheet("Yield", "Site resource: PVGIS 5.3 (SARAH3) horizontal single-axis tracking, calibrated to Sakaka's planned output",
                   "Column F is the PVGIS annual yield with zero system loss (temperature, angle and spectral losses only). Column H applies the Sakaka calibration.",
                   widths=[12, 28, 8, 8, 10, 14, 14, 14, 10])
     header(ws, 4, ["ID", "Project", "Lat", "Lon", "Location", "PVGIS yield kWh/kWp-yr", "POA irradiation kWh/m2-yr",
@@ -757,7 +757,7 @@ def build(out=OUT):
         ("Oil displaced (million bbl/yr)", "={c}6*HR_OIL/BBL_MMBTU*LIQ_SHARE", None, "0.0", "TWh x MMBtu/MWh / MMBtu/bbl x liquids share"),
         ("Oil displaced (kb/d)", "={c}7*1000/365", None, NUM0, ""),
         ("Share of 2025 direct crude burn", "={c}8/CRUDE_BURN_2025", None, PCT, "S&P Global: 440 kb/d in 2025"),
-        ("Value of that oil at Brent less discount (USD bn/yr)", "={c}7*(BRENT-OIL_DISC)/1000", None, "0.0", "World Bank 2026 baseline"),
+        ("Value of that oil at Brent less discount (USD bn/yr)", "={c}7*(BRENT-OIL_DISC)/1000", None, "0.0", "EIA forecast for 2027"),
         ("Value at the severe Hormuz Brent (USD bn/yr)", "={c}7*(BRENT_HI-OIL_DISC)/1000", None, "0.0", "World Bank severe case"),
         ("Tariff payments (USD bn/yr)", "={c}6*AVG_TARIFF_KSA/100", None, "0.00", "TWh x MW-weighted Saudi tariff"),
         ("Oil value per dollar of tariff (x)", "={c}10/{c}12", None, "0.0x", ""),
@@ -776,7 +776,7 @@ def build(out=OUT):
         bk.name(f"IMP_CT_{n}", f"Impact!$C${5 + i}")
     header(ws, 17, ["Oman (Nama PWP plan)", "2030", "2031", "Logic"])
     omn_imp = [
-        ("Solar output (TWh/yr)", "=OMN_SOLAR_TWH_2030", "=OMN_SOLAR_TWH_2031", "0.0", "PWP 7-Year Statement 2025-2031"),
+        ("Solar output (TWh/yr)", "=OMN_SOLAR_TWH_2030", "=OMN_SOLAR_TWH_2031", "0.0", "PWP 7-Year Statement 2026-2032"),
         ("Gas saved (million MMBtu/yr)", "={c}18*OMN_HR", None, NUM0, "TWh x CCGT heat rate"),
         ("Value at the regulated gas price (USD m/yr)", "={c}19*OMN_GAS", None, NUM0, ""),
         ("Value at the LNG export netback (USD m/yr)", "={c}19*(BRENT*LNG_SLOPE-LNG_NETBACK_COST)", None, NUM0, ""),
@@ -1137,12 +1137,12 @@ def build(out=OUT):
     bk.name("ROADMAP", f"Roadmap!$A${rd_top}:$J${rd_bot}")
     r = rd_bot + 2
     put(ws, f"A{r}", "Oman's grid: demand, solar share, storage and the link", bold=True)
-    put(ws, f"B{r + 1}", 2024, F_INPUT, "0")
-    put(ws, f"C{r + 1}", 2031, F_INPUT, "0")
+    put(ws, f"B{r + 1}", 2025, F_INPUT, "0")
+    put(ws, f"C{r + 1}", 2032, F_INPUT, "0")
     put(ws, f"A{r + 1}", "7-Year Statement base and end year")
     e_ibri = 'INDEX(Yield!$H:$H,MATCH("IBRI3",Yield!$A:$A,0))'
-    grd = [("OMN_PEAK_CAGR_CALC", "MIS peak growth, 2024 to 2031 (calculated)",
-            f"=(OMN_PEAK_2031/OMN_PEAK_2024)^(1/(C{r + 1}-B{r + 1}))-1", PCT2),
+    grd = [("OMN_PEAK_CAGR_CALC", "MIS peak growth, 2025 to 2032 (calculated)",
+            f"=(OMN_PEAK_2032/OMN_PEAK_2025)^(1/(C{r + 1}-B{r + 1}))-1", PCT2),
            ("OMN_PEAK_CAGR_REP", "MIS peak growth reported by Nama PWP", "=OMN_PEAK_CAGR", PCT2),
            ("OMN_PEAK_GROWTH_2025", "MIS peak growth in 2025 (actual)", "=OMN_PEAK_2025/OMN_PEAK_2024-1", PCT2),
            ("OMN_SOLAR_SHARE_2031", "Solar share of 2031 MIS demand (the 16-23 in circulation are TWh)",
@@ -1331,7 +1331,7 @@ def build(out=OUT):
     notes = [
         f"Built {date.today().isoformat()} from data/*.csv by src/nrep/build_model.py.",
         "Tariffs are flat nominal USD for the PPA term; the engine treats them as energy-only revenue with no merchant tail.",
-        "Yield: PVGIS tracked yield x a single calibration factor from Sakaka's measured 2022 output. One factor for all sites.",
+        "Yield: PVGIS tracked yield x a single calibration factor from Sakaka's planned output. One factor for all sites.",
         "Implied capex uses the KSA hurdle WACC for every row, including UAE and Qatar comparators.",
         "Project IRR uses the disclosed cost of that project where published, else the Saudi average for its vintage; rows outside 2021-2025 show blank.",
         "Debt is sculpted on CFADS after unlevered tax to avoid a circular reference; the interest tax shield goes to equity.",

@@ -1,16 +1,16 @@
 id,section,parameter,value,low,high,unit,type,source_id,rationale
 FX_SAR,Macro,SAR per USD,3.75,3.75,3.75,SAR/USD,Reported,S14,Fixed peg; halala and US cent figures in S14 imply exactly 3.75
 US_CPI,Macro,Long-run US inflation,0.023,0.020,0.030,per yr,Assumed,,Used only to restate flat nominal tariffs in real terms
-CAPEX,Tech,Capex (2025-26 vintage KSA utility PV),520,450,650,USD/kWac,Derived,S43;S18;S23,"Disclosed 2025 costs: USD 500/kWac (ACWA PIF projects) and USD 550/kWac (Al Sadawi); bottom-up build at 2026 module prices gives ~USD 490"
-SAKAKA_GWH,Tech,Sakaka measured output 2022,932,932,932,GWh,Reported,S41;S42,Calibrates PVGIS yield to delivered AC energy
+CAPEX,Tech,Capex (2025-26 vintage KSA utility PV),520,450,650,USD/kWac,Derived,S114;S18;S133,Disclosed 2025 costs: USD 482-507/kWac (five ACWA PIF projects at September 2026) and USD 550/kWac (Al Sadawi); the six average USD 503. Bottom-up build at December 2026 module prices gives about USD 490
+SAKAKA_GWH,Tech,Sakaka planned annual output (published December 2021),932.2,932.2,932.2,GWh,Reported,S41;S42,"Calibrates PVGIS yield to delivered AC energy. A plan figure, not metered output: it was in print before 2022 ended, and GASTAT later printed the same number for 2022"
 SAKAKA_MW,Tech,Sakaka capacity,300,300,300,MWac,Reported,S01,
-YIELD_CAL_RANGE,Tech,Yield calibration factor range,1.209,1.15,1.35,kWh/kWac per kWh/kWp,Derived,S35;S41,Point value derived in model from Sakaka 2022 output over PVGIS tracked yield; high end allows for newer bifacial plants with DC/AC near 1.4
+YIELD_CAL_RANGE,Tech,Yield calibration factor range,1.209,1.12,1.35,kWh/kWac per kWh/kWp,Derived,S35;S41;S84,"Point value derived in the model from Sakaka's planned output over PVGIS tracked yield. Seven Saudi plants give 1.12 to 1.24 on planned output, average 1.18. Ibri II's 2025 purchases give 1.29; the high end allows for newer bifacial plants with DC/AC near 1.4"
 DEGR,Tech,Annual output degradation,0.004,0.003,0.006,per yr,Assumed,,n-type bifacial module warranties
-OPEX,Tech,All-in O&M incl. insurance,8.0,6.0,12.0,USD/kWac-yr,Assumed,S21,GW-scale O&M below IRENA's non-OECD benchmark of USD 11.23/kWdc-yr
+OPEX,Tech,All-in O&M incl. insurance,8.0,6.0,12.0,USD/kWac-yr,Assumed,S21;S115,"GW-scale O&M below IRENA's non-OECD benchmark of USD 11.23/kWdc-yr. The accounts of MBR Phase 5 (900 MW) imply USD 6.6 to 7.2; those of Ibri II (500 MW) imply USD 16.4 to 17.6, so Oman's scale costs more than this input"
 OPEX_ESC,Tech,O&M escalation,0.02,0.015,0.03,per yr,Assumed,,
-PPA_YEARS,Tech,PPA term (SPPC),25,20,35,yr,Reported,S09;S18;S43,"SPPC standard is 25 years; 35-year PPAs exist (Shuaibah, Saad 2, Al Kahfah); no merchant tail"
+PPA_YEARS,Tech,PPA term (SPPC),25,20,35,yr,Reported,S09;S18;S114,"SPPC standard is 25 years; 35-year contracts exist (Shuaibah, Sudair, Ar Rass 2, Saad 2, Al Kahfah); no merchant tail"
 DCAC,Tech,DC/AC ratio,1.30,1.20,1.40,ratio,Assumed,,Only used to put IRENA (per kWdc) and KSA (per kWac) on one basis
-BASE_RATE,Finance,USD long-term swap rate,0.040,0.035,0.045,per yr,Assumed,,No free swap curve; mid-2026 level assumption
+BASE_RATE,Finance,USD long-term swap rate,0.047,0.044,0.051,per yr,Reported,S128,"10-year SOFR swap, 29 December 2026 close. Range is about 0.3 to 0.4 points each side; tenors from 5 to 30 years ran from 4.45% to 4.89% over the past month"
 MARGIN,Finance,Senior debt margin (KSA IPP),0.0125,0.0100,0.0175,per yr,Assumed,,Sovereign-backed offtaker; deep regional and ECA bank market
 TENOR,Finance,Debt tenor,22,18,25,yr,Assumed,,Inside the 25-year PPA
 DSCR,Finance,Minimum DSCR (sculpting),1.20,1.15,1.30,x,Assumed,,Contracted solar with sovereign-backed buyer
@@ -31,19 +31,19 @@ IRENA_LCOE,Benchmark,IRENA global LCOE 2025,44,44,44,USD/MWh (real),Reported,S21
 IRENA_LIFE,Benchmark,Economic life used to back out IRENA's WACC,25,25,30,yr,Assumed,,Methodology annex not restated in the 2025 text
 IRENA_TIC_KSA,Benchmark,IRENA Saudi installed cost 2025,725,725,725,USD/kWdc,Reported,S21,Projects commissioned in 2025 (bid at 2022-23 module prices)
 IRENA_LCOE_KSA,Benchmark,IRENA Saudi LCOE 2025,40,40,40,USD/MWh (real),Reported,S21,
-MODULE_PRICE,Capex build,TOPCon module price FOB China,0.107,0.100,0.120,USD/Wdc,Reported,S23;S24,OPIS CMM Oct 2026; Mar 2026 high of 0.120
-CB_FREIGHT,Capex build,Freight and duties on modules,10,5,20,USD/kWac,Assumed,,
+MODULE_PRICE,Capex build,TOPCon module price FOB China,0.109,0.100,0.120,USD/Wdc,Reported,S133;S24,"OPIS CMM, 15 December 2026; March 2026 high of 0.120"
+CB_FREIGHT,Capex build,Freight and duties on modules,10,5,20,USD/kWac,Assumed,S138;S139,"Pre-war China to Jeddah freight works out at about USD 9/kWac (USD 3,050 a container, 432 kWdc each, DC/AC 1.30), plus duties"
 CB_TRACKER,Capex build,Single-axis trackers,70,55,90,USD/kWdc,Assumed,,
 CB_INVERTER,Capex build,Inverters and MV stations,40,30,55,USD/kWac,Assumed,,
 CB_BOS,Capex build,Electrical BoS and civil works,90,70,120,USD/kWac,Assumed,,
 CB_EPC,Capex build,Installation and EPC margin,70,55,90,USD/kWac,Assumed,,
 CB_SOFT,Capex build,Development and owner's costs,25,15,40,USD/kWac,Assumed,,Saudi soft costs are low (IRENA: 10% of TIC)
 CB_FIN,Capex build,Financing fees and interest during construction,25,15,40,USD/kWac,Assumed,,
-OMN_CAPEX,Oman,Capex (500 MW scale),570,520,650,USD/kWac,Derived,S25,Ibri III ~USD 300m for 500 MW PV + 100 MWh BESS; less ~USD 20m for the battery; sub-GW scale
-OMN_PPA,Oman,PPA term (Nama PWP),20,15,25,yr,Assumed,S26,Nama PWP does not publish PPA tariffs or terms for its solar IPPs
-OMN_GAS,Oman,Gas price to power sector (2026),4.15,3.0,5.5,USD/MMBtu,Derived,S31,USD 3.00 in 2015 escalated 3% a year (extrapolation; current price not published)
-OMN_HR,Oman,Marginal CCGT heat rate,7.0,6.5,8.0,MMBtu/MWh,Assumed,,
-BRENT,Oman,Brent 2026,86,86,115,USD/bbl,Reported,S32,World Bank baseline; severe-scenario high
+OMN_CAPEX,Oman,Capex (500 MW scale),570,520,770,USD/kWac,Derived,S25;S120;S114;S142,"Ibri III about USD 300m for 500 MW PV and 100 MWh of batteries, less about USD 16m for the battery at the USD 159/kWh ACWA Power pays; Sinaw (500 MW PV) is put at USD 577/kWac. High is MEED's pre-close USD 403m for Ibri III (S26) on the same basis; it is not used as the base because the sponsors' own total at financial close is USD 300m"
+OMN_PPA,Oman,PPA term (Nama PWP),20,15,25,yr,Reported,S84;S63;S64,"Manah I and II run 20 years (2025 to 2045); Ibri III is also 20 years, Ibri II 15. Tariffs are not published"
+OMN_GAS,Oman,Gas price to power sector (2026),4.15,4.03,4.28,USD/MMBtu,Derived,S125;S126,"USD 3.00 from January 2015 escalated 3% a year, as a listed generator reports (USD 3.91 for 2024). Oman's spot market uses the same price: OMR 5.445/MWh is USD 4.15. Range is the 2025 and 2027 steps of the same path; the export value of gas is a separate case"
+OMN_HR,Oman,Marginal CCGT heat rate,6.3,6.2,7.0,MMBtu/MWh,Derived,S125;S84,"Barka 3 in 2024: USD 118.481m of gas at USD 3.91 over 4,809 GWh exported. Basis not stated, but it must be lower heating value: 54% efficiency on the higher basis would be 60% on the lower, beyond this plant. High is a rounded view of Nama PWP's whole fleet, which burns more gas per MWh"
+BRENT,Oman,Brent base case (EIA forecast for 2027),85,77,115,USD/bbl,Reported,S73;S32,Low is EIA's Q4 2027 forecast; high is the World Bank's severe case. The 2026 average is about USD 96
 LNG_SLOPE,Oman,LNG price as share of Brent,0.12,0.11,0.14,share,Assumed,,Typical oil-indexed Asian LNG slope
 LNG_NETBACK_COST,Oman,Liquefaction and shipping deduction,2.5,2.0,3.5,USD/MMBtu,Assumed,,Converts delivered LNG price to an export netback for the opportunity-cost view
 HR_OIL,Impact,Heat rate of oil-fired plant displaced,10.0,9.0,11.0,MMBtu/MWh,Assumed,S56,US petroleum fleet averaged 10.97 in 2025; the Saudi fleet burns crude and fuel oil in steam and combined-cycle units
@@ -64,10 +64,10 @@ BESS_R2_GWH,Context,Second SPPC battery round (qualification),12,12,12,GWh,Repor
 BESS_TARGET_GWH,Context,Saudi battery target 2030,48,48,48,GWh,Reported,S21,
 FIRM_LO,Context,Firm solar-plus-storage cost 2025 (low),54,54,54,USD/MWh,Reported,S57,High-resource regions
 FIRM_HI,Context,Firm solar-plus-storage cost 2025 (high),82,82,82,USD/MWh,Reported,S57,
-OMN_SOLAR_TWH_2030,Oman,Oman solar generation 2030 (PWP plan),16.16,16.16,16.16,TWh,Reported,S55,
-OMN_SOLAR_TWH_2031,Oman,Oman solar generation 2031 (PWP plan),23.26,23.26,23.26,TWh,Reported,S55,
-OMN_DEMAND_2031,Oman,Oman MIS demand 2031,69,69,69,TWh,Reported,S55,
-OMN_RE_2030,Oman,Oman renewables share 2030 (PWP plan),0.30,0.30,0.30,share,Reported,S55,
+OMN_SOLAR_TWH_2030,Oman,Oman solar generation 2030 (PWP plan),23.67,23.67,23.67,TWh,Reported,S140,"Whole country, Issue 20; standalone solar only, solar inside round-the-clock hybrids is counted apart"
+OMN_SOLAR_TWH_2031,Oman,Oman solar generation 2031 (PWP plan),30.06,30.06,30.06,TWh,Reported,S140,"Whole country, Issue 20; standalone solar only, solar inside round-the-clock hybrids is counted apart"
+OMN_DEMAND_2031,Oman,Oman MIS demand 2031,82,82,82,TWh,Reported,S140,"Main grid only, Issue 20; Dhofar adds 10.1 TWh (OMN_DPS_DEMAND_2031)"
+OMN_RE_2030,Oman,Oman renewables share 2030 (PWP plan),0.30,0.30,0.30,share,Reported,S140,
 KSA_COMMISSION_2026,Context,Saudi solar and wind scheduled to commission in 2026,7.0,7.0,7.0,GW,Reported,S45,
 DS_A1,Credit,Default spread for an A1 sovereign,0.0060,0.0060,0.0060,share,Reported,S22,Damodaran's rating-based spread (January 2026)
 DS_A2,Credit,Default spread for an A2 sovereign,0.0072,0.0072,0.0072,share,Reported,S22,Damodaran's rating-based spread (January 2026)
@@ -76,31 +76,31 @@ DS_BAA1,Credit,Default spread for a Baa1 sovereign,0.0136,0.0136,0.0136,share,Re
 DS_BAA2,Credit,Default spread for a Baa2 sovereign,0.0162,0.0162,0.0162,share,Reported,S22,Damodaran's rating-based spread (January 2026)
 DS_BA1,Credit,Default spread for a Ba1 sovereign,0.0213,0.0213,0.0213,share,Reported,S22,"Damodaran's rating-based spread (January 2026); one notch below Oman"
 MOD_MAR26,Drivers,TOPCon module price outside China (18 Mar 2026),0.104,0.104,0.104,USD/Wdc,Reported,S68,InfoLink average; the 2026 low
-MOD_NOV26,Drivers,TOPCon module price outside China (18 Nov 2026),0.114,0.114,0.114,USD/Wdc,Reported,S69,InfoLink average; unchanged on the week
-WAR_RISK,Drivers,War-risk premium on delivered capex,10,0,30,USD/kWac,Assumed,,"Insurance, freight rerouting and schedule contingency while Gulf shipping is disrupted. Low is open shipping; high is a strait closed for the whole build"
-BRENT_NOV26,Drivers,Brent in November-December 2026,100,92,104,USD/bbl,Reported,S73,EIA November STEO; the range brackets November trading
+MOD_NOV26,Drivers,TOPCon module price outside China (18 Nov 2026),0.114,0.114,0.114,USD/Wdc,Reported,S69,InfoLink average; unchanged on the week. December is MOD_DEC26
+WAR_RISK,Drivers,War-risk premium on delivered capex,23,0,35,USD/kWac,Derived,S138;S139,"Extra module freight only: USD 10,870 a container to Jeddah on 10 September 2026 against about USD 3,050 before the war, 720 modules of 600 W each, DC/AC 1.30. No later rate found and no published insurance rate for module cargo, so neither is added. Low is open shipping; high adds half as much again for insurance and delay (assumed)"
+BRENT_NOV26,Drivers,Brent in November 2026 (monthly average),96,95,124,USD/bbl,Reported,S73,"EIA December STEO; low is its December forecast, high is October's average (November was USD 28 lower)"
 BRENT_PEAK26,Drivers,Brent 2026 intraday peak (30 April),126,126,126,USD/bbl,Reported,S74,
-FED_UPPER,Drivers,US federal funds target range (upper),0.04,0.04,0.04,per yr,Reported,S70,Raised 16 September 2026; held 28 October
-FED_LOWER,Drivers,US federal funds target range (lower),0.0375,0.0375,0.0375,per yr,Reported,S70,
-SAMA_REPO,Drivers,SAMA repo rate,0.045,0.045,0.045,per yr,Reported,S71,Raised 17 September 2026 with the Fed under the riyal peg
-OMN_REPO,Drivers,Central Bank of Oman repo rate,0.045,0.045,0.045,per yr,Reported,S72,Raised 17 September 2026 with the Fed under the rial peg
+FED_UPPER,Drivers,US federal funds target range (upper),0.0425,0.0425,0.0425,per yr,Reported,S130,Raised 16 September and 9 December 2026
+FED_LOWER,Drivers,US federal funds target range (lower),0.04,0.04,0.04,per yr,Reported,S130,
+SAMA_REPO,Drivers,SAMA repo rate,0.0475,0.0475,0.0475,per yr,Reported,S131,Raised 17 September and 9 December 2026 with the Fed under the riyal peg
+OMN_REPO,Drivers,Central Bank of Oman repo rate,0.0475,0.0475,0.0475,per yr,Reported,S132,Raised 17 September and 10 December 2026 with the Fed under the rial peg
 HORMUZ_MBD,Drivers,Oil flows through the Strait of Hormuz (Aug 2026),7.6,7.6,7.6,mb/d,Reported,S77,IEA: 13.1 mb/d below pre-war
 HORMUZ_BYPASS_MBD,Drivers,Hormuz losses offset by bypass routes,2.8,2.8,2.8,mb/d,Reported,S77,IEA: average since the conflict began
-EW_PIPE_MBD,Drivers,East-West crude pipeline capacity,7,5.8,7,mb/d,Reported,S78;S105,Full capacity in April 2026; 5.8 mb/d on 6 October after the September attacks
+EW_PIPE_MBD,Drivers,East-West crude pipeline capacity,7,5.8,7,mb/d,Reported,S78;S105,"Full capacity; 5.8 mb/d on 6 October after the September attacks, which shut the line for several weeks"
 R8_GW,Roadmap,Saudi Round 8 (solar and wind),3.2,3.2,3.2,GW,Reported,S94,1.9 GW PV and 1.3 GW wind; RFQ November 2026
 BESS_G1_GW,Roadmap,First SPPC battery group (power),2,2,2,GW,Reported,S46,Four 500 MW / 2 GWh projects; energy in BESS_R1_GWH
 BESS_G2_GW,Roadmap,Second SPPC battery group (power),3,3,3,GW,Reported,S47;S95,Six 500 MW / 2 GWh projects; energy in BESS_R2_GWH
 PIF_ACWA_GW,Roadmap,PIF-track portfolio signed with ACWA Power and Badeel (2025),15,15,15,GW,Reported,S15;S16,12 GW PV and 3 GW wind; financial close December 2025
-OGREEN_GW,Roadmap,O-Green hybrid PPA with Nama PWP,2.7,2.7,2.7,GW,Reported,S92,"Solar, wind and storage"
-OMN_RFP26_GW,Roadmap,Oman solar RFPs planned for 2026,2.5,2.5,2.5,GW,Reported,S84,"Al Kamil II, Sinaw and Adam; some with batteries"
-OMN_RTC_GW,Roadmap,Oman round-the-clock renewable project,1.0,1.0,1.0,GW,Reported,S84,"Solar, wind and batteries at a capacity factor above 70%; award planned in 2026"
+OGREEN_GW,Roadmap,O-Green hybrid PPA with Nama PWP,2.7,2.7,2.7,GW,Reported,S92,"Solar and wind only; the two sites, Duqm II and Mahout, add 464 MW of four-hour batteries (S140)"
+OMN_RFP26_GW,Roadmap,Oman solar RFPs planned for 2026,2.5,2.5,2.5,GW,Reported,S84,"Al Kamil II (1 GW), Sinaw (500 MW) and Adam (1 GW, with a battery); bids for the first two are due in early 2027"
+OMN_RTC_GW,Roadmap,Oman round-the-clock renewable project,1.0,1.0,1.0,GW,Reported,S84,"Solar, wind and batteries at a capacity factor above 70%; bids due 31 January 2027"
 GCCIA_OMN_MW,Roadmap,GCCIA Oman link net transfer capacity,1200,1200,1700,MW,Reported,S80;S81,Net transfer capacity; 1700 MW gross; due in service by end-2027
 KSA_EGY_MW,Roadmap,Saudi-Egypt interconnector capacity,3000,1500,3000,MW,Reported,S82,First 1500 MW phase complete; second phase in trials (October 2026)
-OMN_RE_2031,Roadmap,Oman renewables share of generation 2031 (PWP plan),0.39,0.39,0.39,share,Reported,S86,
-OMN_PEAK_2024,Roadmap,Oman MIS peak demand 2024,7503,7503,7503,MW,Reported,S86,Base year of the 7-Year Statement
-OMN_PEAK_2025,Roadmap,Oman MIS peak demand 2025,7863,7863,7863,MW,Reported,S84,
-OMN_PEAK_2031,Roadmap,Oman MIS peak demand 2031 (PWP plan),12198,12198,12198,MW,Reported,S86,
-OMN_PEAK_CAGR,Roadmap,Oman MIS peak demand growth 2024-2031 (PWP),0.072,0.072,0.072,per yr,Reported,S86,
+OMN_RE_2031,Roadmap,Oman renewables share of generation 2031 (PWP plan),0.36,0.36,0.36,share,Reported,S140,"Issue 20; the previous issue had 39%, which now falls in 2032"
+OMN_PEAK_2024,Roadmap,Oman MIS peak demand 2024,7503,7503,7503,MW,Reported,S86,Actual; base year of the previous 7-Year Statement
+OMN_PEAK_2025,Roadmap,Oman MIS peak demand 2025,7863,7863,7863,MW,Reported,S84;S140,Actual; base year of Issue 20
+OMN_PEAK_2031,Roadmap,Oman MIS peak demand 2031 (PWP plan),13711,13711,13711,MW,Reported,S140,
+OMN_PEAK_CAGR,Roadmap,Oman MIS peak demand growth 2025-2032 (PWP),0.088,0.088,0.088,per yr,Reported,S140,
 OMN_LNG_MT_2025,Trade,Oman LNG exports 2025,11.9,11.9,11.9,Mt,Reported,S79,Above the 10.4 Mtpa nameplate; loaded at Qalhat outside the strait
 MMBTU_PER_T_LNG,Trade,Energy in a tonne of LNG,52,51,53.4,MMBtu/t,Assumed,,Common trade conversion; IGU's pocketbook gives 53.4 and composition moves it
 NAMA_COST_OMR_M,Trade,Nama PWP MIS power purchase cost 2025,731.4,731.4,731.4,OMR m,Reported,S84,
@@ -110,3 +110,39 @@ HYDROM_GW,Trade,Renewable capacity behind Hydrom's awarded hydrogen projects,34.
 HYDROM_MTPA,Trade,Green hydrogen output of Hydrom's awards by 2030,1.38,1.38,1.38,Mtpa,Reported,S83,
 LINK_LF,Trade,Share of hours the GCCIA link exports at full net capacity,0.5,0.3,0.8,share,Assumed,,Ceiling case for an export market that does not yet exist; daytime solar surplus alone would sit near the low end
 JKM_OCT26,Trade,JKM LNG spot (22 October 2026),30.76,30.0,31.9,USD/MMBtu,Reported,S75;S76,Four-year high; high USD 31s by 23 October
+PLAN_GWH_SUDAIR,Evidence,Sudair planned annual output,4450,4450,4450,GWh,Reported,S41,"Planned annual output, published December 2021; 1,500 MWac"
+PLAN_GWH_ARRASS1,Evidence,Ar Rass 1 planned annual output,2176.86,2176.86,2176.86,GWh,Reported,S41,"Planned annual output, published December 2021; 700 MWac"
+PLAN_GWH_SHUAIBAH1,Evidence,Shuaibah 1 planned annual output,1731.42,1731.42,1731.42,GWh,Reported,S41,"Planned annual output, published December 2021; 600 MWac"
+PLAN_GWH_JEDDAH,Evidence,Jeddah planned annual output,932.99,932.99,932.99,GWh,Reported,S41,"Planned annual output, published December 2021; 300 MWac"
+PLAN_GWH_RABIGH1,Evidence,Rabigh 1 planned annual output,895.72,895.72,895.72,GWh,Reported,S41,"Planned annual output, published December 2021; 300 MWac"
+PLAN_GWH_QURAYYAT,Evidence,Qurayyat planned annual output,614.35,614.35,614.35,GWh,Reported,S41,"Planned annual output, published December 2021; 200 MWac"
+PLAN_GWH_SAAD1,Evidence,Saad 1 planned annual output,932.94,932.94,932.94,GWh,Reported,S41,"Planned annual output, published December 2021; 300 MWac; yield factor needs the PVGIS yield still to be fetched"
+IBRI2_GWH_2025,Evidence,Ibri II energy bought by Nama PWP 2025,1579,1579,1579,GWh,Reported,S84,"Metered purchases, 500 MWac, fourth full year"
+MANAH1_GWH_2025,Evidence,Manah I energy bought by Nama PWP 2025,1428,1428,1428,GWh,Reported,S84,Part year: entered the market on 5 March 2025
+MANAH2_GWH_2025,Evidence,Manah II energy bought by Nama PWP 2025,1405,1405,1405,GWh,Reported,S84;S65,"May include ramp-up: commercial operation on 30 December 2024 per S65, but in Q2 2025 per Nama PWP's report"
+IBRI2_MWP,Evidence,Ibri II module capacity,607,607,607,MWp,Reported,S141,DC/AC 1.21
+MANAH2_MWP,Evidence,Manah II module capacity,588,588,588,MWp,Reported,S65,DC/AC 1.18
+IBRI2_COST_USDM,Evidence,Ibri II total investment cost,422,400,422,USD m,Reported,S114;S141,"ACWA Power SAR 1,582.5m; AIIB approximately USD 400m"
+IBRI2_REV_2024,Evidence,Ibri II owner's revenue 2024,133.247,133.247,133.247,SAR m,Reported,S115;S114,"Audited. An operating lease, so no principal is netted off; may be straight-lined and include small non-energy items. Not a tariff"
+IBRI2_EBITDA_2024,Evidence,Ibri II owner's operating profit before depreciation 2024,102.455,102.455,102.455,SAR m,Reported,S115,"Audited; revenue less this is cash operating cost, including insurance and overheads"
+IBRI2_REV_2025,Evidence,Ibri II owner's revenue 2025,135.774,135.774,135.774,SAR m,Reported,S115;S114,"Audited. An operating lease, so no principal is netted off; may be straight-lined and include small non-energy items. Not a tariff"
+IBRI2_EBITDA_2025,Evidence,Ibri II owner's operating profit before depreciation 2025,102.685,102.685,102.685,SAR m,Reported,S115,"Audited; revenue less this is cash operating cost, including insurance and overheads"
+MBR5_REV_2025,Evidence,MBR Phase 5 owner's revenue 2025,148.844,148.844,148.844,SAR m,Reported,S115,"900 MWac; with the next row, a check on GW-scale O&M"
+MBR5_EBITDA_2025,Evidence,MBR Phase 5 owner's operating profit before depreciation 2025,126.693,126.693,126.693,SAR m,Reported,S115,
+OMN_SMP_2022,Evidence,Oman spot price 2022 (average System Marginal Price),8.100,8.100,8.100,OMR/MWh,Reported,S127,
+OMN_SMP_2023,Evidence,Oman spot price 2023 (average System Marginal Price),8.418,8.418,8.418,OMR/MWh,Reported,S127,
+OMN_SMP_2024,Evidence,Oman spot price 2024 (average System Marginal Price),9.120,9.120,9.120,OMR/MWh,Reported,S127,
+OMN_SMP_2025,Evidence,Oman spot price 2025 (average System Marginal Price),9.274,9.274,9.274,OMR/MWh,Reported,S127,"Round-the-clock average, not a midday price; the scarcity price is extra"
+OMN_CONTRACTED_GW,Evidence,Oman standalone solar already under PPA,2.5,2.5,2.78,GW,Derived,S140;S84;S91,"Ibri II, Manah I, Manah II, Ibri III and Al Kamil I at 500 MW each. High adds Marsa (280 MW). Excludes about 1.5 GW of solar inside the O-Green hybrids, which the plan's solar line also excludes"
+OMN_SOLAR_TWH_2032,Evidence,Oman solar generation 2032 (PWP plan),38.69,38.69,38.69,TWh,Reported,S140,Standalone solar only
+OMN_DPS_DEMAND_2031,Evidence,Oman Dhofar system demand 2031,10.1,10.1,10.1,TWh,Reported,S140,Add to OMN_DEMAND_2031 for a national total; the two grids are due to be joined
+OMN_PEAK_2032,Evidence,Oman MIS peak demand 2032 (PWP plan),14147,14147,14147,MW,Reported,S140,
+OMN_RE_2025,Evidence,Oman renewables share of generation 2025 (actual),0.09,0.09,0.09,share,Reported,S140,'Around 9%'
+OMN_RE_2032,Evidence,Oman renewables share of generation 2032 (PWP plan),0.39,0.39,0.39,share,Reported,S140,
+SWAP10_DEC25,Evidence,10-year SOFR swap a year earlier (December 2025),0.0375,0.0375,0.0375,per yr,Reported,S128,The nearest sourced swap rate to the October 2025 Najran award
+UST10_OCT25,Evidence,"US 10-year Treasury, October 2025 average",0.0406,0.0406,0.0406,per yr,Derived,S129,Month of the Najran award; average of 22 daily values
+UST10_DEC26,Evidence,"US 10-year Treasury, December 2026 average",0.0499,0.0499,0.0506,per yr,Derived,S129,Average of 21 daily values to 30 December; high is the 30 December close
+MOD_OCT25_OPIS,Evidence,TOPCon module price FOB China (21 October 2025),0.089,0.086,0.093,USD/Wdc,Reported,S134,"OPIS CMM, the same index as MODULE_PRICE. The benchmark's module class moved from above 600 W to below 655 W in between, so not strictly like for like"
+MOD_OCT25_INFO,Evidence,"TOPCon module price, Middle East bulk orders (15 October 2025)",0.0875,0.085,0.09,USD/Wdc,Derived,S135,"Midpoint of InfoLink's regional range; InfoLink gave no average outside China that week, so compare with MOD_DEC26 for direction only"
+MOD_DEC26,Evidence,TOPCon module price outside China (23 December 2026),0.112,0.112,0.112,USD/Wdc,Reported,S136,InfoLink average
+JKM_DEC26,Evidence,JKM LNG spot (18 December 2026),20.8,20.0,22.0,USD/MMBtu,Derived,S137,Numeric reading of 'high USD 20s'; range covers the week
