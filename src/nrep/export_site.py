@@ -115,6 +115,7 @@ def case(m):
             "wacc": m["WACC_KSA_AWARD"], "capexDisclosed": m["CX_DISCLOSED_2025"], "capexImplied": m["IMPL_NAJRAN"],
             "irena": m["IRENA_LCOE"] / 10, "irenaKsa": m["IRENA_LCOE_KSA"] / 10, "contractedGw": m["KSA_PV_AWARDED_GW"],
             "omanCommercial": cases[0], "omanDesign": cases[2], "omanMoves": cases[3], "gas": m["OMN_AVOIDED_GAS"], "lng": m["OMN_AVOIDED_LNG"],
+            "spot": m["OMN_SPOT"], "gasIndustry": m["OMN_AVOIDED_IND"],
             "preFin": m["VC_PRE_FIN"], "left": m["VC_LEFT"], "required": m["VC_TOTAL"],
             "najran": {"mw": najran["MWac"], "round": najran["Round"], "date": str(najran["Date"])},
         },
@@ -126,7 +127,8 @@ def case(m):
                      "round": e["Round"], "date": str(e["Date"]), "t": r(year(e["Date"]), 4), "mw": e["MWac"],
                      "tariff": e["Tariff USc/kWh"]} for e in eng],
         "impact": {"operating": imp("OP"), "contracted": imp("CT"), "brent": m["BRENT"], "brentHi": m["BRENT_HI"],
-                   "burn": m["CRUDE_BURN_2025"], "liquidsShare": m["LIQ_SHARE"]},
+                   "burn": m["KSA_OIL_BURN_2025"], "liquidsShare": m["LIQ_SHARE"],
+                   "avgShare": [m["IMP_OP_AVG_SHARE"], m["IMP_CT_AVG_SHARE"]], "ceilingKbd": m["IMP_POOL"], "upperKbd": m["IMP_CT_KBD_SE"]},
         "valueChain": {
             "parts": [{"name": n, "value": sum(vcd[k] for k in ks)} for n, ks in (
                 ("Modules", ["Modules"]), ("Single-axis trackers", ["Single-axis trackers"]),
@@ -179,7 +181,7 @@ def case(m):
             "grid": {k: m[n] for k, n in (
                 ("peak2024", "OMN_PEAK_2024"), ("peak2025", "OMN_PEAK_2025"), ("peak2031", "OMN_PEAK_2031"),
                 ("cagr", "OMN_PEAK_CAGR_CALC"), ("cagrReported", "OMN_PEAK_CAGR"), ("growth2025", "OMN_PEAK_GROWTH_2025"),
-                ("solarTwh2031", "OMN_SOLAR_TWH_2031"), ("demandTwh2031", "OMN_DEMAND_2031"),
+                ("solarTwh2031", "OMN_SOLAR_TWH_2031"), ("demandTwh2031", "OMN_DEMAND_NAT_2031"),
                 ("solarShare2031", "OMN_SOLAR_SHARE_2031"), ("reShare2031", "OMN_RE_SHARE_2031"),
                 ("solarGw2031", "OMN_SOLAR_GW_2031"), ("solarPeakShare", "OMN_SOLAR_PEAK_SHARE"),
                 ("linkMw", "GCCIA_OMN_MW"), ("linkPeakShare", "OMN_LINK_PEAK_SHARE"),
@@ -194,7 +196,7 @@ def case(m):
                     "pipelineMbd": m["EW_PIPE_MBD"], "bypassShare": m["TR_BYPASS_SHARE"]},
             "gas": {"lngMt2025": m["OMN_LNG_MT_2025"], "lngMmbtu": m["TR_LNG_MMBTU"], "savedMmbtu": m["TR_GAS_SAVED"],
                     "share": m["TR_LNG_SHARE"], "base": m["TR_GAS_BASE"], "nov26": m["TR_GAS_NOV26"], "jkm": m["TR_GAS_JKM"],
-                    "jkmPrice": m["JKM_OCT26"]},
+                    "jkmPrice": m["JKM_OCT26"], "jkmNow": m["JKM_DEC26"], "industry": m["TR_GAS_IND"]},
             "nama": {"avgC": m["NAMA_AVG_C"], "xNajran": m["NAMA_X_NAJRAN"], "xOman3": m["NAMA_X_OMN3"],
                      "costOmrM": m["NAMA_COST_OMR_M"], "gwh": m["NAMA_GWH_2025"]},
             "hydrom": {"gw": m["HYDROM_GW"], "mtpa": m["HYDROM_MTPA"], "x": m["HYDROM_X"]},
@@ -292,7 +294,7 @@ def llms(c):
 - The first three design moves are worth about USD {o['movesValue']:.0f}m a year on the {o['openTwh2031']:.0f} TWh of 2031 solar that Nama PWP has not yet contracted.
 - Each Moody's notch between Saudi Arabia's and Oman's sovereign ratings adds about {cr['perNotch']:.3f} cents to Oman's solar tariff; Saudi-grade credit saves {cr['support']:.3f} cents before a guarantee fee and {cr['supportNet']:.3f} cents after it.
 - Nama PWP paid an average {nama['avgC']:.2f} cents per kWh for power in its latest annual report, {nama['xNajran']:.1f} times Najran's tariff.
-- The {op['gw']:.1f} GW of Saudi solar now running frees about {op['kbd']:.0f} thousand barrels a day of crude, worth USD {op['value']:.1f}bn a year against USD {op['cost']:.2f}bn of tariffs.
+- The {op['gw']:.1f} GW of Saudi solar now running frees about {op['kbd']:.0f} thousand barrels a day of crude and fuel oil, worth USD {op['value']:.1f}bn a year against USD {op['cost']:.2f}bn of tariffs.
 
 ## Links
 

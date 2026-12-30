@@ -189,6 +189,8 @@ def build(out=OUT):
          "=GEAR_WACC*KD_KSA_AWARD*(1-TAX_KSA)+(1-GEAR_WACC)*EQ_HURDLE", PCT2, "per yr", "As above; the equity hurdle is held at both dates"),
         ("REAL_KSA", "Award-date hurdle WACC in real terms", "=(1+WACC_KSA_AWARD)/(1+US_CPI)-1", PCT2, "per yr", "Fisher"),
         ("KD_OMN", "Cost of senior debt (Oman)", "=KD_KSA+DS_OMN-DS_KSA", PCT2, "per yr", "KSA debt cost + sovereign default spread gap"),
+        ("OMN_HR_HHV", "Oman's gas plant heat rate on the higher heating value", "=OMN_HR*GAS_HHV", "0.00", "MMBtu/MWh",
+         "Accounts basis x 1.114; used wherever gas is priced as LNG or for industry"),
         ("KE_OMN", "Cost of equity (Oman)", "=EQ_HURDLE+CRP_OMN-CRP_KSA", PCT2, "per yr", "KSA hurdle + country risk premium gap"),
     ]
     for name, label, f, fmt, unit, logic in derived:
@@ -798,32 +800,43 @@ def build(out=OUT):
     put(ws, "A62", "Fuel at the regulated power-sector gas price")
     put(ws, "B62", "=OMN_GAS*OMN_HR/10", fmt=CENTS, fill=FILL_OUT)
     put(ws, "A63", "Fuel at LNG export netback (opportunity cost)")
-    put(ws, "B63", "=(BRENT*LNG_SLOPE-LNG_NETBACK_COST)*OMN_HR/10", fmt=CENTS, fill=FILL_OUT)
+    put(ws, "B63", "=(BRENT*LNG_SLOPE-LNG_NETBACK_COST)*OMN_HR_HHV/10", fmt=CENTS, fill=FILL_OUT)
+    put(ws, "A64", "Fuel at the price Omani industry pays for the same gas")
+    put(ws, "B64", "=OMN_GAS_IND*OMN_HR_HHV/10", fmt=CENTS, fill=FILL_OUT)
+    put(ws, "A65", "Spot price of power, 2025 average (all hours, not midday)")
+    put(ws, "B65", "=OMN_SMP_2025/FX_OMR/10", fmt=CENTS, fill=FILL_OUT)
+    put(ws, "C62", "Price and heat rate both on the accounts' basis (lower heating value), so the product is the fuel cost paid", F_NOTE)
+    put(ws, "C63", "Heat rate converted to the higher heating value, the basis LNG is sold on", F_NOTE)
+    bk.name("OMN_AVOIDED_IND", "Oman!$B$64")
+    bk.name("OMN_SPOT", "Oman!$B$65")
     bk.name("OMN_AVOIDED_GAS", "Oman!$B$62")
     bk.name("OMN_AVOIDED_LNG", "Oman!$B$63")
-    put(ws, "A65", "Gas price at which solar matches the fuel cost of gas power (USD/MMBtu)", bold=True)
+    put(ws, "A67", "Gas price at which solar matches the fuel cost of gas power (USD/MMBtu)", bold=True)
     for i, (k, label) in enumerate(((1, "Case 1: Oman as today"), (3, "Case 3: GW-scale tenders and 25-yr PPAs"),
                                     (4, "Case 4: with credit cover as well"))):
-        put(ws, f"A{66 + i}", label)
-        put(ws, f"B{66 + i}", f"=OMN_CASE{k}*10/OMN_HR", fmt="0.00", fill=FILL_OUT)
-        bk.name(f"OMN_BE_GAS{k}", f"Oman!$B${66 + i}")
+        put(ws, f"A{68 + i}", label)
+        put(ws, f"B{68 + i}", f"=OMN_CASE{k}*10/OMN_HR", fmt="0.00", fill=FILL_OUT)
+        bk.name(f"OMN_BE_GAS{k}", f"Oman!$B${68 + i}")
 
     # Impact -----------------------------------------------------------
     ws = bk.sheet("Impact", "Economic impact: what solar is worth to Saudi Arabia, and to Oman",
-                  "Solar output x heat rate of the displaced plant / energy per barrel x share of output that displaces liquids.",
+                  "Solar output at a full-year rate x heat rate / energy per barrel, times a liquids share that falls as solar uses up the oil burned in daylight. A saving against what would have burned, not a fall in recorded burn.",
                   widths=[52, 18, 18, 60])
     header(ws, 4, ["Saudi Arabia", "Operating solar (Aug 2026)", "Contracted utility PV", "Logic"])
     imp = [
         ("Capacity (GW)", "=KSA_SOLAR_INSTALLED", "=KSA_PV_AWARDED_GW", "0.0", "KAPSARC; tracker total"),
         ("Output (TWh/yr)", "={c}5*E_REF/1000", "={c}5*E_REF/1000", "0.0", "GW x average Saudi energy per kWac"),
-        ("Oil displaced (million bbl/yr)", "={c}6*HR_OIL/BBL_MMBTU*LIQ_SHARE", None, "0.0", "TWh x MMBtu/MWh / MMBtu/bbl x liquids share"),
-        ("Oil displaced (kb/d)", "={c}7*1000/365", None, NUM0, ""),
-        ("Share of 2025 direct crude burn", "={c}8/CRUDE_BURN_2025", None, PCT, "S&P Global: 440 kb/d in 2025"),
+        ("Oil displaced (million bbl/yr)", "={c}8*365/1000", None, "0.0", "Crude and fuel oil"),
+        ("Oil displaced (kb/d)", "=IMP_POOL*(1-EXP(-LIQ_SHARE*{c}6*HR_OIL/BBL_MMBTU*1000/365/IMP_POOL))", None, NUM0,
+         "Each extra MWh meets less oil: the share is 80% x (1 - displaced / oil burned in daylight)"),
+        ("Share of 2025 oil burn", "={c}8/KSA_OIL_BURN_2025", None, PCT, "MEES: 991 kb/d of crude and fuel oil in 2025"),
         ("Value of that oil at Brent less discount (USD bn/yr)", "={c}7*(BRENT-OIL_DISC)/1000", None, "0.0", "EIA forecast for 2027"),
         ("Value at the severe Hormuz Brent (USD bn/yr)", "={c}7*(BRENT_HI-OIL_DISC)/1000", None, "0.0", "World Bank severe case"),
         ("Tariff payments (USD bn/yr)", "={c}6*AVG_TARIFF_KSA/100", None, "0.00", "TWh x MW-weighted Saudi tariff"),
         ("Oil value per dollar of tariff (x)", "={c}10/{c}12", None, "0.0x", ""),
-        ("CO2 avoided (Mt/yr)", "={c}7*CO2_BBL", None, "0.0", "0.43 tCO2 per barrel"),
+        ("CO2 avoided (Mt/yr)", "={c}7*CO2_BBL", None, "0.0", "0.43 tCO2 per barrel; oil only, gas saved is extra"),
+        ("Average share of output that displaces oil", "={c}8/({c}6*HR_OIL/BBL_MMBTU*1000/365)", None, PCT, "Falls from 80% as the fleet grows"),
+        ("Share for the next plant", "=LIQ_SHARE*(1-{c}8/IMP_POOL)", None, PCT, ""),
     ]
     for i, (label, f, f2, fmt, note) in enumerate(imp):
         rr = 5 + i
@@ -832,18 +845,32 @@ def build(out=OUT):
             fx = (f2 if f2 and c == "C" else f).format(c=c)
             put(ws, f"{c}{rr}", fx, fmt=fmt, fill=FILL_OUT if rr in (8, 10, 13) else None)
         put(ws, f"D{rr}", note, F_NOTE)
-    names = ["GW", "TWH", "MBBL", "KBD", "SHARE", "VALUE", "VALUE_HI", "COST", "RATIO", "CO2"]
+    names = ["GW", "TWH", "MBBL", "KBD", "SHARE", "VALUE", "VALUE_HI", "COST", "RATIO", "CO2", "AVG_SHARE", "NEXT_SHARE"]
     for i, n in enumerate(names):
         bk.name(f"IMP_OP_{n}", f"Impact!$B${5 + i}")
         bk.name(f"IMP_CT_{n}", f"Impact!$C${5 + i}")
+    put(ws, "A30", "How much oil solar can reach, and two outside checks", bold=True)
+    pool = [("Crude and fuel oil burned in 2025 (kb/d)", "=KSA_OIL_BURN_2025", NUM0, None, "Already lowered by the renewables then running"),
+            ("Plus oil displaced by 2025's renewables (kb/d)", "=KSA_RE_TWH_2025*HR_OIL/BBL_MMBTU*1000/365*LIQ_SHARE", NUM0, None, ""),
+            ("Burned while the sun is up: the ceiling (kb/d)", "=(B31+B32)*DAY_SHARE", NUM0, "IMP_POOL", "Without batteries, solar cannot free more than this"),
+            ("Upper bound: contracted fleet on SaudiEnergy's arithmetic (kb/d)", "=C6*SE_KBD_2030/SE_TWH_2030", NUM0, "IMP_CT_KBD_SE",
+             "Counts every MWh as oil, with conversions and batteries in place"),
+            ("After gas conversions finish: gas saved by the contracted fleet (million MMBtu/yr)", "=C6*HR_GAS", NUM0, "IMP_CT_GAS",
+             "SaudiEnergy plans zero oil burn by 2030. From then solar frees gas, not oil, and the oil value above ends")]
+    for i, (label, f, fmt, name, note) in enumerate(pool):
+        put(ws, f"A{31 + i}", label)
+        put(ws, f"B{31 + i}", f, fmt=fmt, fill=FILL_OUT if name else None)
+        put(ws, f"D{31 + i}", note, F_NOTE)
+        if name:
+            bk.name(name, f"Impact!$B${31 + i}")
     header(ws, 17, ["Oman (Nama PWP plan)", "2030", "2031", "Logic"])
     omn_imp = [
         ("Solar output (TWh/yr)", "=OMN_SOLAR_TWH_2030", "=OMN_SOLAR_TWH_2031", "0.0", "PWP 7-Year Statement 2026-2032, whole country"),
         ("of which already under PPA", "=OMN_CONTRACTED_GW*E_OMN/1000", None, "0.0",
          "Five 500 MW plants at the Omani yield; their terms cannot change"),
         ("of which not yet contracted", "={c}18-{c}19", None, "0.0", "The only output the moves can touch"),
-        ("Gas saved (million MMBtu/yr)", "={c}18*OMN_HR", None, NUM0, "TWh x CCGT heat rate"),
-        ("Value at the regulated gas price (USD m/yr)", "={c}21*OMN_GAS", None, NUM0, ""),
+        ("Gas saved (million MMBtu/yr, higher heating value)", "={c}18*OMN_HR_HHV", None, NUM0, "TWh x CCGT heat rate x 1.114"),
+        ("Value at the regulated gas price (USD m/yr)", "={c}21*OMN_GAS/GAS_HHV", None, NUM0, "Price converted to the same basis"),
         ("Value at the LNG export netback (USD m/yr)", "={c}21*(BRENT*LNG_SLOPE-LNG_NETBACK_COST)", None, NUM0, ""),
         ("Saving from moves 1-3 on uncontracted solar (USD m/yr)", "={c}20*(OMN_CASE1-OMN_CASE4)*10", None, NUM0,
          "TWh x USc/kWh saved x 10 = USD m"),
@@ -1224,12 +1251,13 @@ def build(out=OUT):
             f"=(OMN_PEAK_2032/OMN_PEAK_2025)^(1/(C{r + 1}-B{r + 1}))-1", PCT2),
            ("OMN_PEAK_CAGR_REP", "MIS peak growth reported by Nama PWP", "=OMN_PEAK_CAGR", PCT2),
            ("OMN_PEAK_GROWTH_2025", "MIS peak growth in 2025 (actual)", "=OMN_PEAK_2025/OMN_PEAK_2024-1", PCT2),
-           ("OMN_SOLAR_SHARE_2031", "Solar share of 2031 MIS demand (the 16-23 in circulation are TWh)",
-            "=OMN_SOLAR_TWH_2031/OMN_DEMAND_2031", PCT),
+           ("OMN_SOLAR_SHARE_2031", "National solar as a share of national demand, 2031 (main grid plus Dhofar)",
+            "=OMN_SOLAR_TWH_2031/OMN_DEMAND_NAT_2031", PCT),
+           ("OMN_DEMAND_NAT_2031", "National demand 2031 (TWh)", "=OMN_DEMAND_2031+OMN_DPS_DEMAND_2031", "0.0"),
            ("OMN_RE_SHARE_2031", "All renewables, share of 2031 generation (PWP plan)", "=OMN_RE_2031", PCT),
            ("OMN_SOLAR_GW_2031", "Solar capacity that output implies at Ibri's yield (GW)", "=OMN_SOLAR_TWH_2031*1000/E_OMN",
             "0.0"),
-           ("OMN_SOLAR_PEAK_SHARE", "That capacity as a share of 2031 peak demand (curtailment flag)",
+           ("OMN_SOLAR_PEAK_SHARE", "That capacity over the main grid's 2031 peak (curtailment flag; Dhofar's peak is not in the data)",
             "=OMN_SOLAR_GW_2031*1000/OMN_PEAK_2031", PCT),
            ("OMN_LINK_PEAK_SHARE", "GCCIA link net capacity as a share of 2031 peak", "=GCCIA_OMN_MW/OMN_PEAK_2031", PCT),
            ("KSA_BESS_HOURS", "Saudi battery groups: hours of storage per MW", "=(BESS_R1_GWH+BESS_R2_GWH)/(BESS_G1_GW+BESS_G2_GW)",
@@ -1283,7 +1311,7 @@ def build(out=OUT):
     put(ws, f"E{r + 4}", "=IMP_OP_KBD/1000/HORMUZ_BYPASS_MBD", fmt=PCT, fill=FILL_OUT)
     bk.name("TR_BYPASS_SHARE", f"Trade!$E${r + 4}")
     r += 6
-    put(ws, f"A{r}", "Oman: gas that 2031 solar frees, against LNG exports", bold=True)
+    put(ws, f"A{r}", "Oman: gas that 2031 solar frees, against LNG exports (LNG values need liquefaction capacity Oman does not have spare)", bold=True)
     gas = [("TR_LNG_MMBTU", "LNG exports 2025 (million MMBtu)", "=OMN_LNG_MT_2025*MMBTU_PER_T_LNG", NUM0),
            ("TR_GAS_SAVED", "Gas saved by 2031 solar (million MMBtu)", "=OMN_IMP_MMBTU_2031", NUM0),
            ("TR_LNG_SHARE", "Gas saved as a share of LNG exports", "=TR_GAS_SAVED/TR_LNG_MMBTU", PCT),
@@ -1291,7 +1319,8 @@ def build(out=OUT):
             "=TR_GAS_SAVED*(BRENT*LNG_SLOPE-LNG_NETBACK_COST)", NUM0),
            ("TR_GAS_NOV26", "Value at the oil-linked netback, Brent Nov 2026 (USD m/yr)",
             "=TR_GAS_SAVED*(BRENT_NOV26*LNG_SLOPE-LNG_NETBACK_COST)", NUM0),
-           ("TR_GAS_JKM", "Value at the JKM spot netback (USD m/yr)", "=TR_GAS_SAVED*(JKM_OCT26-LNG_NETBACK_COST)", NUM0)]
+           ("TR_GAS_JKM", "Value at the JKM spot netback, 18 December 2026 (USD m/yr)", "=TR_GAS_SAVED*(JKM_DEC26-LNG_NETBACK_COST)", NUM0),
+           ("TR_GAS_IND", "Value at the price Omani industry pays (USD m/yr)", "=TR_GAS_SAVED*OMN_GAS_IND", NUM0)]
     oman_rows = [("NAMA_AVG_C", "Nama PWP average MIS power cost 2025 (USc/kWh)",
                  "=100*NAMA_COST_OMR_M/FX_OMR/NAMA_GWH_2025", CENTS),
                 ("NAMA_X_NAJRAN", "Nama's average cost over Najran's tariff (x)", "=NAMA_AVG_C/T_NAJRAN", "0.0x"),
@@ -1354,7 +1383,7 @@ def build(out=OUT):
         (15, f'=COUNTIFS(Tracker!$U$5:$U${last_tr},"Y",Tracker!$X$5:$X${last_tr},"")=0'),
         (16, f"=SUMPRODUCT(--ISERROR(Engine!A{e_top}:AB{e_bot}))+SUMPRODUCT(--ISERROR(Engine_CF!A{e_top}:AP{e_bot}))=0"),
         (17, "=ABS(VC_TOTAL-INDEX(Engine!$U:$U,MATCH(\"NAJRAN\",Engine!$A:$A,0)))<0.000001"),
-        (18, ("=SUMPRODUCT(--ISERROR(Impact!A4:D30))+SUMPRODUCT(--ISERROR(Value_chain!A4:H60))"
+        (18, ("=SUMPRODUCT(--ISERROR(Impact!A4:D36))+SUMPRODUCT(--ISERROR(Value_chain!A4:H60))"
              "+SUMPRODUCT(--ISERROR(Changes!A4:E40))=0")),
         (19, "=ABS(R7_PARITY-T_NAJRAN)<0.000001"),
     ]
@@ -1388,6 +1417,8 @@ def build(out=OUT):
         ("Every risk has a carrier in each market", f"=COUNTIF(Credit!$N${rk_top}:$N${rk_bot},0)=0"),
         ("Oman peak growth recomputes within 0.1 point of the reported rate", "=ABS(OMN_PEAK_CAGR_CALC-OMN_PEAK_CAGR)<0.001"),
         ("No financial close before award", f'=COUNTIF(Trade!$H${dl_top}:$H${dl_bot},"<0")=0'),
+        ("The liquids share falls as the Saudi fleet grows, and oil freed stays under the daylight ceiling",
+         "=AND(IMP_OP_AVG_SHARE<LIQ_SHARE,IMP_CT_AVG_SHARE<IMP_OP_AVG_SHARE,IMP_CT_KBD<IMP_POOL)"),
         ("Oman's moves add up to the whole step, in cents and in dollars",
          "=AND(ABS(OMN_MOVES_SUM-(OMN_CASE1-OMN_CASE4))<0.000001,ABS(OMN_MOVES_USDM-OMN_IMP_MOVES_2031)<0.000001)"),
         ("No errors on Credit, Drivers, Roadmap, Trade",
@@ -1450,7 +1481,7 @@ def build(out=OUT):
         ("Oman tariff at Oman hurdle returns (USc/kWh)", "=OMN_COMMERCIAL", CENTS),
         ("Oman avoided fuel cost, regulated gas (USc/kWh)", "=OMN_AVOIDED_GAS", CENTS),
         ("Oman avoided fuel cost, LNG netback (USc/kWh)", "=OMN_AVOIDED_LNG", CENTS),
-        ("Oil displaced by operating Saudi solar (kb/d)", "=IMP_OP_KBD", NUM0),
+        ("Oil displaced by operating Saudi solar (crude and fuel oil, kb/d)", "=IMP_OP_KBD", NUM0),
         ("Value of that oil vs tariff paid (x)", "=IMP_OP_RATIO", "0.0x"),
         ("Najran cost before financing and tax (USc/kWh)", "=VC_PRE_FIN", CENTS),
         ("Oman gas price at which solar matches gas, case 1 (USD/MMBtu)", "=OMN_BE_GAS1", "0.00"),

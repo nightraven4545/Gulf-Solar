@@ -2,18 +2,18 @@
 
 > Why Saudi Arabia's solar bids reach about 1.1 US cents per kWh, and which parts of the tender design
 > Oman's single buyer, Nama PWP, can copy. An outside-in case built from public data by Shreshtha and Anklesh.
-> Every figure comes from a recalculated 22-tab Excel model with 27 checks. Figures as of 2026-12-31.
+> Every figure comes from a recalculated 22-tab Excel model with 28 checks. Figures as of 2026-12-31.
 
 ## Key findings
 
 - Najran (1.4 GW, Saudi Arabia) was awarded at 1.09682 US cents per kWh, the lowest Saudi solar award since Shuaibah 1 at 1.04 cents in 2021. In constant real terms that is 0.86 cents, against IRENA's average cost of 4.0 cents for Saudi solar and 4.4 cents worldwide.
 - Najran costs about 1.03 cents per kWh to build and run before any return. The bid leaves 0.07 cents for lenders, equity and tax, against 0.64 cents at a commercial hurdle. At the average disclosed 2025 cost the project returns 1.0% a year before leverage.
 - Priced today, a Saudi bid at Najran's return needs about 1.30 cents: 1.26 with normal shipping through the Strait of Hormuz and 1.32 with the strait closed for the whole build.
-- Oman's solar needs about 2.75 cents at commercial returns and about 2.00 cents with GW-scale tenders, longer PPAs and multilateral credit cover, below the 2.6 cent fuel cost of gas power at Oman's regulated price and the 4.9 cent value of that gas as LNG.
+- Oman's solar needs about 2.75 cents at commercial returns and about 2.00 cents with GW-scale tenders, longer PPAs and multilateral credit cover, below the 2.6 cent fuel cost of gas power at Oman's regulated price and the 5.4 cent value of that gas as LNG.
 - The first three design moves are worth about USD 171m a year on the 23 TWh of 2031 solar that Nama PWP has not yet contracted.
 - Each Moody's notch between Saudi Arabia's and Oman's sovereign ratings adds about 0.036 cents to Oman's solar tariff; Saudi-grade credit saves 0.215 cents before a guarantee fee and 0.090 cents after it.
 - Nama PWP paid an average 4.34 cents per kWh for power in its latest annual report, 4.0 times Najran's tariff.
-- The 17.8 GW of Saudi solar now running frees about 204 thousand barrels a day of crude, worth USD 6.1bn a year against USD 0.78bn of tariffs.
+- The 17.8 GW of Saudi solar now running frees about 167 thousand barrels a day of crude and fuel oil, worth USD 5.0bn a year against USD 0.78bn of tariffs.
 
 ## Links
 

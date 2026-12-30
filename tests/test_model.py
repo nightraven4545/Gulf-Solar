@@ -131,8 +131,13 @@ def test_impact_matches_reference(values):
     e_ksa = [PVGIS[t["id"]] * CAL for t in tracker
              if t["in_analysis"] == "Y" and t["country"] == "KSA" and t["id"] in PVGIS]
     twh = A["KSA_SOLAR_INSTALLED"] * (sum(e_ksa) / len(e_ksa)) / 1000
-    kbd = twh * A["HR_OIL"] / A["BBL_MMBTU"] * A["LIQ_SHARE"] * 1000 / 365
-    assert values["Cover"]["C17"].value == pytest.approx(kbd)
+    # Independent of the closed form: add the fleet in small steps, each meeting the oil still burned in daylight.
+    per_twh = A["HR_OIL"] / A["BBL_MMBTU"] * 1000 / 365
+    pool = (A["KSA_OIL_BURN_2025"] + A["KSA_RE_TWH_2025"] * per_twh * A["LIQ_SHARE"]) * A["DAY_SHARE"]
+    kbd, n = 0.0, 100_000
+    for _ in range(n):
+        kbd += twh / n * per_twh * A["LIQ_SHARE"] * (1 - kbd / pool)
+    assert named(values, "IMP_OP_KBD").value == pytest.approx(kbd, rel=1e-4)
 
 
 def test_cost_before_financing_matches_reference(values):
@@ -173,7 +178,7 @@ def test_drivers_bridge_end_matches_reference(values):
 
 def test_nama_cost_and_lng_share_match_reference(values):
     assert named(values, "NAMA_AVG_C").value == pytest.approx(100 * A["NAMA_COST_OMR_M"] / A["FX_OMR"] / A["NAMA_GWH_2025"])
-    share = A["OMN_SOLAR_TWH_2031"] * A["OMN_HR"] / (A["OMN_LNG_MT_2025"] * A["MMBTU_PER_T_LNG"])
+    share = A["OMN_SOLAR_TWH_2031"] * A["OMN_HR"] * A["GAS_HHV"] / (A["OMN_LNG_MT_2025"] * A["MMBTU_PER_T_LNG"])
     assert named(values, "TR_LNG_SHARE").value == pytest.approx(share)
 
 
@@ -203,4 +208,4 @@ def test_yield_factors_sit_in_their_stated_ranges(values):
 
 
 def test_check_count(values):
-    assert named(values, "N_CHECKS").value == 27
+    assert named(values, "N_CHECKS").value == 28
