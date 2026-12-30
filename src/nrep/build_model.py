@@ -1459,6 +1459,49 @@ def build(out=OUT):
     bk.name("BT_R6_MAE25", f"Backtest!$G${e_ + 2}")
     extents["Backtest"] = f"A1:{cf_end}{e_ + 2}"
 
+    # System -----------------------------------------------------------
+    ws = bk.sheet("System", "System value: scale and tenor leave Oman's solar room for some curtailment before gas fuel is cheaper; today's terms leave none",
+                  "Delivered cost = tariff / (1 - curtailment), because the buyer pays for output it cannot use. Solar saves fuel in daylight; it "
+                  "does not replace the gas plant needed at night.",
+                  widths=[62, 14, 14, 14, 14, 14, 14, 14])
+    header(ws, 4, ["Curtailment", "Oman today", "Scale and tenor", "Plus credit cover", "Gas fuel, regulated price", "Spot price 2025",
+                   "Gas at the industrial price", "Gas at LNG netback"])
+    marks = ("OMN_AVOIDED_GAS", "OMN_SPOT", "OMN_AVOIDED_IND", "OMN_AVOIDED_LNG")
+    for i in range(9):
+        r = 5 + i
+        put(ws, f"A{r}", 0.05 * i, F_INPUT, "0%")
+        for c, k in zip("BCD", (1, 3, 4)):
+            put(ws, f"{c}{r}", f"=OMN_CASE{k}/(1-$A{r})", fmt=CENTS)
+        for c, k in zip("EFGH", marks):
+            put(ws, f"{c}{r}", f"={k}", F_LINK, CENTS)
+    bk.name("SYS_CURVE", "System!$A$5:$H$13")
+    put(ws, "A16", "Curtailment at which solar stops being cheaper (0% = already dearer)", bold=True)
+    header(ws, 17, ["Against", "Oman today", "Scale and tenor", "Plus credit cover"])
+    for i, (label, k) in enumerate(zip(("Gas fuel, regulated price", "Spot price 2025", "Gas at the industrial price", "Gas at LNG netback"), marks)):
+        put(ws, f"A{18 + i}", label)
+        for c, n in zip("BCD", (1, 3, 4)):
+            put(ws, f"{c}{18 + i}", f"=MAX(0,1-OMN_CASE{n}/{k})", fmt=PCT, fill=FILL_OUT)
+    bk.name("SYS_BREAKEVEN", "System!$A$18:$D$21")
+    bk.name("SYS_BE_GAS3", "System!$C$18")
+    bk.name("SYS_BE_SPOT3", "System!$C$19")
+    put(ws, "A24", "Power after dark: what solar with storage costs (USc/kWh)", bold=True)
+    firm = [("IRENA 2025, round-the-clock solar plus storage in the best regions, low", "=FIRM_LO/10", "SYS_FIRM_LO", "S57"),
+            ("The same, high", "=FIRM_HI/10", "SYS_FIRM_HI", "S57"),
+            ("Dubai MBR Phase 7: 3.2 GW with six-hour batteries, preferred bid. Shifts evening supply; not round the clock",
+             "=INDEX(Tracker!$X:$X,MATCH(\"MBR7\",Tracker!$A:$A,0))", "SYS_MBR7", "S121"),
+            ("Nama PWP's average purchase cost 2025, all plants, capacity included", "=NAMA_AVG_C", "SYS_NAMA", "S84")]
+    for i, (label, f, name, s_) in enumerate(firm):
+        put(ws, f"A{25 + i}", label)
+        put(ws, f"B{25 + i}", f, F_LINK, CENTS)
+        put(ws, f"C{25 + i}", s_, F_NOTE)
+        bk.name(name, f"System!$B${25 + i}")
+    put(ws, "A29", "Firm solar, low end, over gas fuel at the regulated price (x)")
+    put(ws, "B29", "=SYS_FIRM_LO/OMN_AVOIDED_GAS", fmt="0.0x", fill=FILL_OUT)
+    bk.name("SYS_FIRM_X", "System!$B$29")
+    put(ws, "A31", "No curtailment forecast is made: Nama PWP publishes none and no hourly load data was found. The warning sign is on the "
+                   "Roadmap tab: planned solar capacity against the main grid's peak.", F_NOTE)
+    extents["System"] = "A1:H31"
+
     # Uncertainty ------------------------------------------------------
     ws = bk.sheet("Uncertainty", "Uncertainty: on today's terms Oman's solar is more likely dearer than gas fuel than cheaper; with scale and tenor it is almost always cheaper",
                   "Percentiles are inputs from src/nrep/simulate.py: 10,000 draws, fixed seed, each input triangular over its low, base and high, drawn "
@@ -1514,10 +1557,10 @@ def build(out=OUT):
     bk.name("OMN_TORNADO", f"Uncertainty!$A${r + 2}:$G${r + 1 + len(swings)}")
     r = top_t + len(t_rows) + 2
     put(ws, f"A{r}", "Capex at which solar only matches gas fuel cost (USD/kWac)", bold=True)
-    for i, (k, tax) in enumerate(((1, "TAX_OMN"), (3, "TAX_OMN"))):
+    for i, k in enumerate((1, 3)):
         o_ = f"Oman!${{}}${40 + k}".format
         put(ws, f"A{r + 1 + i}", {1: "Oman today", 3: "With GW-scale tenders and 25-yr PPAs"}[k])
-        put(ws, f"B{r + 1 + i}", f"=(1-{tax})*(OMN_AVOIDED_GAS/100*{o_('C')}*{o_('N')}-{o_('D')}*{o_('O')})/(1-{o_('P')})", fmt=NUM0, fill=FILL_OUT)
+        put(ws, f"B{r + 1 + i}", f"=(1-TAX_OMN)*(OMN_AVOIDED_GAS/100*{o_('C')}*{o_('N')}-{o_('D')}*{o_('O')})/(1-{o_('P')})", fmt=NUM0, fill=FILL_OUT)
         bk.name(f"OMN_PARITY_CAPEX{k}", f"Uncertainty!$B${r + 1 + i}")
     extents["Uncertainty"] = f"A1:Q{r + 2}"
 
@@ -1585,6 +1628,8 @@ def build(out=OUT):
         ("The liquids share falls as the Saudi fleet grows, and oil freed stays under the daylight ceiling",
          "=AND(IMP_OP_AVG_SHARE<LIQ_SHARE,IMP_CT_AVG_SHARE<IMP_OP_AVG_SHARE,IMP_CT_KBD<IMP_POOL)"),
         ("Back-test: Najran's contract return equals the Engine's", "=ABS(BT_NAJ_PPA-IRR_NAJRAN)<0.000001"),
+        ("Delivered cost meets gas fuel exactly at the break-even curtailment",
+         "=ABS(OMN_CASE3/(1-SYS_BE_GAS3)-OMN_AVOIDED_GAS)<0.000001"),
         ("The simulation was run on today's inputs: its base values equal the live ones",
          f"=SUMPRODUCT(--(ABS(Uncertainty!$C$5:$C${u_bot}-Uncertainty!$J$5:$J${u_bot})>0.00001))=0"),
         ("Every simulated P10 to P90 range lies inside its corners",
@@ -1687,6 +1732,7 @@ def build(out=OUT):
              ("Drivers", "Najran and Oman case 3 re-priced for modules, war risk, rates and sun; Hormuz cases"),
              ("Roadmap", "Dated tender, regulation, credit, grid, storage and trade events; Oman grid metrics"),
              ("Backtest", "Ibri II's implied price and return against the model and Najran; Round 6 predicted from Round 5"),
+             ("System", "Delivered cost against curtailment, beside gas, spot and industrial gas; solar with storage"),
              ("Uncertainty", "P10 to P90 for the headlines, their corners, an Oman tornado and gas-parity capex"),
              ("Trade", "Deal terms, fuel freed at three oil prices, Nama PWP's cost, hydrogen, the link, routes")]
     for i, (tab, desc) in enumerate(guide):

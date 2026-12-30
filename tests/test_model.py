@@ -61,7 +61,7 @@ def test_no_hardcoded_numbers_in_calc_tabs():
                "0.000001", "0.001"}
     wb = load_workbook(MODEL)
     for name in ("Engine", "Engine_CF", "PF_Model", "Bridge", "Oman", "Capex", "Checks", "Impact", "Value_chain",
-                 "Changes", "Forecast", "Credit", "Drivers", "Roadmap", "Trade", "Backtest"):  # Uncertainty holds simulated inputs
+                 "Changes", "Forecast", "Credit", "Drivers", "Roadmap", "Trade", "Backtest", "System"):  # Uncertainty holds simulated inputs
         for row in wb[name].iter_rows():
             for c in row:
                 if isinstance(c.value, str) and c.value.startswith("="):
@@ -250,6 +250,19 @@ def test_oman_gas_parity_capex_matches_reference(values):
     assert named(values, "OMN_PARITY_CAPEX1").value == pytest.approx(ref)
 
 
+def test_curtailment_curve_matches_reference(values):
+    c1, gas = 100 * oman_commercial(), A["OMN_GAS"] * A["OMN_HR"] / 10
+    c3 = named(values, "OMN_CASE3").value  # held to lcoe.py by the moves test
+    rows = named(values, "SYS_CURVE")
+    assert [r[0].value for r in rows] == pytest.approx([0.05 * i for i in range(9)])
+    for r in rows:
+        # Paying for all output but using a share is the same as a plant with that share of the energy
+        assert (r[1].value, r[2].value) == pytest.approx((c1 / (1 - r[0].value), c3 / (1 - r[0].value)))
+    assert named(values, "SYS_BREAKEVEN")[0][1].value == pytest.approx(max(0, 1 - c1 / gas))
+    assert named(values, "SYS_BE_GAS3").value == pytest.approx(1 - c3 / gas)
+    assert named(values, "OMN_SPOT").value == pytest.approx(A["OMN_SMP_2025"] / A["FX_OMR"] / 10)
+
+
 def test_yield_factors_sit_in_their_stated_ranges(values):
     for name, ref, rng in (("YIELD_CAL", CAL, "YIELD_CAL_RANGE"), ("OMN_YIELD_CAL", OMN_CAL, "OMN_YIELD_RANGE")):
         assert named(values, name).value == pytest.approx(ref)
@@ -257,4 +270,4 @@ def test_yield_factors_sit_in_their_stated_ranges(values):
 
 
 def test_check_count(values):
-    assert named(values, "N_CHECKS").value == 31
+    assert named(values, "N_CHECKS").value == 32
