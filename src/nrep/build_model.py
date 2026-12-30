@@ -1648,6 +1648,54 @@ def build(out=OUT):
         bk.name(f"OMN_PARITY_CAPEX{k}", f"Uncertainty!$B${r + 1 + i}")
     extents["Uncertainty"] = f"A1:Q{r + 2}"
 
+    # Plans ------------------------------------------------------------
+    ws = bk.sheet("Plans", "Government plans against delivery: Saudi Arabia builds well below the pace its 2030 goal needs; Oman's plan is flat until 2028",
+                  "Percentages are whole numbers. Pace is in the row's own unit per year: needed runs from the latest actual to the target, achieved "
+                  "from the base year to the latest actual.",
+                  widths=[16, 10, 18, 44, 60, 11, 18, 11, 11, 11, 11, 11, 12, 12, 11, 26, 11, 11, 24, 80])
+    tg = load("targets.csv")
+    header(ws, 4, ["ID", "Country", "Theme", "Document", "Target", "Value", "Unit", "Year", "Base", "Base year", "Actual", "Actual year",
+                   "Pace needed", "Pace achieved", "Status", "Page", "Target from", "Actual from", "Sources", "Note"])
+    for i, x in enumerate(tg):
+        r = 5 + i
+        for c, k in zip("ABCDEGOPQRST", ("id", "country", "theme", "document", "target", "unit", "status", "page", "evidence", "actual_evidence",
+                                        "source_ids", "note")):
+            put(ws, f"{c}{r}", x[k], F_NOTE if c in "ST" else F_BASE)
+        for c, k in zip("FHIJKL", ("target_value", "target_year", "base_value", "base_year", "actual_value", "actual_year")):
+            put(ws, f"{c}{r}", num(x[k]), F_INPUT, "0" if "year" in k else "#,##0.##")
+        if x["pace_needed"]:
+            put(ws, f"M{r}", f"=(F{r}-K{r})/(H{r}-L{r})", fmt="#,##0.00")
+        if x["pace_achieved"]:
+            put(ws, f"N{r}", f"=(K{r}-I{r})/(L{r}-J{r})", fmt="#,##0.00")
+    r = 4 + len(tg)
+    bk.name("TARGETS", f"Plans!$A$5:$T${r}")
+    r += 2
+    put(ws, f"A{r}", "Oman's planned energy mix (TWh), Nama PWP Issue 20, Figure 6: the printed share leaves out round-the-clock projects from 2030", bold=True)
+    header(ws, r + 1, ["Year", "Solar", "Wind", "Round-the-clock", "Gas", "Printed share", "Share with all renewables", "", "Sources"])
+    mix = load("oman_energy_mix.csv")
+    for i, x in enumerate(mix):
+        q = r + 2 + i
+        for c, k in zip("ABCDEF", ("year", "solar_twh", "wind_twh", "rtc_twh", "gas_twh", "printed_share")):
+            put(ws, f"{c}{q}", num(x[k]), F_INPUT, "0" if c == "A" else PCT if c == "F" else "0.00")
+        put(ws, f"G{q}", f"=SUM(B{q}:D{q})/SUM(B{q}:E{q})", fmt=PCT, fill=FILL_OUT)
+        put(ws, f"I{q}", x["source_id"], F_NOTE)
+    bk.name("OMN_MIX", f"Plans!$A${r + 2}:$G${r + 1 + len(mix)}")
+    r += 3 + len(mix)
+    put(ws, f"A{r}", "Oman's 2026 bulk supply tariff, main grid (OMR/MWh)", bold=True)
+    bst = load("oman_bst_2026.csv")
+    bands = list(dict.fromkeys(x["band"] for x in bst))
+    header(ws, r + 1, ["Month", ""] + bands + ["", "Sources"])
+    put(ws, f"A{r + 2}", "Hours")
+    for c, b in zip("CDEF", bands):
+        put(ws, f"{c}{r + 2}", next(x["hours"] for x in bst if x["band"] == b))
+    for x in bst:
+        q = r + 2 + int(x["month"])
+        put(ws, f"A{q}", int(x["month"]), F_INPUT, "0")
+        put(ws, f"{'CDEF'[bands.index(x['band'])]}{q}", num(x["omr_per_mwh"]), F_INPUT, "0")
+        put(ws, f"H{q}", x["source_id"], F_NOTE)
+    bk.name("OMN_BST", f"Plans!$A${r + 1}:$F${r + 14}")
+    extents["Plans"] = f"A1:T{r + 14}"
+
     # Checks -----------------------------------------------------------
     ws = bk.sheet("Checks", "Model checks", "All must be TRUE. The Cover shows the combined result.",
                   widths=[60, 14, 10] + [7] * 36)
@@ -1827,6 +1875,7 @@ def build(out=OUT):
              ("Supply_chain", "Twelve steps from polysilicon to grid: plants, owners, GW a year, status and share of Najran's cost"),
              ("System", "Delivered cost against curtailment, beside gas, spot and industrial gas; solar with storage"),
              ("Uncertainty", "P10 to P90 for the headlines, their corners, an Oman tornado and gas-parity capex"),
+             ("Plans", "Saudi and Omani targets against delivery, Oman's energy mix to 2032 and its 2026 bulk supply tariff"),
              ("Trade", "Deal terms, fuel freed at three oil prices, Nama PWP's cost, hydrogen, the link, routes")]
     for i, (tab, desc) in enumerate(guide):
         c = ws.cell(row=r + 1 + i, column=2, value=tab)

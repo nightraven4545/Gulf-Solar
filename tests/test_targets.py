@@ -84,3 +84,14 @@ def test_oman_bulk_supply_tariff_is_complete():
                 a, b = (int(t[:2]) for t in span.split("-"))
                 covered += [h % 24 for h in range(a, b + 1 if b >= a else b + 25)]
         assert sorted(covered) == list(range(24)), other
+
+
+def test_plans_tab_matches_the_data():
+    from openpyxl import load_workbook
+
+    ws = load_workbook(DATA.parent / "model" / "NREP_Tariff_LCOE_Model.xlsx", data_only=True)["Plans"]
+    rows = {r[0]: r for r in ws.iter_rows(values_only=True) if r[0]}
+    for t in TARGETS:
+        for i, k in ((12, "pace_needed"), (13, "pace_achieved")):
+            assert (rows[t["id"]][i] is None) if not t[k] else abs(rows[t["id"]][i] - float(t[k])) <= 0.00501, (t["id"], k)
+    assert abs(rows[2030][6] - 38.16 / 86.86) < 1e-9 and rows[2030][5] == 0.30  # Nama PWP Issue 20, page 18

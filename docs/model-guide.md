@@ -13,7 +13,7 @@ Saudi Arabia has bought solar power at 1.0 to 1.8 US cents per kWh since 2021. I
 
 ## 2. Tab order and flow
 
-`Inputs` → `Tracker` and `Yield` → `Engine` (with `Engine_CF`) → `Sensitivity`, `Bridge`, `Oman` → `Impact`, `Value_chain`, `Changes`, `Forecast`, then `Credit`, `Drivers`, `Roadmap`, `Trade`, `Backtest`, `Supply_chain`, `System` and `Uncertainty`. `Capex` collects cost evidence. `PF_Model` is a levered view of one project. `Checks` ties the tabs together. `Cover` shows the headline numbers and the combined check.
+`Inputs` → `Tracker` and `Yield` → `Engine` (with `Engine_CF`) → `Sensitivity`, `Bridge`, `Oman` → `Impact`, `Value_chain`, `Changes`, `Forecast`, then `Credit`, `Drivers`, `Roadmap`, `Trade`, `Backtest`, `Supply_chain`, `System`, `Uncertainty` and `Plans`. `Capex` collects cost evidence. `PF_Model` is a levered view of one project. `Checks` ties the tabs together. `Cover` shows the headline numbers and the combined check.
 
 Colour code: blue text is an input or reported figure, green text is a link from another tab, black text is a calculation. Yellow fill marks an assumption with no direct source. Green fill marks an output.
 
@@ -318,7 +318,15 @@ Oman today beats gas fuel in 15% of draws; with scale and tenor, in 99.5%. Najra
 
 The live tornado below shows Omani capex as the largest single swing: 2.57 to 3.48 cents on today's terms. Solar on today's terms only matches gas fuel at USD 532/kWac (`OMN_PARITY_CAPEX1`); with scale and tenor it still does at USD 676.
 
-## 22. Checks
+## 22. Plans
+
+Three tables of government plans, read from `data/targets.csv`, `data/oman_energy_mix.csv` and `data/oman_bst_2026.csv`.
+
+- **Targets** (`TARGETS`): 36 Saudi and Omani targets with the latest actual. Pace needed = (target - actual) / years left; pace achieved = (actual - base) / years between them. Each row says whether its figures come from the document or the press.
+- **Energy mix** (`OMN_MIX`): Nama PWP's planned TWh by source. It prints a 30% renewables share for 2030, but that leaves out round-the-clock solar, wind and battery projects. With them the same figures give 44%. The 2028 and 2029 shares already include them.
+- **Bulk tariff** (`OMN_BST`): the 2026 price distributors pay, by month and time band. Its shape follows marginal cost but its level is scaled to recover costs, so do not compare it directly with a solar tariff.
+
+## 23. Checks
 
 Thirty-three tests, all of which must show TRUE. Rows 5 to 19: engine and cash-flow parity, sensitivity base equals the engine, both bridges reconcile and sum, the PF debt is repaid and respects its covenants, every analysed tariff is present, the value-chain stack sums to the required tariff, there are no error values on the engine, impact, value-chain and changes tabs, and the forecast formula reproduces Najran's tariff. Row 20 stays blank because the deck counts checks from row 5 down to the first blank cell in column A. Rows 21 and 22 hold the combined result (`ALL_CHECKS`) and the count (`N_CHECKS`); `Cover` shows the combined result.
 
@@ -343,7 +351,7 @@ Thirty-three tests, all of which must show TRUE. Rows 5 to 19: engine and cash-f
 | 40 | Oman's moves add up to the whole step, in cents and in dollars |
 | 41 | No error values on `Forecast` and the tabs from `Credit` onwards |
 
-## 23. Known limits
+## 24. Known limits
 
 - The Omani back-test is one plant, awarded in 2019. Its price is implied from accounts, and its O&M may include fees paid to the sponsor's own company.
 - The fall in O&M from USD 17 to 8 at GW scale rests on two plants in two countries. It is two thirds of the scale step.
