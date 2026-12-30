@@ -103,6 +103,9 @@ def case(m):
     step = lambda name, col: [{"step": x[0], "value": x[col], "delta": x[col + 1]} for x in m.rows(name)]
     deals = keyed(m, "DEALS", ("id", "project", "country", "mw", "award", "fc", "cod", "months", "debtUsdm", "debtPerKw",
                                "epc", "lenders", "sources"))
+    track = {t["ID"]: t["Track"] for t in tr}
+    for d in deals:
+        d["track"] = track[d["id"]]
 
     return {
         "asOf": m["ASOF"],
@@ -270,6 +273,7 @@ def llms(c):
     """A plain-text brief for LLM crawlers (llms.txt), from the same workbook values as case.json."""
     h, dr, cr, o, op, nama = c["headline"], c["drivers"], c["credit"], c["oman"], c["impact"]["operating"], c["trade"]["nama"]
     calm, shut = dr["scenarios"][0]["tariff"], dr["scenarios"][-1]["tariff"]
+    lower = max((p for p in c["history"] if p["country"] == "KSA" and p["tariff"] < h["tariff"]), key=lambda p: p["t"])
     return f"""# Gulf solar tariffs
 
 > Why Saudi Arabia's solar bids reach about {h['tariff']:.1f} US cents per kWh, and which parts of the tender design
@@ -278,8 +282,8 @@ def llms(c):
 
 ## Key findings
 
-- Najran ({h['najran']['mw'] / 1000:.1f} GW, Saudi Arabia) was awarded at {h['tariff']:.5f} US cents per kWh, the lowest Saudi solar tariff. In constant real terms that is {h['real']:.2f} cents, against IRENA's average cost of {h['irenaKsa']:.1f} cents for Saudi solar and {h['irena']:.1f} cents worldwide.
-- Najran costs about {h['preFin']:.2f} cents per kWh to build and run before any return. The bid leaves {h['left']:.2f} cents for lenders, equity and tax, against {h['required'] - h['preFin']:.2f} cents at a commercial hurdle. At the disclosed cost the project returns {h['irr']:.1%} a year before leverage.
+- Najran ({h['najran']['mw'] / 1000:.1f} GW, Saudi Arabia) was awarded at {h['tariff']:.5f} US cents per kWh, the lowest Saudi solar award since {lower['project']} at {lower['tariff']:.2f} cents in {int(lower['t'])}. In constant real terms that is {h['real']:.2f} cents, against IRENA's average cost of {h['irenaKsa']:.1f} cents for Saudi solar and {h['irena']:.1f} cents worldwide.
+- Najran costs about {h['preFin']:.2f} cents per kWh to build and run before any return. The bid leaves {h['left']:.2f} cents for lenders, equity and tax, against {h['required'] - h['preFin']:.2f} cents at a commercial hurdle. At the average disclosed 2025 cost the project returns {h['irr']:.1%} a year before leverage.
 - Priced today, a Saudi bid at Najran's return needs about {dr['r8Now']:.2f} cents: {calm:.2f} with normal shipping through the Strait of Hormuz and {shut:.2f} with the strait closed for the whole build.
 - Oman's solar needs about {h['omanCommercial']:.2f} cents at commercial returns and about {h['omanMoves']:.2f} cents with credit support, GW-scale tenders and longer PPAs, below the {h['gas']:.1f} cent fuel cost of gas power at Oman's regulated price and the {h['lng']:.1f} cent value of that gas as LNG.
 - The first three design moves are worth about USD {o['movesValue']:.0f}m a year on the {o['twh2031']:.0f} TWh of solar in Nama PWP's 2031 plan.

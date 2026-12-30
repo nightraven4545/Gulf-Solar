@@ -91,3 +91,12 @@ def test_llms_txt_carries_the_case_figures():
     c = json.loads((web / "data" / "case.json").read_text())
     txt = (web / "llms.txt").read_text(encoding="utf-8")
     assert f"{c['headline']['tariff']:.5f}" in txt and f"{c['drivers']['r8Now']:.2f}" in txt
+
+
+def test_no_text_calls_najran_the_lowest_tariff():
+    root = DATA.parent
+    usc = {r["id"]: float(r["tariff_usc"]) for r in load("tracker.csv") if r["country"] == "KSA" and r["tariff_usc"]}
+    assert min(usc, key=usc.get) == "SHUAIBAH1"  # if a new award undercuts it, reword the page and README
+    for f in ("README.md", "web/app/page.tsx", "web/public/llms.txt"):
+        text = (root / f).read_text(encoding="utf-8").lower()
+        assert not re.search(r"lowest (saudi )?solar tariff", text), f

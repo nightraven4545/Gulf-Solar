@@ -18,15 +18,15 @@
 
 ## TL;DR
 
-- **Saudi Arabia's record is real, but a tariff is not a cost.** Masdar won Najran (1.4 GW, October 2025) at 1.09682 ¢/kWh, flat for 25 years. That is 0.86 ¢ in constant real terms, against IRENA's 2025 average cost of 4.0 ¢ for Saudi solar and 4.4 ¢ worldwide.
-- **The bid barely covers the cost of building and running the plant.** Najran costs about 1.00 ¢ before any return, so the bid leaves 0.09 ¢ for lenders, equity and tax, against 0.65 ¢ at a commercial hurdle. About 60% of the gap to IRENA's average is sunshine and cost; about a third is the low return sponsors accept.
+- **The bid is real, but a tariff is not a cost.** Masdar won Najran (1.4 GW, October 2025) at 1.09682 ¢/kWh, flat for 25 years. That is 0.86 ¢ in constant real terms, against IRENA's 2025 average cost of 4.0 ¢ for Saudi solar and 4.4 ¢ worldwide.
+- **The bid barely covers the cost of building and running the plant.** Najran costs about 1.00 ¢ before any return, so the bid leaves 0.09 ¢ for lenders, equity and tax, against 0.65 ¢ at a commercial hurdle. About 58% of the gap to IRENA's average is sunshine and capex, 9% is O&M and about a third is the low return sponsors accept.
 - **Oman can copy the design, not the returns, and still beat gas.** At commercial returns a 500 MW plant at Ibri needs about 2.35 ¢. Credit support, GW-scale tenders and 25-year PPAs bring that to about 1.83 ¢, below the 2.9 ¢ fuel cost of gas power at Oman's regulated price and the 5.5 ¢ value of that gas as LNG.
 
 ## Key numbers
 
 | Question | Answer | Where in the model |
 |---|---|---|
-| Lowest Saudi solar tariff | 1.09682 ¢/kWh (Najran, October 2025) | `T_NAJRAN`, Tracker tab |
+| Lowest Saudi award since 2021 | 1.09682 ¢/kWh (Najran, October 2025); Shuaibah 1 was signed at 1.04 ¢ in April 2021 | `T_NAJRAN`, Tracker tab |
 | Range of Saudi awards in 2025 | 1.10 to 1.51 ¢ across 9 awards | Engine tab |
 | Najran's return at the disclosed cost | 1.1% a year, unlevered, against 5.25% cost of debt | `IRR_NAJRAN`, `KD_KSA` |
 | Cost before any return | 1.00 ¢/kWh | Value_chain tab |
@@ -68,9 +68,9 @@ The [live page](https://gulf-solar-web.vercel.app) runs as nine chapters. Each e
 
 **The contracts allocate risk the same way.** Oman's PPAs put each of the eight main risks with the same party as Saudi Arabia's; what differs is the credit of the buyer and the state behind it.
 
-<img src="docs/img/map.jpg" width="100%" alt="Interactive MapLibre map of tracked solar yield across Saudi Arabia and Oman, with every utility solar project sized by capacity, crude and LNG export routes, the Strait of Hormuz and the planned GCC power link">
+<img src="docs/img/map.jpg" width="100%" alt="Interactive MapLibre map of tracked solar yield across Saudi Arabia and Oman, with utility solar projects sized by capacity, crude and LNG export routes, the Strait of Hormuz and the planned GCC power link">
 
-**Sunshine is strongest inland and in the north-west.** The map layers PVGIS tracked yield, every utility solar project in both countries, export routes and the Hormuz chokepoint.
+**Sunshine is strongest inland and in the north-west.** The map layers PVGIS tracked yield, the utility solar projects whose sites are known, export routes and the Hormuz chokepoint.
 
 <img src="docs/img/from-space.jpg" width="100%" alt="Strip of Sentinel-2 satellite images of six Gulf solar plants: Sakaka, Shuaibah, Sudair, Al Sadawi, Ibri II and Manah I">
 

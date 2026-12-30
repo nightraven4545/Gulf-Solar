@@ -104,6 +104,7 @@ export default function Page() {
   const gap = start - real;
   const shareSun = -(wf["Energy yield"] + wf["Capex"]) / gap;
   const shareRet = -wf["Return accepted (and life)"] / gap;
+  const shareOm = 1 - shareSun - shareRet;
   const op = data.impact.operating;
   const ct = data.impact.contracted;
   const o = data.oman;
@@ -123,6 +124,7 @@ export default function Page() {
   const awardRound = h.najran.round.slice(1);
   const ksa = data.history.filter((p) => p.country === "KSA").sort((a, b) => a.t - b.t);
   const firstYear = Math.floor(ksa[0].t);
+  const lower = ksa.filter((p) => p.tariff < h.tariff).at(-1)!; // the latest Saudi award below Najran
   const bidRound = r7.round.slice(1);
   const nextRound = Number(bidRound) + 1;
   const [omanToday, omanMoves] = [data.presets[2], data.presets[3]];
@@ -150,7 +152,8 @@ export default function Page() {
 
   // Chapter 2: the deal record and the sponsors on the map
   const deals = tr.deals;
-  const closed = (c: string) => deals.filter((d) => d.country === c && d.months !== null).map((d) => d.months!);
+  // Tenders only: the PIF track closes as portfolios, and some of its rows carry only a close date
+  const closed = (c: string) => deals.filter((d) => d.country === c && d.months !== null && d.track !== "PIF").map((d) => d.months!);
   const [mKsa, mOman] = [median(closed("KSA")), median(closed("Oman"))];
   const lent = deals.filter((d) => d.lenders);
   const tally = new Map<string, number>();
@@ -165,6 +168,7 @@ export default function Page() {
   const debt = deals.filter((d) => d.debtPerKw);
   const plants = map.projects.filter((p) => p.sponsor).map((p) => ({ project: p.project, sponsor: p.sponsor, track: p.track, country: p.country, mw: p.mw, iso: (data.sponsors as Record<string, string>)[p.sponsor] }));
   const plantMw = plants.reduce((s, p) => s + p.mw, 0);
+  const offMap = h.contractedGw - plants.filter((p) => p.country === "KSA").reduce((s, p) => s + p.mw, 0) / 1000;
   const bySponsor = [...plants.reduce((m, p) => m.set(p.sponsor, (m.get(p.sponsor) ?? 0) + p.mw), new Map<string, number>())].sort((a, b) => b[1] - a[1]);
   const dealSources = deals.flatMap((d) => d.sources.split(";"));
 
@@ -299,7 +303,7 @@ export default function Page() {
               </p>
               <p className="award">
                 {h.tariff.toFixed(5)}
-                <span className="unit">US cents per kWh, flat for {ppaYears} years: the lowest solar tariff Saudi Arabia has signed</span>
+                <span className="unit">US cents per kWh, flat for {ppaYears} years: the lowest Saudi solar award since {lower.project} at {cents(lower.tariff)} in {Math.floor(lower.t)}</span>
               </p>
               <h1 id="question">Can Oman buy solar power as cheaply as Saudi Arabia?</h1>
               <p className="dek">
@@ -314,13 +318,13 @@ export default function Page() {
             <ol className="findings">
               <li>
                 <span>
-                  <b><Flag iso="sa" label="Saudi Arabia" />The record is real, but it is not a cost.</b> At its disclosed cost of USD {h.capexDisclosed}/kWac, Najran&apos;s bid
-                  returns {pct(h.irr)} a year before leverage, below the {pct(h.kd, 2)} its lenders charge. In real terms it is {cents(h.real)}.
+                  <b><Flag iso="sa" label="Saudi Arabia" />The bid is real, but it is not a cost.</b> At the USD {h.capexDisclosed}/kWac average disclosed for
+                  2025 Saudi projects, Najran&apos;s bid returns {pct(h.irr)} a year before leverage, below an assumed {pct(h.kd, 2)} cost of debt. In real terms it is {cents(h.real)}.
                 </span>
               </li>
               <li>
                 <span>
-                  <b><Flag iso="sa" label="Saudi Arabia" />About {pct(shareSun, 0)} of the gap to the global average is sunshine and cost; {pct(shareRet, 0)} is the return sponsors accept.</b>
+                  <b><Flag iso="sa" label="Saudi Arabia" />About {pct(shareSun, 0)} of the gap to the global average is sunshine and capex, {pct(shareOm, 0)} is O&amp;M and {pct(shareRet, 0)} is the return sponsors accept.</b>
                   Building and running Najran costs {cents(h.preFin)} before any return, so the bid leaves {cents(h.left)} for capital.
                 </span>
               </li>
@@ -395,7 +399,7 @@ export default function Page() {
                 ]} />
                 <p className="lead prose">
                   Saudi Arabia has contracted {h.contractedGw.toFixed(0)} GW of utility solar since {firstYear}, through open SPPC rounds and deals
-                  negotiated with PIF-backed sponsors. Every plant sells to one buyer at a flat price for {ppaYears} years.
+                  negotiated with PIF-backed sponsors. Every plant sells to one buyer at a flat price for {ppaYears} years or more.
                 </p>
                 <div className="versus">
                   <h3 className="block">
@@ -486,16 +490,16 @@ export default function Page() {
           <div className="wrap">
             <Head id="map" />
             <p className="finding">
-              Saudi Arabia has the stronger sun and the faster deals: a median {mKsa} months from award to financial close, against {mOman} in Oman.
+              Saudi Arabia has the stronger sun. Its tenders take a median {mKsa} months from award to financial close, against {mOman} in Oman.
             </p>
             <Takeaways items={[
               ["sun", pct(ms.najranBeats, 0), "of Saudi grid cells yield less than Najran's site"],
-              ["clock", <>{mKsa}<small>months</small></>, `median from award to financial close in Saudi Arabia; Oman takes ${mOman}`],
+              ["clock", <>{mKsa}<small>months</small></>, `median from award to financial close in Saudi tenders; Oman's take ${mOman}`],
               ["deal", pct(bySponsor[0][1] / plantMw, 0), `of the awarded solar on the map is led by ${bySponsor[0][0]}`],
             ]} />
             <Exhibit id="yield-map" file="yield-and-projects.csv"
               title={`Sunshine is strongest inland and in the north-west; Najran's site beats ${pct(ms.najranBeats, 0)} of Saudi Arabia, while Oman's Ibri would beat only ${pct(ms.ibriBeatsSau, 0)}`}
-              sub="Single-axis tracker yield from PVGIS, drawn as grid cells, with every utility solar project in both countries. Select a circle, or pick a plant from the list, for its tariff, sponsor and site yield."
+              sub={`Single-axis tracker yield from PVGIS, with the utility solar projects whose sites are known; another ${num(offMap, 1)} GW of Saudi awards has no mapped site and is not shown. Select a circle, or pick a plant from the list, for its tariff, sponsor and site yield.`}
               note={`${cite("S35")} at ${ms.cells} grid points; projects and tariffs from the model's Tracker and Engine tabs; borders from Natural Earth; base map from OpenFreeMap`}
               sources={src("S35", "S14", "S66")}
               table={{ columns: ["Measure", "kWh/kWp a year"], rows: [
@@ -560,7 +564,7 @@ export default function Page() {
                 </div>
                 <div className="fig">
                   <Exhibit id="deal-timeline" file="solar-deals.csv"
-                    title={`Saudi deals reach financial close a median ${mKsa} months after award; Oman's take ${mOman}`}
+                    title={`Saudi tenders reach financial close a median ${mKsa} months after award (${closed("KSA").length} deals); Oman's take ${mOman} (${closed("Oman").length} deals)`}
                     sub="Award, financial close and commercial operation for each deal with a published date. The thick segment is the time to financial close."
                     note="model Deals data, from the lender and sponsor announcements cited"
                     sources={src(...dealSources)}
@@ -589,12 +593,12 @@ export default function Page() {
             <div className="split">
               <div>
                 <p className="finding">
-                  Sunshine and cost explain {pct(shareSun, 0)} of Najran&apos;s discount to the global average; {pct(shareRet, 0)} is the low return its sponsor accepts.
+                  Sunshine and capex explain {pct(shareSun, 0)} of Najran&apos;s discount to the global average and O&amp;M {pct(shareOm, 0)}; {pct(shareRet, 0)} is the low return its sponsor accepts.
                 </p>
                 <Takeaways items={[
                   ["plant", cents(h.preFin), "to build and run Najran per kWh, before any return"],
                   ["money", cents(h.left), `left for lenders, equity and tax from the ${cents(h.tariff)} bid`],
-                  ["bank", pct(h.irr), `return before leverage at disclosed cost, below the ${pct(h.kd, 2)} lenders charge`],
+                  ["bank", pct(h.irr), `return before leverage at the average disclosed cost, below an assumed ${pct(h.kd, 2)} cost of debt`],
                 ]} />
                 <p className="lead prose">At disclosed costs the bids barely pay back.</p>
                 <Photo file="cm-kapsarc-pv.jpg"
@@ -663,7 +667,7 @@ export default function Page() {
             <div className="split">
               <div>
                 <p className="finding">
-                  Priced today on a Round {bidRound} site, Najran&apos;s record bid would need about {cents(dr.r8Now)} a kWh, {pct(dr.r8Now / h.tariff - 1, 0)} more.
+                  Priced today on a Round {bidRound} site, Najran&apos;s bid would need about {cents(dr.r8Now)} a kWh, {pct(dr.r8Now / h.tariff - 1, 0)} more.
                 </p>
                 <Takeaways items={[
                   ["trend", `+${cents(ksaSteps[0].delta!, 3)}`, `from ${ksaSteps[0].step.toLowerCase()}, the largest step since Najran`],
@@ -1266,7 +1270,7 @@ export default function Page() {
       <footer className="foot">
         <div className="wrap">
           Outside-in analysis on public data, as of {fullDate(meta.asOf)}. Not affiliated with or endorsed by any buyer,
-          sponsor or firm named. Code MIT licensed; figures belong to the sources cited. Live at <a href={SITE}>gulf-solar-web.vercel.app</a>. Built by Shreshtha.
+          sponsor or firm named. Code Apache-2.0 licensed; figures belong to the sources cited. Live at <a href={SITE}>gulf-solar-web.vercel.app</a>. Built by Shreshtha and Anklesh.
         </div>
       </footer>
     </>

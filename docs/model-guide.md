@@ -114,7 +114,7 @@ Both ends are put on IRENA's basis: per kWdc, real terms, no tax, no degradation
 
 Four things differ between A and B: capex, energy, O&M, and the return (with life). Changing them one after another gives a different bar for each depending on the order. The Shapley table runs all 16 combinations and averages each driver's effect over every order, so the bars add up and no ordering choice is hidden. Result, USD/MWh: 44.0, then energy −11.9, return −11.6, capex −8.7, O&M −3.3, giving 8.6 real. Adding back the flat nominal basis (+2.4) gives Najran's 11.0.
 
-About 58% of the gap is sunshine and cost (things a buyer can find or tender for), and about a third is the return the sponsor accepted.
+About 58% of the gap is sunshine and capex (things a buyer can find or tender for), O&M is another 9%, and about a third is the return the sponsor accepted.
 
 ## 9. Oman
 
