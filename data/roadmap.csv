@@ -18,7 +18,7 @@ BESS_G1,2026-08-20,KSA,Storage,SPPC signs the first battery group with ACWA Powe
 EW_SHUT,2026-09,KSA,Trade,Attacks shut the East-West pipeline for several weeks,HORMUZ_BYPASS_MBD,done,S147;S77;S105
 R7_BIDS,2026-09-13,KSA,Tender,Round 7 bids submitted,,done,S38;S67
 FED_HIKE,2026-09-16,Region,Credit,US Fed raises its policy rate,,done,S70
-SAMA_HIKE,2026-09-17,KSA,Credit,SAMA follows the Fed under the riyal peg,,done,S71
+SAMA_HIKE,2026-09-16,KSA,Credit,SAMA follows the Fed under the riyal peg,,done,S131;S71
 CBO_HIKE,2026-09-17,Oman,Credit,Central Bank of Oman follows the Fed under the rial peg,,done,S72
 SP_OMAN,2026-09-27,Oman,Credit,S&P affirms Oman with a stable outlook,,done,S88
 EGYPT_LINK,2026-10,KSA,Grid,Saudi-Egypt link runs trial operation of its second phase,KSA_EGY_MW,planned,S82
@@ -36,7 +36,9 @@ FED_DEC,2026-12-09,Region,Credit,US Fed raises its policy rate again,FED_UPPER,d
 SAMA_DEC,2026-12-09,KSA,Credit,SAMA follows the Fed under the riyal peg,SAMA_REPO,done,S131
 CBO_DEC,2026-12-10,Oman,Credit,Central Bank of Oman follows the Fed under the rial peg,OMN_REPO,done,S132
 DEWA7,2026-12-10,Region,Storage,Dubai picks Masdar as preferred bidder for a solar plant with six-hour batteries,,done,S121
+EW_CLAIM2,2026-12-12,KSA,Trade,"Houthis claim strikes on Jeddah port and an East-West pumping station; claimed, not confirmed",,done,S191
 R8_QUAL,2026-12-14,KSA,Tender,Round 8 developers qualified for East Al-Amoah and Tumair solar and one wind site,R8_GW,done,S119
+RED_SEA,2026-12-29,KSA,Trade,"Houthis claim a strike east of Yanbu and tell ships to leave Saudi Red Sea ports; claimed, not confirmed",,done,S190
 ASOF,2026-12-31,,,Analysis cut-off,,,
 TARIFF_EFF,2027-01,KSA,Regulation,Revised Saudi electricity tariffs take effect,,planned,S96
 OMN_SINAW,2027-01,Oman,Tender,Bids due for Sinaw solar after an extension,,planned,S146
