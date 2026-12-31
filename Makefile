@@ -20,12 +20,12 @@ model:
 	soffice --headless --calc --convert-to xlsx --outdir build $(MODEL) >/dev/null
 	mv build/$(notdir $(MODEL)) $(MODEL)
 
+# build_map draws docs/map.png and docs/waterfall.png; both read the recalculated workbook.
 deck:
 	uv run python -m nrep.build_map
 	uv run python -m nrep.build_deck
 	soffice --headless --convert-to pdf --outdir deck deck/NREP_Tariff_Replicability.pptx >/dev/null
 	soffice --headless --convert-to pdf --outdir onepager onepager/NREP_onepager.pptx >/dev/null
-	pdftoppm -f 15 -l 15 -r 110 -png -singlefile deck/NREP_Tariff_Replicability.pdf docs/waterfall
 
 # The web case page reads JSON exported from the recalculated workbook; Vercel builds web/ only.
 site:
