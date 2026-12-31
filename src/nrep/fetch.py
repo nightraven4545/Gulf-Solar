@@ -184,8 +184,8 @@ SCENES = [  # file, subject, title, lat, lon, width km, height km, pixel width, 
     ("s2-MANAH-wide.jpg", "manah-wide", "Manah I and II solar plants", 22.6085, 57.6714, 8, 4.5, 1280,
      "S2B_MSIL2A_20261215T064259_R120_T40QEL_20261215T101109",
      "Satellite view of the Manah I and II solar plants: two dark blocks of tracker rows of similar size, side by side with one service road between them"),
-    # No published address was found for the Sohar polysilicon plant. This is the one large process plant that
-    # rose inside the Sohar free zone between the two dates, which fits the reported 22-month build (S207).
+    # The Sohar polysilicon plant: Google Maps places three United Solar listings on the northern edge of this
+    # block (31 December 2026), which rose between the two dates, as the reported 22-month build would.
     ("s2-SOHAR-2023.jpg", "sohar-before", "Sohar free zone before the polysilicon plant", 24.4398, 56.5363, 4, 3, 640,
      "S2B_MSIL2A_20230329T064629_R020_T40RDN_20240823T165234",
      "Satellite view of the Sohar free zone in March 2023: a small solar field beside empty gravel ground"),

@@ -589,7 +589,7 @@ export default function Page() {
             <div className="before-after">
               <Photo file="s2-SOHAR-2023.jpg" caption="Sohar free zone, March 2023: open ground beside a small solar field." />
               <Photo file="s2-SOHAR.jpg"
-                caption={`The same ground in December 2026, with the polysilicon plant that could feed ${gulf[0].operating} GW of modules a year at full output. No address is published; the match rests on the free zone and the build dates.`} />
+                caption={`The same ground in December 2026, with the polysilicon plant that could feed ${gulf[0].operating} GW of modules a year at full output. Google Maps lists United Solar at the block's northern edge, and the build dates fit.`} />
             </div>
           </div>
         </section>
