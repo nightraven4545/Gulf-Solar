@@ -113,7 +113,7 @@ def case(m):
              ("Widen the bidder pool", "Lets strategic sponsors price below commercial returns", cases[3] - cases[4],
               "Masdar, ACWA, EDF, KEPCO, SPIC, Jinko Power", ", ".join(t["Lead sponsor"] for t in omn_pv))]
 
-    r7 = [x for x in m.rows("R7_TABLE") if x[0]]
+    r7 = [x for x in m.rows("RND7_TABLE") if x[0]]
     round_of = {t["ID"]: t["Round"] for t in tr}
     srcs = {s["id"]: s for s in rows("sources.csv")}
     # The date of the first source behind an input, so a price is labelled with when it was quoted
@@ -184,14 +184,14 @@ def case(m):
         "whtbt": {"waccs": m.rows("WHTBT")[0][1:], "lives": [[int(x[0])] + x[1:] for x in m.rows("WHTBT")[1:]],
                   "hurdle": m["WACC_KSA_AWARD"], "mw": najran["MWac"]},
         "bridge": [{"name": k, "value": v} for k, v in wf.items()],
-        "round7": {"round": round_of[r7[0][0]], "rates": {"low": m["R7_RATE_LO"], "mid": m["R7_RATE_MID"], "high": m["R7_RATE_HI"]},
-                   "midAvg": m["R7_MID_AVG"], "r6": [min(r6), max(r6)],
+        "round7": {"round": round_of[r7[0][0]], "rates": {"low": m["RND7_RATE_LO"], "mid": m["RND7_RATE_MID"], "high": m["RND7_RATE_HI"]},
+                   "midAvg": m["RND7_MID_AVG"], "r6": [min(r6), max(r6)],
                    "bidsClosed": next(e["date"] for e in road if e["id"] == "R7_BIDS"),
-                   "made": str(next(x[7] for x in m.rows("SCORECARD") if x[8] == "R7")), "capex": m["R7_CAPEX"],
+                   "made": str(next(x[7] for x in m.rows("SCORECARD") if x[8] == "R7")), "capex": m["RND7_CAPEX"],
                    "r6Error": {"average": m["BT_R6_ERR"], "site": m["BT_R6_MAE"], "worst": max(abs(x[4]) for x in m.rows("BT_R6"))},
                    # The frozen method rerun on today's inputs, so the calculator can be tested against it. Not the forecast.
-                   "live": {"rates": {"low": m["R7_LIVE_RATE_LO"], "mid": m["R7_LIVE_RATE_MID"], "high": m["R7_LIVE_RATE_HI"]},
-                            "sites": [{"id": x[0], "energy": x[3], "low": x[4], "mid": x[5], "high": x[6]} for x in m.rows("R7_LIVE")]},
+                   "live": {"rates": {"low": m["RND7_LIVE_RATE_LO"], "mid": m["RND7_LIVE_RATE_MID"], "high": m["RND7_LIVE_RATE_HI"]},
+                            "sites": [{"id": x[0], "energy": x[3], "low": x[4], "mid": x[5], "high": x[6]} for x in m.rows("RND7_LIVE")]},
                    "sites": [{"id": x[0], "project": x[1], "region": region[x[0]], "mw": x[2], "energy": x[3],
                               "low": x[4], "mid": x[5], "high": x[6]} for x in r7]},
         "oman": {"cases": [{"label": s[0], "value": s[16]} for s in scen], "gasPrice": m["OMN_GAS"], "heatRate": m["OMN_HR"],

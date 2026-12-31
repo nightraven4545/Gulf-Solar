@@ -96,7 +96,7 @@ OMN_REPO,Drivers,Central Bank of Oman repo rate,0.0475,0.0475,0.0475,per yr,Repo
 HORMUZ_MBD,Drivers,Oil flows through the Strait of Hormuz (Aug 2026),7.6,7.6,7.6,mb/d,Reported,S77,IEA: 13.1 mb/d below pre-war
 HORMUZ_BYPASS_MBD,Drivers,Hormuz losses offset by bypass routes,2.8,2.8,2.8,mb/d,Reported,S77,IEA: average since the conflict began
 EW_PIPE_MBD,Drivers,East-West crude pipeline capacity,7,5.8,7,mb/d,Reported,S78;S105,"Full capacity; 5.8 mb/d on 6 October after the September attacks, which shut the line for several weeks"
-R8_GW,Roadmap,Saudi Round 8 (solar and wind),3.2,3.2,3.2,GW,Reported,S94,1.9 GW PV and 1.3 GW wind; RFQ November 2026
+RND8_GW,Roadmap,Saudi Round 8 (solar and wind),3.2,3.2,3.2,GW,Reported,S94,1.9 GW PV and 1.3 GW wind; RFQ November 2026
 BESS_G1_GW,Roadmap,First SPPC battery group (power),2,2,2,GW,Reported,S46,Four 500 MW / 2 GWh projects; energy in BESS_R1_GWH
 BESS_G2_GW,Roadmap,Second SPPC battery group (power),3,3,3,GW,Reported,S47;S95,Six 500 MW / 2 GWh projects; energy in BESS_R2_GWH
 PIF_ACWA_GW,Roadmap,PIF-track portfolio signed with ACWA Power and Badeel (2025),15,15,15,GW,Reported,S15;S16,12 GW PV and 3 GW wind; financial close December 2025

@@ -31,7 +31,7 @@
 | Najran's return at the disclosed cost | 1.1% a year, unlevered, against 5.25% cost of debt | `IRR_NAJRAN`, `KD_KSA` |
 | Cost before any return | 1.00 ¢/kWh | Value_chain tab |
 | What a bid priced today needs | 1.18 ¢ (1.16 with normal shipping, 1.21 with Hormuz closed) | `DRV_R8_NOW`, Drivers tab |
-| Round 7 forecast, capacity-weighted | 1.23 ¢ | `R7_MID_AVG`, Forecast tab |
+| Round 7 forecast, capacity-weighted | 1.23 ¢ | `RND7_MID_AVG`, Forecast tab |
 | Oman today and with Saudi-style design | 2.35 ¢ and 1.83 ¢ | `OMN_CASE1`, `OMN_CASE3` |
 | Cost of each Moody's notch for Oman | 0.036 ¢; Saudi-grade support saves 0.215 ¢, about USD 50m a year | Credit tab |
 | What Nama PWP paid for power in 2025 | 4.34 ¢/kWh, four times Najran's tariff | `NAMA_AVG_C`, Trade tab |

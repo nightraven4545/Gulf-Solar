@@ -1144,7 +1144,7 @@ def build(out=OUT):
     for i, (label, f) in enumerate(rates_r7):
         put(ws, f"A{5 + i}", label)
         put(ws, f"B{5 + i}", f, fmt=PCT2, fill=FILL_OUT)
-    for i, k in enumerate(("R7_LIVE_RATE_LO", "R7_LIVE_RATE_MID", "R7_LIVE_RATE_HI")):
+    for i, k in enumerate(("RND7_LIVE_RATE_LO", "RND7_LIVE_RATE_MID", "RND7_LIVE_RATE_HI")):
         bk.name(k, f"Forecast!$B${5 + i}")
     header(ws, 9, ["ID", "Project", "MWac", "Energy kWh/kWac", "Case", "Return", "q energy", "PV factor energy", "q O&M",
                    "PV factor O&M", "Dep. annuity", "Tax shield", "Capex USD/kWac", "Tariff (USc)"])
@@ -1169,7 +1169,7 @@ def build(out=OUT):
         put(ws, f"M{r}", "=CX_DISCLOSED_2025", F_LINK, NUM0)
         put(ws, f"N{r}", f"=100*(M{r}*(1-L{r})+(1-TAX_KSA)*OPEX*J{r})/((1-TAX_KSA)*D{r}*H{r})", fmt=CENTS, fill=FILL_OUT)
     parity = f_top + len(calc) - 1
-    bk.name("R7_PARITY", f"Forecast!$N${parity}")
+    bk.name("RND7_PARITY", f"Forecast!$N${parity}")
     s_top = parity + 3
     put(ws, f"A{s_top - 1}", "The same method on today's inputs, by site (USc/kWh)", bold=True)
     header(ws, s_top, ["ID", "Project", "MWac", "Energy kWh/kWac", "Low", "Mid", "High"])
@@ -1182,12 +1182,12 @@ def build(out=OUT):
         for j, c in enumerate("EFG"):
             put(ws, f"{c}{r}", f"=N{src + j}", fmt=CENTS, fill=FILL_OUT)
     s_bot = s_top + len(sites)
-    bk.name("R7_LIVE", f"Forecast!$A${s_top + 1}:$G${s_bot}")
+    bk.name("RND7_LIVE", f"Forecast!$A${s_top + 1}:$G${s_bot}")
     put(ws, f"A{s_bot + 1}", "Round 7, weighted by MW")
     for c in "EFG":
         put(ws, f"{c}{s_bot + 1}", f"=SUMPRODUCT($C${s_top + 1}:$C${s_bot},{c}{s_top + 1}:{c}{s_bot})/SUM($C${s_top + 1}:$C${s_bot})",
             fmt=CENTS, fill=FILL_OUT)
-    bk.name("R7_LIVE_MID", f"Forecast!$F${s_bot + 1}")
+    bk.name("RND7_LIVE_MID", f"Forecast!$F${s_bot + 1}")
 
     k2 = "AL_KAMIL1"  # Al Kamil II sits beside Al Kamil I
     put(ws, f"A{s_bot + 4}", "Al Kamil II (1 GW, Oman): the working behind its dated row", bold=True)
@@ -1217,13 +1217,13 @@ def build(out=OUT):
         put(ws, f"N{r}", f'=IF(J{r}="","",AND(J{r}>=E{r},J{r}<=G{r}))')
     bk.name("SCORECARD", f"Forecast!$A${f0 + 1}:$T${f0 + len(fc)}")
     f1, f2 = f0 + 1, f0 + sum(x["round"] == "R7" for x in fc)
-    bk.name("R7_TABLE", f"Forecast!$A${f1}:$G${f2}")
-    for k, c in zip(("R7_RATE_LO", "R7_RATE_MID", "R7_RATE_HI", "R7_CAPEX"), "PQRO"):
+    bk.name("RND7_TABLE", f"Forecast!$A${f1}:$G${f2}")
+    for k, c in zip(("RND7_RATE_LO", "RND7_RATE_MID", "RND7_RATE_HI", "RND7_CAPEX"), "PQRO"):
         bk.name(k, f"Forecast!${c}${f1}")
     r = f0 + len(fc) + 2
     for i, (name, label, f) in enumerate([
-            ("R7_MID_AVG", "Round 7 as frozen, weighted by MW", f"=SUMPRODUCT(C{f1}:C{f2},F{f1}:F{f2})/SUM(C{f1}:C{f2})"),
-            ("R7_LO_MIN", "Lowest site forecast", f"=MIN(E{f1}:E{f2})"), ("R7_HI_MAX", "Highest site forecast", f"=MAX(G{f1}:G{f2})")]):
+            ("RND7_MID_AVG", "Round 7 as frozen, weighted by MW", f"=SUMPRODUCT(C{f1}:C{f2},F{f1}:F{f2})/SUM(C{f1}:C{f2})"),
+            ("RND7_LO_MIN", "Lowest site forecast", f"=MIN(E{f1}:E{f2})"), ("RND7_HI_MAX", "Highest site forecast", f"=MAX(G{f1}:G{f2})")]):
         put(ws, f"A{r + i}", label)
         put(ws, f"F{r + i}", f, fmt=CENTS, fill=FILL_OUT)
         bk.name(name, f"Forecast!$F${r + i}")
@@ -1314,7 +1314,7 @@ def build(out=OUT):
            "=DRV_RATE_MOVE*(GEAR_WACC*(1-TAX_KSA)+1-GEAR_WACC)", PCT2),
           ("DRV_RATE_OMN", "Added to Oman's cost of debt: 10-yr swap, December 2025 to 2026", "=BASE_RATE-SWAP10_DEC25", PCT2),
           ("DRV_R7_E", "Round 7 sites, MW-weighted energy (kWh/kWac)",
-           "=SUMPRODUCT(INDEX(R7_LIVE,0,3),INDEX(R7_LIVE,0,4))/SUM(INDEX(R7_LIVE,0,3))", NUM0),
+           "=SUMPRODUCT(INDEX(RND7_LIVE,0,3),INDEX(RND7_LIVE,0,4))/SUM(INDEX(RND7_LIVE,0,3))", NUM0),
           ("DRV_FED", "Memo: US fed funds upper bound", "=FED_UPPER", PCT2),
           ("DRV_SAMA", "Memo: SAMA repo rate", "=SAMA_REPO", PCT2),
           ("DRV_CBO", "Memo: Central Bank of Oman repo rate", "=OMN_REPO", PCT2)]
@@ -1855,7 +1855,7 @@ def build(out=OUT):
         (17, "=ABS(VC_TOTAL-INDEX(Engine!$U:$U,MATCH(\"NAJRAN\",Engine!$A:$A,0)))<0.000001"),
         (18, ("=SUMPRODUCT(--ISERROR(Impact!A4:D36))+SUMPRODUCT(--ISERROR(Value_chain!A4:H60))"
              "+SUMPRODUCT(--ISERROR(Changes!A4:E40))=0")),
-        (19, "=ABS(R7_PARITY-T_NAJRAN)<0.000001"),
+        (19, "=ABS(RND7_PARITY-T_NAJRAN)<0.000001"),
     ]
     labels = {6: "Sensitivity base equals Engine required tariff for Najran",
               7: "Bridge start reproduces IRENA's USD 44/MWh", 8: "Bridge end reproduces Najran's real-equivalent tariff",
@@ -1963,7 +1963,7 @@ def build(out=OUT):
         ("Value of that oil vs tariff paid (x)", "=IMP_OP_RATIO", "0.0x"),
         ("Najran cost before financing and tax (USc/kWh)", "=VC_PRE_FIN", CENTS),
         ("Oman gas price at which solar matches gas, case 1 (USD/MMBtu)", "=OMN_BE_GAS1", "0.00"),
-        ("Round 7 forecast made 19 November 2026, MW-weighted (USc/kWh)", "=R7_MID_AVG", CENTS),
+        ("Round 7 forecast made 19 November 2026, MW-weighted (USc/kWh)", "=RND7_MID_AVG", CENTS),
         ("Oman with GW-scale tenders and 25-yr PPAs (USc/kWh)", "=OMN_CASE3", CENTS),
         ("The same with credit cover, net of its fee (USc/kWh)", "=OMN_CASE4", CENTS),
         ("Share of simulated cases where Oman today beats gas fuel", "=INDEX(UNC_MARGIN1,1,7)", PCT),

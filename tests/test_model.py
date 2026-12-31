@@ -56,6 +56,12 @@ def test_committed_model_matches_build(tmp_path):
                     assert norm(shipped[ws.title][c.coordinate].value) == norm(c.value), (ws.title, c.coordinate)
 
 
+def test_excel_accepts_every_defined_name():
+    """Excel rejects the whole file if one name can be read as a cell (AB12) or a row or column (R7_X). LibreOffice does not mind."""
+    names = load_workbook(MODEL).defined_names
+    assert not [n for n in names if re.match(r"(?i)[rc]\d|[rc]{1,2}$|[a-z]{1,3}\d+$", n)]
+
+
 def test_no_hardcoded_numbers_in_calc_tabs():
     allowed = {"0", "0.01", "0.00001", "1", "2", "3", "4", "6", "8", "10", "12", "100", "365", "1000", "8760", "1000000", "2024", "2025",
                "0.000001", "0.001"}
