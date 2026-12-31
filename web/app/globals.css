@@ -306,8 +306,8 @@ h1 {
 .flow { --made: var(--amber); --built: var(--blue); --run: var(--teal); --owned: var(--ink); font-family: var(--sans); font-size: 14px; line-height: 1.4; }
 .fl-bar { display: flex; gap: 2px; margin: 8px 0 20px; }
 .fl-bar span { flex-basis: 0; min-width: 0; height: 30px; padding: 0 10px; border-radius: 3px; color: #fff; font-weight: 650; line-height: 30px; }
-.fl-bar .made { margin: 0; background: #a86506; } .fl-bar .built { background: var(--built); } .fl-bar .run { background: #137a6d; } .fl-bar .owned { background: var(--owned); }
-.flow .made { margin-top: 28px; }
+.fl-bar .made { background: #a86506; } .fl-bar .built { background: var(--built); } .fl-bar .run { background: #137a6d; } .fl-bar .owned { background: var(--owned); }
+.flow section.made { margin-top: 28px; }
 .flow h4 { display: flex; align-items: center; gap: 8px; font-weight: 650; font-size: 16px; margin: 0 0 12px; }
 .flow h4 i { width: 12px; height: 12px; border-radius: 2px; }
 .made h4 i { background: #a86506; } .built h4 i { background: var(--built); } .run h4 i { background: #137a6d; } .owned h4 i { background: var(--owned); }

@@ -223,11 +223,11 @@ export function TariffHeat({ blocks }: { blocks: Block[] }) {
   return (
     <Chart minHeight={420} render={(w, C) => {
       const sm = narrow(w);
-      const px = (w - 48) / 24;
+      const px = (w - 62) / 24;
       const vs = blocks.map((b) => b.value), [lo, hi] = [Math.min(...vs), Math.max(...vs)];
       const dark = (v: number) => (v - lo) / (hi - lo) > 0.6;
       return Plot.plot({
-        width: w, height: 32 * months.length + 44, marginLeft: 40, marginRight: 8, marginTop: 26, marginBottom: 18, style,
+        width: w, height: 32 * months.length + 44, marginLeft: 40, marginRight: 22, marginTop: 26, marginBottom: 18, style,
         x: { domain: [0, 24], ticks: sm ? [0, 6, 12, 18, 24] : [0, 3, 6, 9, 13, 16, 19, 22, 24], tickFormat: (h: number) => `${String(h % 24).padStart(2, "0")}:00`, axis: "top", tickSize: 0, label: null },
         y: { domain: months, label: null, tickSize: 0 },
         color: { type: "linear", domain: [lo, hi], range: [C.teal0, C.teal2], interpolate: "hcl" },
