@@ -10,13 +10,13 @@
 - Najran costs about 1.03 cents per kWh to build and run before any return. The bid leaves 0.07 cents for lenders, equity and tax, against 0.64 cents at a commercial hurdle. At the average disclosed 2025 cost the project returns 1.0% a year before leverage.
 - Priced today, a Saudi bid at Najran's return needs about 1.30 cents: 1.26 with normal shipping through the Strait of Hormuz and 1.32 with the strait closed for the whole build.
 - At its first large solar plant, Ibri II, Oman already got a Saudi-style thin return. Filed accounts imply 2.29 cents per kWh, 38% below what a commercial return needs there. That is one plant awarded in 2019; if it runs 30 years it returns 3.2%.
-- What Oman lacks is Saudi contract design. At commercial returns its solar needs 2.75 cents today (P10 to P90 2.67 to 3.25) against 2.61 cents of gas fuel. 1 GW lots with 25-year contracts take it to 2.09 cents (2.01 to 2.45), and to 2.46 cents even if large plants save nothing on O&M.
+- What Oman lacks is Saudi contract design. At commercial returns its solar needs 2.75 cents today (P10 to P90 2.67 to 3.25) against 2.61 cents of gas fuel. 1 GW lots with 25-year contracts take it to 2.09 cents (2.01 to 2.45), and to 2.46 cents if large plants save nothing on O&M. Solar beats gas in 99.5% of simulated draws with that design, or 81% without the O&M saving.
 - Scale and contract length are worth about USD 151m a year (89 to 237) on the 23 TWh of 2031 solar that Nama PWP has not yet contracted. It has already begun 1 GW lots; contract length alone is worth about USD 28m.
 - With scale and tenor, Oman's solar stays under gas fuel until 20% of its output is curtailed.
 - Each Moody's notch between Saudi Arabia's and Oman's sovereign ratings adds about 0.036 cents to Oman's solar tariff. Multilateral credit cover would save 0.09 cents after an illustrative fee.
 - Saudi Arabia added 5.8 GW of renewables in 2025 and needs 17.5 GW a year to reach 100 GW by 2030.
 - Nama PWP paid an average 4.34 cents per kWh for power in its latest annual report, 4.0 times Najran's tariff.
-- The 17.8 GW of Saudi solar now running frees about 167 thousand barrels a day of crude and fuel oil, worth USD 5.0bn a year against USD 0.78bn of tariffs.
+- The 17.8 GW of Saudi solar that KAPSARC counts as installed (August 2026) would free about 167 thousand barrels a day of crude and fuel oil over a full year, worth USD 5.0bn against USD 0.78bn of tariffs. That count includes every plant due in 2026, so some may not be running yet.
 
 ## Links
 

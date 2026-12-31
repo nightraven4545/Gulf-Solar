@@ -8,7 +8,6 @@ import shutil
 from pathlib import Path
 
 from nrep.build_deck import DECK, MODEL, ONEPAGER, Model
-from nrep.lcoe import lcoe
 
 ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / "data"
@@ -43,6 +42,8 @@ UNCERTAINTY = {
     "gas": "Gas fuel cost, regulated price",
     "todayBeatsGas": "Gas fuel cost less Oman today",
     "designBeatsGas": "Gas fuel cost less Oman with scale and tenor",
+    "noOmGain": "Oman with scale and tenor, if O&M stays at the 500 MW level",
+    "noOmGainBeatsGas": "Gas fuel cost less that",
     "designBeatsSpot": "2025 spot price less Oman with scale and tenor",
     "saveDesign": "Saving from scale and tenor on uncontracted 2031 solar",
     "saveCredit": "Saving from credit cover, net of its fee",
@@ -54,11 +55,6 @@ def uncertainty(m):
     by = {x[0]: x for x in m.rows("UNC_TABLE")}
     return {k: {"base": by[n][2], "low": by[n][3], "mid": by[n][4], "high": by[n][5], "above0": by[n][8]}
             for k, n in UNCERTAINTY.items()}
-
-
-def omn_tariff(s, opex=None):
-    """US cents per kWh of a row of OMN_CASES, optionally at another O&M cost."""
-    return 100 * lcoe(s[1], s[2], s[3] if opex is None else opex, s[12], int(s[10]), s[4], s[5], s[9], int(s[11]))
 
 
 def case(m):
@@ -87,10 +83,10 @@ def case(m):
          "energy": najran["Energy kWh/kWac"], "tax": m["TAX_KSA"], "years": int(najran["PPA yrs"]),
          "dep": int(m["DEP_YEARS"]), "wacc": m["IRR_NAJRAN"], "expected": m["T_NAJRAN"]},
     ]
-    # The two stress cases swap O&M between today's plant size and GW scale. The workbook has no cell for them,
-    # so they come from the same engine and the workbook's own inputs.
+    # Tests of the headline: O&M swapped between plant sizes, and today's module price and freight added
     om_small, om_large = scen[0][3], scen[2][3]
-    stress = {"designNoOmGain": omn_tariff(scen[2], om_small), "todayLowOm": omn_tariff(scen[0], om_large),
+    stress = {"designNoOmGain": m["OMN_CASE3_OM"], "todayLowOm": m["OMN_CASE1_OM"],
+              "todayNow": m["DRV_OMN1_NOW"], "designNowNoOm": m["DRV_OMN3_NOW_OM"], "omRange": [m["OPEX_LO"], m["OPEX_HI"]],
               "omSmall": om_small, "omLarge": om_large,
               "todayIbriYield": next(x[2] for x in m.rows("OMN_TORNADO") if x[0] == "Yield factor")}
     for key, label, s, om, want in (
@@ -230,7 +226,7 @@ def case(m):
             "mix": keyed(m, "OMN_MIX", ("year", "solar", "wind", "rtc", "gas", "printed", "counted")),
             "bst": {"bands": [{"name": n, "hours": h} for n, h in zip(*(x[2:] for x in m.rows("OMN_BST")[:2]))],
                     "months": [x[2:] for x in m.rows("OMN_BST")[2:]]},
-            "ksaBuilt": m["KSA_RE_INSTALLED"], "ksaBuilding": m["KSA_RE_DEV"],
+            "ksaBuilt": m["KSA_RE_INSTALLED"], "ksaBuilding": m["KSA_RE_DEV"], "ksaDue": m["KSA_COMMISSION_2026"],
         },
         "credit": {
             "matrix": keyed(m, "RISK_MATRIX", ("risk", "market", "buyer", "sponsor", "lender", "government", "mechanism")),
@@ -389,13 +385,13 @@ def llms(c):
 - Najran costs about {h['preFin']:.2f} cents per kWh to build and run before any return. The bid leaves {h['left']:.2f} cents for lenders, equity and tax, against {h['required'] - h['preFin']:.2f} cents at a commercial hurdle. At the average disclosed 2025 cost the project returns {h['irr']:.1%} a year before leverage.
 - Priced today, a Saudi bid at Najran's return needs about {dr['r8Now']:.2f} cents: {calm:.2f} with normal shipping through the Strait of Hormuz and {shut:.2f} with the strait closed for the whole build.
 - At its first large solar plant, Ibri II, Oman already got a Saudi-style thin return. Filed accounts imply {bt['implied']:.2f} cents per kWh, {-bt['gapPpa']:.0%} below what a commercial return needs there. That is one plant awarded in 2019; if it runs 30 years it returns {u['ibriIrr30']['base']:.1%}.
-- What Oman lacks is Saudi contract design. At commercial returns its solar needs {h['omanCommercial']:.2f} cents today (P10 to P90 {u['today']['low']:.2f} to {u['today']['high']:.2f}) against {h['gas']:.2f} cents of gas fuel. 1 GW lots with 25-year contracts take it to {h['omanDesign']:.2f} cents ({u['design']['low']:.2f} to {u['design']['high']:.2f}), and to {st['designNoOmGain']:.2f} cents even if large plants save nothing on O&M.
+- What Oman lacks is Saudi contract design. At commercial returns its solar needs {h['omanCommercial']:.2f} cents today (P10 to P90 {u['today']['low']:.2f} to {u['today']['high']:.2f}) against {h['gas']:.2f} cents of gas fuel. 1 GW lots with 25-year contracts take it to {h['omanDesign']:.2f} cents ({u['design']['low']:.2f} to {u['design']['high']:.2f}), and to {st['designNoOmGain']:.2f} cents if large plants save nothing on O&M. Solar beats gas in {u['designBeatsGas']['above0']:.1%} of simulated draws with that design, or {u['noOmGainBeatsGas']['above0']:.0%} without the O&M saving.
 - Scale and contract length are worth about USD {o['designValue']:.0f}m a year ({u['saveDesign']['low']:.0f} to {u['saveDesign']['high']:.0f}) on the {o['openTwh2031']:.0f} TWh of 2031 solar that Nama PWP has not yet contracted. It has already begun 1 GW lots; contract length alone is worth about USD {o['moves'][1]['usdm']:.0f}m.
 - With scale and tenor, Oman's solar stays under gas fuel until {c['system']['gasLimit']:.0%} of its output is curtailed.
 - Each Moody's notch between Saudi Arabia's and Oman's sovereign ratings adds about {cr['perNotch']:.3f} cents to Oman's solar tariff. Multilateral credit cover would save {cr['supportNet']:.2f} cents after an illustrative fee.
 - Saudi Arabia added {ksa['achieved']:.1f} GW of renewables in 2025 and needs {ksa['needed']:.1f} GW a year to reach {ksa['value']:.0f} GW by {ksa['year']}.
 - Nama PWP paid an average {nama['avgC']:.2f} cents per kWh for power in its latest annual report, {nama['xNajran']:.1f} times Najran's tariff.
-- The {op['gw']:.1f} GW of Saudi solar now running frees about {op['kbd']:.0f} thousand barrels a day of crude and fuel oil, worth USD {op['value']:.1f}bn a year against USD {op['cost']:.2f}bn of tariffs.
+- The {op['gw']:.1f} GW of Saudi solar that KAPSARC counts as installed (August 2026) would free about {op['kbd']:.0f} thousand barrels a day of crude and fuel oil over a full year, worth USD {op['value']:.1f}bn against USD {op['cost']:.2f}bn of tariffs. That count includes every plant due in 2026, so some may not be running yet.
 
 ## Links
 

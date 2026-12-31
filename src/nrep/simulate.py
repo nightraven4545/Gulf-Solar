@@ -28,6 +28,8 @@ OUTPUTS = [
     ("GAS", "Gas fuel cost, regulated price", "USc/kWh", "OMN_AVOIDED_GAS", False),
     ("MARGIN1", "Gas fuel cost less Oman today", "USc/kWh", "OMN_AVOIDED_GAS-OMN_CASE1", True),
     ("MARGIN3", "Gas fuel cost less Oman with scale and tenor", "USc/kWh", "OMN_AVOIDED_GAS-OMN_CASE3", True),
+    ("CASE3_OM", "Oman with scale and tenor, if O&M stays at the 500 MW level", "USc/kWh", "OMN_CASE3_OM", False),
+    ("MARGIN3_OM", "Gas fuel cost less that", "USc/kWh", "OMN_AVOIDED_GAS-OMN_CASE3_OM", True),
     ("SPOT3", "2025 spot price less Oman with scale and tenor", "USc/kWh", "OMN_SPOT-OMN_CASE3", True),
     ("SAVE_DESIGN", "Saving from scale and tenor on uncontracted 2031 solar", "USD m a year",
      "(OMN_CASE1-OMN_CASE3)*OMN_OPEN_TWH_2031*10", True),
@@ -77,6 +79,7 @@ def headlines(a, s):
     c1 = oman(a["OMN_CAPEX"], a["OMN_OPEX"], 20, spread, crp)
     c3 = oman(a["CAPEX"], a["OPEX"], 25, spread, crp)
     c4 = oman(a["CAPEX"], a["OPEX"], 25, a["GUAR_FEE"], a["GUAR_FEE"])
+    c3_om = oman(a["CAPEX"], a["OMN_OPEX"], 25, spread, crp)
     gas, open_twh = a["OMN_GAS"] * a["OMN_HR"] / 10, a["OMN_SOLAR_TWH_2031"] - a["OMN_CONTRACTED_GW"] * e / 1000
 
     price = a["IBRI2_REV_2025"] / a["FX_SAR"] / a["IBRI2_GWH_2025"]
@@ -87,6 +90,7 @@ def headlines(a, s):
     full = a["KSA_SOLAR_INSTALLED"] * s["ksa"] * a["YIELD_CAL_RANGE"] / 1000 * per_twh
     return {"NAJ_IRR": naj, "NAJ_SPREAD": naj - a["SWAP10_DEC25"] - a["MARGIN"], "BT_IRR_PPA": ibri(15), "BT_IRR_LIFE": ibri(30),
             "OMN_CASE1": c1, "OMN_CASE3": c3, "OMN_CASE4": c4, "GAS": gas, "MARGIN1": gas - c1, "MARGIN3": gas - c3,
+            "CASE3_OM": c3_om, "MARGIN3_OM": gas - c3_om,
             "SPOT3": a["OMN_SMP_2025"] / a["FX_OMR"] / 10 - c3, "SAVE_DESIGN": (c1 - c3) * open_twh * 10,
             "SAVE_CREDIT": (c3 - c4) * open_twh * 10, "KBD": pool * (1 - exp(-a["LIQ_SHARE"] * full / pool))}
 

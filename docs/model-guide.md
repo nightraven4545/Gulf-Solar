@@ -154,6 +154,16 @@ The cases are cumulative and run in the order Nama PWP controls them:
 | 5. Plus a Najran-style sponsor return | 1.196 | 0.800 | up to 181 |
 
 - **Scale** cuts capex from USD 570 to 520 per kWac and O&M from USD 17 to 8. Two thirds of the step is O&M: with O&M left at 17 the case is 2.571 (`OMN_CASE2_CAPEX`). Nama PWP's 2026-2032 statement already plans ten 1 GW lots, so this move is under way.
+- **Tests of the headline.** Two cells swap O&M between plant sizes; two on `Drivers` add today's module price and freight (USD 49/kWac), which the cases leave out.
+
+| Test (gas fuel is 2.61) | Cents | Cell |
+|---|---|---|
+| Case 3, if O&M stays at USD 17 | 2.457 | `OMN_CASE3_OM` |
+| Case 1, if O&M were already USD 8 | 2.394 | `OMN_CASE1_OM` |
+| Case 1, at today's module price and freight | 2.931 | `DRV_OMN1_NOW` |
+| Case 3, at today's prices and with O&M still USD 17 | 2.564 | `DRV_OMN3_NOW_OM` |
+
+- So the design survives either test alone and only just survives both together. Add Manah II's weaker yield as well and it loses to gas.
 - **Credit** is a separate step because Nama PWP cannot grant it to itself. Moody's rates it level with Oman, so a state guarantee adds nothing. The instrument here is multilateral cover of the buyer's payments. Its fee, 0.92% a year, is MIGA's premium income over average exposure in the year to June 2024, charged on both debt and equity. Free cover would save 0.215 cents; after the fee 0.090 is left; at a fee of 1.56% nothing is left (`CR_FEE_MAX`).
 - **Savings** count only solar not yet under PPA. Five 500 MW plants already hold contracts, about 7.5 of the 30.1 TWh planned for 2031, which leaves 22.6 TWh. If the tenders already out (Sinaw and Al Kamil II) also keep their terms, the first three moves are worth USD 137m, not 171m.
 - Each move is the step between two cases, so they add up. A check tests it in cents and in dollars.
@@ -175,7 +185,7 @@ At commercial returns, Oman's solar on today's terms costs 0.14 cents more than 
 
 This tab answers why Saudi Arabia accepts the deal. Each MWh of solar lets an oil-fired plant burn less, and the oil can be exported.
 
-- Output: GW × average Saudi energy per kWac (3,030 kWh) gives 53.9 TWh a year for the 17.8 GW installed in August 2026 (KAPSARC) and 110.6 TWh for the 36.5 GW of utility PV contracted. These are full-year rates. Saudi renewables actually generated 24.7 TWh in 2025, when most of the fleet was not yet complete.
+- Output: GW × average Saudi energy per kWac (3,030 kWh) gives 53.9 TWh a year for the 17.8 GW KAPSARC counts as installed in August 2026 and 110.6 TWh for the 36.5 GW of utility PV contracted. These are full-year rates. KAPSARC's count equals the official end-2025 solar fleet (11.9 GW) plus all 5.9 GW due in 2026, so some of it may not be running yet. Saudi renewables actually generated 24.7 TWh in 2025, when most of the fleet was not yet complete.
 - Oil displaced: the first plants displace oil with 80% of their output (assumed). The share then falls as solar uses up the oil burned in daylight. That pool is 2025's 991 kb/d of crude and fuel oil, plus the 93 kb/d that 2025's renewables had already displaced, times 45% for daylight hours (assumed): 488 kb/d. With full displacement F and pool P, oil freed is P × (1 − exp(−0.8 × F / P)).
 - Result: 167 kb/d for the installed fleet, 17% of 2025 oil burn, and 281 kb/d for the contracted fleet, 28%. The average share is 65% and then 54%; the next plant after that would displace oil with only 34% of its output.
 - Value: barrels × (Brent USD 85 less a USD 3 discount) = USD 5.0bn a year against USD 0.78bn of tariffs, or 6.4 dollars of oil per dollar of tariff. For the contracted fleet the ratio falls to 5.3.
@@ -302,14 +312,15 @@ Solar saves fuel in daylight; it does not replace the gas plant needed at night.
 | Ibri II over 30 years | 3.2% | 3.0% | 3.4% | 3.8% |
 | Oman today (cents) | 2.75 | 2.67 | 2.92 | 3.25 |
 | Oman with scale and tenor | 2.09 | 2.01 | 2.21 | 2.45 |
-| The same with credit cover, net of its fee | 2.00 | 1.93 | 2.12 | 2.36 |
+| Scale and tenor, if large plants save nothing on O&M | 2.46 | 2.32 | 2.52 | 2.76 |
+| Scale and tenor with credit cover, net of its fee | 2.00 | 1.93 | 2.12 | 2.36 |
 | Gas fuel cost | 2.61 | 2.60 | 2.69 | 2.82 |
 | Gas less Oman today | −0.14 | −0.57 | −0.22 | +0.05 |
 | Gas less Oman with scale and tenor | +0.53 | +0.24 | +0.49 | +0.72 |
 | Saving from scale and tenor (USD m a year) | 151 | 89 | 158 | 237 |
 | Oil freed by the installed Saudi fleet (kb/d) | 167 | 136 | 164 | 188 |
 
-Oman today beats gas fuel in 15% of draws; with scale and tenor, in 99.5%. Najran's return never reaches its award-date cost of debt.
+Oman today beats gas fuel in 15% of draws; with scale and tenor, in 99.5%. The 99.5% draws large-plant O&M between USD 6 and 12; if O&M stays at the 500 MW level the share is 81% (`UNC_MARGIN3_OM`). Najran's return never reaches its award-date cost of debt.
 
 - Inputs are drawn independently. Module prices move Omani and Saudi capex together, so the saving's true range is probably narrower than shown.
 - Contract length and lot size are choices, not uncertainties, so they are not drawn.
@@ -355,6 +366,7 @@ Thirty-three tests, all of which must show TRUE. Rows 5 to 19: engine and cash-f
 
 - The Omani back-test is one plant, awarded in 2019. Its price is implied from accounts, and its O&M may include fees paid to the sponsor's own company.
 - The fall in O&M from USD 17 to 8 at GW scale rests on two plants in two countries. It is two thirds of the scale step.
+- Al Sadawi is about 440 km out of place in `data/tracker.csv`, so its yield is wrong. It feeds the average Saudi yield behind the oil figures. The PVGIS service is offline until 4 January 2027; the fix follows in v1.1.1.
 - Saudi yields rest on planned output, not meter readings. Omani yields rest on one full year from each of two plants, one of them probably not clean.
 - No merchant tail after the PPA in the engine. `Backtest` shows what 30 years would add.
 - Disclosed "total investment cost" may include development fees and EPC margins paid to sponsor affiliates. If so, the true build cost is lower, and part of the return sits outside the project company.

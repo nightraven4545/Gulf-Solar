@@ -801,7 +801,7 @@ def build(out=OUT):
 
     # Oman -------------------------------------------------------------
     ws = bk.sheet("Oman", "Replicability: could Nama PWP (Oman) reach a Saudi-style tariff?",
-                  "Same closed-form engine. Everything here is priced today (December 2026 swap). Oman's financing = KSA terms plus the sovereign spread and country risk premium gap (Damodaran, Jan 2026).",
+                  "Same closed-form engine, at today's rates (December 2026 swap) and base capex. Today's module price and freight come on top, on the Drivers tab. Oman's financing = KSA terms plus the sovereign spread and country risk premium gap (Damodaran, Jan 2026).",
                   widths=[58] + [11] * 16)
     ksa = list(BASE)
     ksa[1] = "=E_NAJRAN"
@@ -873,14 +873,19 @@ def build(out=OUT):
     bk.name("OMN_CASES", "Oman!$A$41:$Q$45")
     bk.name("OMN_WACC", "Oman!$M$41:$M$45")
     bk.name("OMN_MARKETS", "Oman!$A$5:$Q$6")
-    free, capex_only = list(credit), list(big)
+    free, capex_only, no_om, low_om = list(credit), list(big), list(scaled), list(omn)
     free[5], free[6], capex_only[2] = "=KD_KSA", "=EQ_HURDLE", "=OMN_OPEX"
+    no_om[2], low_om[2] = "=OMN_OPEX", "=OPEX"
     memo = scenario_table(ws, 47, [
         ("Memo: case 4 if the cover cost nothing", free),
         ("Memo: case 2 if O&M stays at the 500 MW level", capex_only),
+        ("Test: case 3 if O&M stays at the 500 MW level", no_om),
+        ("Test: case 1 if O&M were already at the GW level", low_om),
     ])
     bk.name("OMN_CASE4_FREE", memo["Memo: case 4 if the cover cost nothing"])
     bk.name("OMN_CASE2_CAPEX", memo["Memo: case 2 if O&M stays at the 500 MW level"])
+    bk.name("OMN_CASE3_OM", memo["Test: case 3 if O&M stays at the 500 MW level"])
+    bk.name("OMN_CASE1_OM", memo["Test: case 1 if O&M were already at the GW level"])
 
     put(ws, "A52", "Moves (each is the step between two cases, so they add up)", bold=True)
     header(ws, 53, ["Move", "USc/kWh saved", "USD m a year on uncontracted 2031 solar", "Who decides"])
@@ -935,9 +940,9 @@ def build(out=OUT):
     ws = bk.sheet("Impact", "Economic impact: what solar is worth to Saudi Arabia, and to Oman",
                   "Solar output at a full-year rate x heat rate / energy per barrel, times a liquids share that falls as solar uses up the oil burned in daylight. A saving against what would have burned, not a fall in recorded burn.",
                   widths=[74, 18, 18, 60])
-    header(ws, 4, ["Saudi Arabia", "Operating solar (Aug 2026)", "Contracted utility PV", "Logic"])
+    header(ws, 4, ["Saudi Arabia", "Installed solar (KAPSARC, Aug 2026)", "Contracted utility PV", "Logic"])
     imp = [
-        ("Capacity (GW)", "=KSA_SOLAR_INSTALLED", "=KSA_PV_AWARDED_GW", "0.0", "KAPSARC; tracker total"),
+        ("Capacity (GW)", "=KSA_SOLAR_INSTALLED", "=KSA_PV_AWARDED_GW", "0.0", "KAPSARC; tracker total. Its count equals the official end-2025 solar fleet plus all 5.9 GW due in 2026, so part of it may not be running yet"),
         ("Output (TWh/yr)", "={c}5*E_REF/1000", "={c}5*E_REF/1000", "0.0", "GW x average Saudi energy per kWac"),
         ("Oil displaced (million bbl/yr)", "={c}8*365/1000", None, "0.0", "Crude and fuel oil"),
         ("Oil displaced (kb/d)", "=IMP_POOL*(1-EXP(-LIQ_SHARE*{c}6*HR_OIL/BBL_MMBTU*1000/365/IMP_POOL))", None, NUM0,
@@ -1234,7 +1239,7 @@ def build(out=OUT):
     extents = {"Forecast": f"A4:T{fc_bot}"}  # tab -> used range, for the error check
 
     # Credit -----------------------------------------------------------
-    ws = bk.sheet("Credit", "Credit: the buyer's rating moves Oman's tariff more than any single cost lever",
+    ws = bk.sheet("Credit", "Credit: closing the rating gap would save Oman less than plant scale does, and a cover fee would take more than half of it",
                   "Who carries each risk under a Gulf solar PPA, the ratings behind the buyer, and Oman case 3 (GW-scale, 25-yr PPA) re-priced "
                   "at every notch from Saudi Arabia's Aa3 to one notch below Oman.",
                   widths=[16, 10, 10, 10, 10, 11, 10, 10, 10, 11, 10, 10, 10, 10, 10, 10, 11, 10])
@@ -1375,7 +1380,15 @@ def build(out=OUT):
         put(ws, f"B{r + 1 + i}", f"={war}", F_LINK, NUM0)
         put(ws, f"C{r + 1 + i}", f"={scen_out[label]}", F_LINK, CENTS, FILL_OUT)
     bk.name("DRV_SCEN", f"Drivers!$A${r + 1}:$C${r + 3}")
-    extents["Drivers"] = f"A1:Q{r + 3}"
+    r += 6
+    put(ws, f"A{r - 1}", "Oman with today's module price and freight on top of the base capex", bold=True)
+    now_1, now_3 = list(omn), list(omn_2025)
+    now_1[0] += "+DRV_MOD_STEP+WAR_RISK"
+    now_3[0], now_3[2], now_3[5] = now_3[0] + "+DRV_MOD_STEP+WAR_RISK", "=OMN_OPEX", "=KD_OMN"
+    now = scenario_table(ws, r, [("Case 1, as today", now_1), ("Case 3, with O&M still at the 500 MW level", now_3)])
+    bk.name("DRV_OMN1_NOW", now["Case 1, as today"])
+    bk.name("DRV_OMN3_NOW_OM", now["Case 3, with O&M still at the 500 MW level"])
+    extents["Drivers"] = f"A1:Q{r + 2}"
 
     # Roadmap ----------------------------------------------------------
     ws = bk.sheet("Roadmap", "Roadmap: Saudi rounds keep coming while Oman's grid, storage and link decide how much solar it can absorb",
@@ -1452,7 +1465,7 @@ def build(out=OUT):
     r = dl_bot + 2
     put(ws, f"A{r}", "Export value of the crude Saudi solar frees (USD bn/yr, Brent less the saved-barrel discount)", bold=True)
     header(ws, r + 1, ["Fleet", "Barrels (m/yr)", "", "", "Base Brent", "Brent Nov 2026", "Brent 2026 peak"])
-    for i, (label, p) in enumerate((("Operating solar (Aug 2026)", "OP"), ("Contracted utility PV", "CT"))):
+    for i, (label, p) in enumerate((("Installed solar (KAPSARC, Aug 2026)", "OP"), ("Contracted utility PV", "CT"))):
         rr = r + 2 + i
         put(ws, f"A{rr}", label)
         put(ws, f"B{rr}", f"=IMP_{p}_MBBL", F_LINK, NUM1)
@@ -1709,7 +1722,7 @@ def build(out=OUT):
     extents["System"] = "A1:H31"
 
     # Uncertainty ------------------------------------------------------
-    ws = bk.sheet("Uncertainty", "Uncertainty: on today's terms Oman's solar is more likely dearer than gas fuel than cheaper; with scale and tenor it is almost always cheaper",
+    ws = bk.sheet("Uncertainty", "Uncertainty: on today's terms Oman's solar is more likely dearer than gas fuel than cheaper; with scale and tenor it is almost always cheaper, and usually cheaper even if large plants save nothing on O&M",
                   "Percentiles are inputs from src/nrep/simulate.py: 10,000 draws, fixed seed, each input triangular over its low, base and high, drawn "
                   "independently. Inputs that move together would widen or narrow these ranges.",
                   widths=[56, 14, 12, 12, 12, 12, 14, 14, 14] + [11] * 9)
@@ -1959,7 +1972,7 @@ def build(out=OUT):
         ("Oman tariff at Oman hurdle returns (USc/kWh)", "=OMN_COMMERCIAL", CENTS),
         ("Oman avoided fuel cost, regulated gas (USc/kWh)", "=OMN_AVOIDED_GAS", CENTS),
         ("Oman avoided fuel cost, LNG netback (USc/kWh)", "=OMN_AVOIDED_LNG", CENTS),
-        ("Oil displaced by operating Saudi solar (crude and fuel oil, kb/d)", "=IMP_OP_KBD", NUM0),
+        ("Oil displaced by installed Saudi solar (crude and fuel oil, kb/d)", "=IMP_OP_KBD", NUM0),
         ("Value of that oil vs tariff paid (x)", "=IMP_OP_RATIO", "0.0x"),
         ("Najran cost before financing and tax (USc/kWh)", "=VC_PRE_FIN", CENTS),
         ("Oman gas price at which solar matches gas, case 1 (USD/MMBtu)", "=OMN_BE_GAS1", "0.00"),
@@ -1968,6 +1981,7 @@ def build(out=OUT):
         ("The same with credit cover, net of its fee (USc/kWh)", "=OMN_CASE4", CENTS),
         ("Share of simulated cases where Oman today beats gas fuel", "=INDEX(UNC_MARGIN1,1,7)", PCT),
         ("Share where Oman with scale and tenor beats gas fuel", "=INDEX(UNC_MARGIN3,1,7)", PCT),
+        ("The same if large plants save nothing on O&M", "=INDEX(UNC_MARGIN3_OM,1,7)", PCT),
         ("Ibri II implied revenue, 2025 (USc/kWh, not a contract tariff)", "=BT_REV_C", CENTS),
         ("Ibri II return: 15-year contract, unlevered after tax", "=BT_IRR_PPA", PCT2),
         ("Ibri II return if it runs 30 years", "=BT_IRR_LIFE", PCT2),

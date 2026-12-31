@@ -62,7 +62,7 @@ SE_KBD_2030,Impact,Liquids SaudiEnergy says that output displaces,1040,1040,1040
 OIL_DISC,Impact,Discount of a saved barrel to Brent,3,0,8,USD/bbl,Assumed,,Netback after freight; during the 2026 Hormuz closure a saved barrel can only be exported if Yanbu has spare loading capacity
 CRUDE_BURN_2025,Impact,Saudi direct crude burn 2025 average,440,440,440,kb/d,Reported,S44,
 CRUDE_BURN_PEAK,Impact,Saudi direct crude burn peak (Aug 2024),814,814,814,kb/d,Reported,S44,
-KSA_SOLAR_INSTALLED,Context,Saudi solar installed (Aug 2026),17.8,17.8,17.8,GW,Reported,S45,
+KSA_SOLAR_INSTALLED,Context,Saudi solar installed (Aug 2026),17.8,17.8,17.8,GW,Reported,S45;S113,"KAPSARC's count, reported without a definition. It equals GASTAT's end-2025 solar fleet (11.9 GW) plus all 5.9 GW KAPSARC lists for commissioning in 2026, so part of it may not be running yet"
 KSA_RE_INSTALLED,Context,Saudi solar and wind installed (Aug 2026),19.3,19.3,19.3,GW,Reported,S45,
 KSA_RE_DEV,Context,Saudi solar and wind under development (Aug 2026),23.9,23.9,23.9,GW,Reported,S45,
 KSA_RE_TENDERED,Context,Saudi solar and wind tendered (Aug 2026),20.6,20.6,20.6,GW,Reported,S45,
@@ -91,7 +91,7 @@ BRENT_NOV26,Drivers,Brent in November 2026 (monthly average),96,95,124,USD/bbl,R
 BRENT_PEAK26,Drivers,Brent 2026 intraday peak (30 April),126,126,126,USD/bbl,Reported,S74,
 FED_UPPER,Drivers,US federal funds target range (upper),0.0425,0.0425,0.0425,per yr,Reported,S130,Raised 16 September and 9 December 2026
 FED_LOWER,Drivers,US federal funds target range (lower),0.04,0.04,0.04,per yr,Reported,S130,
-SAMA_REPO,Drivers,SAMA repo rate,0.0475,0.0475,0.0475,per yr,Reported,S131,Raised 17 September and 9 December 2026 with the Fed under the riyal peg
+SAMA_REPO,Drivers,SAMA repo rate,0.0475,0.0475,0.0475,per yr,Reported,S131,Raised 16 September and 9 December 2026 with the Fed under the riyal peg
 OMN_REPO,Drivers,Central Bank of Oman repo rate,0.0475,0.0475,0.0475,per yr,Reported,S132,Raised 17 September and 10 December 2026 with the Fed under the rial peg
 HORMUZ_MBD,Drivers,Oil flows through the Strait of Hormuz (Aug 2026),7.6,7.6,7.6,mb/d,Reported,S77,IEA: 13.1 mb/d below pre-war
 HORMUZ_BYPASS_MBD,Drivers,Hormuz losses offset by bypass routes,2.8,2.8,2.8,mb/d,Reported,S77,IEA: average since the conflict began

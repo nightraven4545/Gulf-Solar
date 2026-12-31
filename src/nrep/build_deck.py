@@ -315,11 +315,6 @@ def counts(m):
             "inputs": sum(r[7] in ("Reported", "Derived", "Assumed") for r in rows("Inputs"))}
 
 
-def with_om(case, om):
-    """An OMN_CASES row re-priced at another O&M cost, from the PV factors in the same row (O&M is linear in the tariff)."""
-    return case[16] + 100 * (om - case[3]) * case[14] / (case[2] * case[13])
-
-
 def month_name(iso):
     y, mth = iso.split("-")[:2]
     return f"{['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][int(mth) - 1]} {y}"
@@ -354,9 +349,10 @@ def oman_facts(m):
     o["save"] = m.rows("UNC_SAVE_DESIGN")[0]
     o["odds_today"], o["odds_design"] = m.rows("UNC_MARGIN1")[0][6], m.rows("UNC_MARGIN3")[0][6]
     o["moves"] = m.rows("OMN_MOVES")
-    o["no_saving"] = with_om(o["cases"][2], m["OMN_OPEX"])  # scale and tenor, O&M stuck at Ibri II's
-    o["today_om"] = with_om(o["cases"][0], m["OPEX"])  # today, O&M at the Saudi level
-    assert o["design"] < o["no_saving"] < o["gas"] < o["today"], "the headline no longer follows from the model"
+    o["no_saving"], o["today_om"] = m["OMN_CASE3_OM"], m["OMN_CASE1_OM"]  # O&M stuck at Ibri II's; O&M already at the Saudi level
+    o["today_now"], o["no_saving_now"] = m["DRV_OMN1_NOW"], m["DRV_OMN3_NOW_OM"]  # with today's module price and freight on top
+    o["odds_no_saving"] = m.rows("UNC_MARGIN3_OM")[0][6]
+    assert o["design"] < o["no_saving"] < o["no_saving_now"] < o["gas"] < o["today"], "the headline no longer follows from the model"
     assert abs(o["save"][0] - o["moves"][0][2] - o["moves"][1][2]) < 0.01
     return o
 
@@ -408,10 +404,10 @@ def build(path=DECK):
                           "SPPC awards (S14); IRENA Renewable Power Generation Costs in 2025 (S21). P10 to P90 from 10,000 simulated draws",
                 notes="Lead with the answer, then say what it rests on. Three sections follow, one for each part of the argument.")
     lines = [
-        ("Question", (f"Saudi Arabia has signed {gw_sppc + gw_pif:.0f} GW of utility solar since 2018, most of it below 2 ¢/kWh. Oman wants the "
-                     "same prices.")),
+        ("Question", (f"Saudi Arabia has signed {gw_sppc + gw_pif:.0f} GW of utility solar since 2018, most of it below 2 ¢/kWh. Can Oman get "
+                     "the same prices?")),
         ("A. Saudi record", (f"Shuaibah 1 set the low at {shuaibah['Tariff USc/kWh']:.2f} ¢ in 2021; Najran came back to {t_naj:.2f} ¢ in 2025. "
-                            f"The {m['IMP_OP_GW']:.1f} GW now running frees about {m['IMP_OP_KBD']:.0f} kb/d of oil.")),
+                            f"The {m['IMP_OP_GW']:.1f} GW counted as installed would free about {m['IMP_OP_KBD']:.0f} kb/d of oil.")),
         ("B. Why so low", (f"Sun and cheap hardware explain {share('Energy yield') + share('Capex'):.0%} of the gap to the global average. "
                           f"Thin returns explain {share('Return accepted (and life)'):.0%}: Najran earns {irr_naj:.1%} before leverage.")),
         ("C. Oman's return", (f"Ibri II's filed accounts imply {m['BT_REV_C']:.2f} ¢ and a {m['BT_IRR_PPA']:.1%} return over its contract. "
@@ -574,8 +570,8 @@ def build(path=DECK):
 
     # Saudi targets against delivery -----------------------------------------
     hi, lo, old, bess, cap = (tg[k] for k in ("KSA_GW130", "KSA_GW100", "KSA_GW273", "KSA_BESS48", "KSA_CAP50"))
-    s = d.slide(f"Saudi Arabia must build {lo[12] / lo[13]:.0f} to {hi[12] / hi[13]:.0f} times faster to reach its 2030 range: it added "
-                f"{lo[13]:.1f} GW in 2025 and needs {lo[12]:.1f} to {hi[12]:.1f} GW a year",
+    s = d.slide(f"Saudi Arabia must build {lo[12] / lo[13]:.0f} to {hi[12] / hi[13]:.0f} times faster than in 2025 to reach its 2030 range: it added "
+                f"{lo[13]:.1f} GW that year and needs {lo[12]:.1f} to {hi[12]:.1f} GW a year",
                 "Source: model Plans and Changes tabs; statistics office (S113); Ministry of Energy and KAPSARC, reported by press (S166, S45, S179); 2019 "
                 "programme plan (S157); Round 8 notice (S150); storage goal and delivery (S165, S161); forecast (S45). Solar and wind, GW AC",
                 notes="Contracted is not connected. Tariffs have stopped being the constraint; grid and construction have not. The 100 to 130 GW "
@@ -603,8 +599,8 @@ def build(path=DECK):
     table(s, rows, 6.3, 1.55, 6.5, [2.05, 0.75, 1.4, 0.9, 1.4], size=12, row_h=0.55,
           fills={(i, 3): (TEAL_PALE if r[3] in ("On pace", "Met") else AMBER_PALE) for i, r in enumerate(rows) if i})
     bullets(s, 6.3, 4.55, 6.5, 2.2, "What this means for a buyer copying the programme", [
-        (f"{m['KSA_RE_INSTALLED']:.1f} GW was connected by August 2026, so this year is faster. One forecaster still puts 2030 at "
-        f"{m['KSA_FORECAST_2030']:.0f} GW"),
+        (f"{m['KSA_COMMISSION_2026']:.0f} GW is due in 2026, so this year should be faster. KAPSARC's installed count appears to include it already. One "
+        f"forecaster puts 2030 at {m['KSA_FORECAST_2030']:.0f} GW"),
         "The goal has moved from a share of energy to a share of capacity, storage included",
         "A record tariff is worth nothing until the plant is connected"])
     callout(s, 0.5, 5.8, 5.4, 0.9, "Batteries are the exception: the pace needed and the pace achieved are both "
@@ -613,15 +609,15 @@ def build(path=DECK):
     # Economic impact ------------------------------------------------------
     op, ct = ({k: m[f"IMP_{f}_{k}"] for k in ("GW", "KBD", "SHARE", "VALUE", "VALUE_HI", "COST", "RATIO", "CO2")} for f in ("OP", "CT"))
     kbd = m.rows("UNC_KBD")[0]
-    s = d.slide(f"The {op['GW']:.1f} GW of solar now running frees about {op['KBD']:.0f} kb/d of oil, worth {op['RATIO']:.1f} times what the "
+    s = d.slide(f"The {op['GW']:.1f} GW of installed solar would free about {op['KBD']:.0f} kb/d of oil in a full year, worth {op['RATIO']:.1f} times what the "
                 "power costs; each new plant frees less than the last",
                 f"Source: model Impact tab. Heat rate {m['HR_OIL']:.0f} MMBtu/MWh (assumed, S56); oil burn {m['KSA_OIL_BURN_2025']:.0f} kb/d of crude and "
-                f"fuel oil in 2025; Brent USD {m['BRENT']:.0f}, severe case {m['BRENT_HI']:.0f} (S73, S32), less USD {m['OIL_DISC']:.0f}. Assumed: "
+                f"fuel oil in 2025; Brent USD {m['BRENT']:.0f}, severe case {m['BRENT_HI']:.0f} (S73, S32), less USD {m['OIL_DISC']:.0f}. Installed: KAPSARC, August 2026 (S45). Assumed: "
                 f"{m['LIQ_SHARE']:.0%} of the first plant's output displaces oil, and {m['DAY_SHARE']:.0%} of oil is burned in daylight",
                 notes="Why Saudi Arabia accepts any of this: solar lets it export oil it would otherwise burn. The ratio falls as the fleet "
                       "grows, because solar uses up the oil burned in daylight.", section=SEC_A)
     cd = CategoryChartData()
-    cd.categories = [f"Solar running now ({op['GW']:.1f} GW)", f"All contracted utility PV ({ct['GW']:.1f} GW)"]
+    cd.categories = [f"Installed solar ({op['GW']:.1f} GW)", f"All contracted utility PV ({ct['GW']:.1f} GW)"]
     cd.add_series("Tariffs paid", [op["COST"], ct["COST"]])
     cd.add_series(f"Oil freed at Brent USD {m['BRENT']:.0f}", [op["VALUE"], ct["VALUE"]])
     cd.add_series(f"Oil freed at Brent USD {m['BRENT_HI']:.0f} (severe Hormuz case)", [op["VALUE_HI"], ct["VALUE_HI"]])
@@ -636,12 +632,12 @@ def build(path=DECK):
         for j in range(2):
             label(ser.points[j], f"${ser.values[j]:.1f}bn", pos=XL_LABEL_POSITION.OUTSIDE_END)
     stats_column(s, [
-        (f"{op['KBD']:.0f} → {ct['KBD']:.0f} kb/d", f"Oil freed: fleet now (P10 to P90 {ranged(kbd, 0)}), then all contracted PV", AMBER),
+        (f"{op['KBD']:.0f} → {ct['KBD']:.0f} kb/d", f"Oil freed: installed fleet (P10 to P90 {ranged(kbd, 0)}), then all contracted PV", AMBER),
         (f"{op['SHARE']:.0%} → {ct['SHARE']:.0%}", "Share of the crude and fuel oil burned in 2025", AMBER),
         (f"{op['RATIO']:.1f}x → {ct['RATIO']:.1f}x", "Oil value per dollar of tariff", AMBER),
         (f"{op['CO2']:.0f} → {ct['CO2']:.0f} Mt", "CO2 avoided a year", AMBER)], 8.5, 1.45, 4.3, 1.12, big=26)
-    text(s, 8.5, 5.95, 4.3, 0.85, [(f"Assumes each saved barrel is exported. A next plant would displace oil with {m['IMP_CT_NEXT_SHARE']:.0%} of its output "
-                                   "once the contracted fleet runs; the rest saves gas.")], size=12, color=TEXT2)
+    text(s, 8.5, 5.95, 4.3, 0.85, [(f"Assumes each barrel is exported. The {op['GW']:.1f} GW appears to include plants due in 2026, so some may not run yet. "
+                                   f"Beyond the contracted fleet, a new plant frees oil with {m['IMP_CT_NEXT_SHARE']:.0%} of its output.")], size=12, color=TEXT2)
 
     # Shapley waterfall --------------------------------------------------
     s = d.slide(f"About a third of the gap between the global average and Najran is return its sponsor gave up: "
@@ -730,11 +726,11 @@ def build(path=DECK):
     dots = sorted([r for r in eng if isinstance(r[k_irr], float) and r["Country"] == "KSA"], key=lambda r: r[k_irr])
     assert dots[-1][k_irr] < kd
     wt = m.rows("WHTBT")
-    s = d.slide(f"At disclosed costs no Saudi award earns the {kd:.2%} its debt costs: returns run from {dots[0][k_irr]:.1%} to "
+    s = d.slide(f"At disclosed costs no Saudi award earns the {kd:.2%} that new debt cost at the end of 2025: returns run from {dots[0][k_irr]:.1%} to "
                 f"{dots[-1][k_irr]:.2%} before leverage",
                 "Source: model Engine, Engine_CF, PF_Model and Value_chain tabs. Unlevered, after-tax, nominal return over the contract at the "
                 "project's disclosed cost (S113, S114, S18) or the Saudi average for its award year. Cost of debt: December 2025 swap (S128) plus an "
-                "assumed margin",
+                "assumed margin; debt was cheaper when the 2018 to 2022 awards were made",
                 notes=f"If a project earns less than its debt costs, borrowing lowers the equity return: Najran's equity return is "
                       f"{m['PF_EQ_IRR']:.1%} at the disclosed cost. Sponsors must be pricing in lower true costs, a longer life, or income outside "
                       "the project company.", section=SEC_B)
@@ -1019,7 +1015,7 @@ def build(path=DECK):
     s = d.slide(f"At commercial returns Oman's solar costs {o['today']:.2f} ¢ today, slightly more than gas at {gas:.2f} ¢; 1 GW lots and 25-year "
                 f"contracts would bring it to {o['design']:.2f} ¢",
                 f"Source: model Oman and Uncertainty tabs. Gas: USD {m['OMN_GAS']:.2f}/MMBtu x {m['OMN_HR']:.1f} MMBtu/MWh, both from a listed generator's "
-                f"accounts (S125, S126). Spot: 2025 average of all hours, not midday (S84). LNG netback: {m['LNG_SLOPE']:.0%} of Brent at USD "
+                f"accounts (S125, S126). Spot: 2025 average of all hours, not midday (S127). LNG netback: {m['LNG_SLOPE']:.0%} of Brent at USD "
                 f"{m['BRENT']:.0f} less USD {m['LNG_NETBACK_COST']:.1f}",
                 notes="Cases are cumulative. Fuel cost is the right comparison because solar saves fuel and does not replace the gas plant needed "
                       "after dark.", section=SEC_C)
@@ -1044,7 +1040,8 @@ def build(path=DECK):
         fill(ch.plots[0].series[0].points[i], c)
         label(ch.plots[0].series[0].points[i], cents(v) + rng, size=12, pos=XL_LABEL_POSITION.OUTSIDE_END, bold=i in (0, 2, 3))
     bullets(s, 9.5, 1.6, 3.3, 5.1, "So what for Nama PWP", [
-        f"Solar beats gas fuel in {o['odds_today']:.0%} of simulated draws today and in {o['odds_design']:.1%} with the new design",
+        (f"Solar beats gas fuel in {o['odds_today']:.0%} of simulated draws today and in {o['odds_design']:.1%} with the new design, or "
+        f"{o['odds_no_saving']:.0%} if large plants save nothing on O&M"),
         (f"Today solar needs gas at USD {m['OMN_BE_GAS1']:.2f}/MMBtu to break even, against {m['OMN_GAS']:.2f} paid; with the design, "
         f"{m['OMN_BE_GAS3']:.2f}"),
         (f"Bidders who took Ibri II's return again would price today's terms at {m['BT_THIN_500']:.1f} to {m['BT_THIN_500_NOW']:.1f} ¢. The design "
@@ -1055,9 +1052,9 @@ def build(path=DECK):
     ot = {r[0]: r for r in m.rows("OMN_TORNADO")}
     hold = max(max(r[4], r[5]) for r in ot.values())
     assert max(hold, o["no_saving"]) < gas and ot["Yield factor"][2] < o["today"]
-    s = d.slide("The new design beats gas in every single-input test; today's narrow loss to gas is fragile, because it turns on one plant's costs and yield",
-                "Source: model Uncertainty and Oman tabs. 10,000 draws, fixed seed, inputs drawn independently between low and high; bars are P10 to P90. "
-                f"The O&M tests are calculated from the Oman tab's case rows. Ibri II's O&M is USD {m['OMN_OPEX']:.0f}/kWac (S115); the Saudi level, "
+    s = d.slide("The new design beats gas in every single-input test, but only just if two go wrong at once; today's narrow loss turns on one plant's costs and yield",
+                "Source: model Uncertainty, Oman and Drivers tabs. 10,000 draws, fixed seed, inputs drawn independently between low and high; bars are P10 to P90. "
+                f"Price tests: Drivers tab. Ibri II's O&M is USD {m['OMN_OPEX']:.0f}/kWac (S115); the Saudi level, "
                 f"{m['OPEX']:.0f}, is assumed",
                 notes="The point of this slide is which half of the headline to trust. Inputs that move together would widen or narrow the ranges. "
                       "P10 to P90 is not a worst case.", section=SEC_C)
@@ -1066,15 +1063,17 @@ def build(path=DECK):
     floating(s, [t[0] for t in trio], [t[1][1] for t in trio], [t[1][3] for t in trio], [t[2] for t in trio], 0.5, 1.8, 6.2, 2.75, '0.0"¢"', 1.5, 4,
              labels=[ranged(t[1]) for t in trio], label_outside=True, gap=60, unit=0.5)
     bullets(s, 0.5, 4.7, 6.2, 2.0, "Reading the odds", [
-        f"Today beats gas in {o['odds_today']:.0%} of draws; the new design in {o['odds_design']:.1%}",
+        (f"Today beats gas in {o['odds_today']:.0%} of draws; the new design in {o['odds_design']:.1%}. Those draws take large-plant O&M at USD "
+        f"{m['OPEX_LO']:.0f} to {m['OPEX_HI']:.0f}; with none of that saving it is {o['odds_no_saving']:.0%}"),
         f"The saving from size and length is USD {o['save'][0]:.0f}m a year, P10 to P90 {ranged(o['save'], 0)}",
-        (f"Today ties with gas only if capex falls from USD {m['OMN_CAPEX']:.0f} to {m['OMN_PARITY_CAPEX1']:.0f}/kWac; the design has room up to "
+        (f"Today ties with gas if capex falls from USD {m['OMN_CAPEX']:.0f} to {m['OMN_PARITY_CAPEX1']:.0f}/kWac; the design has room up to "
         f"{m['OMN_PARITY_CAPEX3']:.0f}")])
     rows = [["Test", "Today", "1 GW lots, 25 years"],
             ["Base case", o["today"], o["design"]],
             [f"O&M stays at Ibri II's USD {m['OMN_OPEX']:.0f}: size saves nothing on it", None, o["no_saving"]],
             [f"O&M falls to the Saudi USD {m['OPEX']:.0f}", o["today_om"], None],
-            ["Today's module price, freight and rates", None, m["DRV_OMN_NOW"]],
+            ["Today's module price and freight added", o["today_now"], m["DRV_OMN_NOW"]],
+            [f"Both: today's prices, and O&M stays at USD {m['OMN_OPEX']:.0f}", None, o["no_saving_now"]],
             ["Yield as at Ibri II, the better plant", ot["Yield factor"][2], ot["Yield factor"][5]],
             ["Capex at its high end", ot["Capex"][2], ot["Capex"][5]],
             ["Equity return at its high end", ot["Equity hurdle"][2], ot["Equity hurdle"][5]],
@@ -1083,8 +1082,8 @@ def build(path=DECK):
              for i, r in enumerate(rows) if i for j, v in enumerate(r) if j and v}
     text(s, 7.0, 1.45, 5.8, 0.4, [(f"Solar cost in ¢/kWh, against gas at {gas:.2f}", {"bold": True})], size=14)
     table(s, [[c if isinstance(c, str) else "-" if c is None else f"{c:.2f}" for c in r] for r in rows], 7.0, 1.85, 5.8,
-          [3.4, 1.1, 1.3], size=12, row_h=0.44, fills=fills)
-    text(s, 7.0, 6.15, 5.8, 0.75, ["Teal: cheaper than gas. Amber: dearer. White: a tie, or not applicable."], size=12, color=TEXT2)
+          [3.4, 1.1, 1.3], size=12, row_h=0.4, fills=fills)
+    text(s, 7.0, 6.2, 5.8, 0.75, ["Teal: cheaper than gas. Amber: dearer. White: a tie, or not applicable."], size=12, color=TEXT2)
 
     # Credit ------------------------------------------------------------
     lad = m.rows("CR_LADDER")
@@ -1273,8 +1272,8 @@ def build(path=DECK):
         text(s, x + 0.1, 2.0, 1.7, 0.65, [(h_, {"bold": True})], size=14)
         text(s, x + 0.1, 2.7, 1.7, 1.75, [b], size=12)
     bullets(s, 0.5, 4.8, 12.3, 1.9, f"One workbook of {n['tabs']} tabs, {n['sources']} sources and live formulas", [
-        ("Every number on these slides is read from the workbook when the deck is built. The only arithmetic done outside it is simple: shares, "
-        "differences, and the two O&M tests, which use the workbook's own factors"),
+        ("Every number on these slides is read from the workbook when the deck is built. The only arithmetic done outside it is shares and "
+        "differences"),
         "A second Python calculation recomputes the main results, and the build stops if a headline no longer follows from the numbers"])
 
     keep = ["CAPEX", "YIELD_CAL_RANGE", "OPEX", "PPA_YEARS", "SWAP10_DEC25", "BASE_RATE", "MARGIN", "GEAR_WACC", "EQ_HURDLE", "TAX_KSA", "OMN_CAPEX",
@@ -1351,8 +1350,8 @@ def build_onepager(path=ONEPAGER):
         size=13)
     callout(s, 7.1, 5.15, 5.7, 1.6, [
         ("How sure is this?", {"bold": True}),
-        ((f"The new design beats gas in {o['odds_design']:.1%} of draws, and at {o['no_saving']:.2f} ¢ even if large plants save nothing on O&M. Today's small "
-         f"loss to gas is fragile. The thin return is one plant from 2019; over 30 years it earns {m['BT_IRR_LIFE']:.1%}."), {"bold": False})], size=13)
+        ((f"The new design beats gas in {o['odds_design']:.1%} of draws. If large plants save nothing on O&M it costs {o['no_saving']:.2f} ¢ and still wins in "
+         f"{o['odds_no_saving']:.0%}. Today's small loss to gas is fragile. The thin return is one plant from 2019; over 30 years it earns {m['BT_IRR_LIFE']:.1%}."), {"bold": False})], size=13)
     path.parent.mkdir(parents=True, exist_ok=True)
     d.prs.save(path)
     return path

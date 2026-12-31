@@ -199,6 +199,12 @@ def test_oman_moves_match_reference_and_skip_contracted_solar(values):
     ref = [tariff(A["OMN_CAPEX"], A["OMN_OPEX"], 20, spread, crp), tariff(A["CAPEX"], A["OPEX"], 20, spread, crp),
            tariff(A["CAPEX"], A["OPEX"], 25, spread, crp), tariff(A["CAPEX"], A["OPEX"], 25, fee, fee)]
     assert [named(values, f"OMN_CASE{i}").value for i in (1, 2, 3, 4)] == pytest.approx(ref)
+    prices = (A["MODULE_PRICE"] - A["MOD_OCT25_OPIS"]) * 1000 * A["DCAC"] + A["WAR_RISK"]
+    tests = {"OMN_CASE3_OM": (A["CAPEX"], A["OMN_OPEX"], 25), "OMN_CASE1_OM": (A["OMN_CAPEX"], A["OPEX"], 20),
+             "DRV_OMN1_NOW": (A["OMN_CAPEX"] + prices, A["OMN_OPEX"], 20),
+             "DRV_OMN3_NOW_OM": (named(values, "CX_DISCLOSED_2025").value + prices, A["OMN_OPEX"], 25)}
+    for name, inputs in tests.items():
+        assert named(values, name).value == pytest.approx(tariff(*inputs, spread, crp)), name
     open_twh = A["OMN_SOLAR_TWH_2031"] - A["OMN_CONTRACTED_GW"] * e / 1000
     assert [r[2].value for r in named(values, "OMN_MOVES")][:3] == pytest.approx(
         [(a - b) * open_twh * 10 for a, b in itertools.pairwise(ref)])
@@ -303,7 +309,9 @@ def test_model_guide_quotes_the_workbook(values):
                  f"is {v('BT_REV_C'):.2f} cents. This is an implied price", f"USD {v('IMPL_NAJRAN'):.0f}/kWac",
                  f"{v('IRR_NAJRAN'):.2%} after tax", f"{v('DRV_R8_NOW'):.3f} (`DRV_R8_NOW`)", f"{v('IMP_OP_KBD'):.0f} kb/d for the installed fleet",
                  f"beats gas fuel in {named(values, 'UNC_MARGIN1')[0][6].value:.0%} of draws",
-                 f"in {named(values, 'UNC_MARGIN3')[0][6].value:.1%}", f"USD {v('OMN_PARITY_CAPEX1'):.0f}/kWac"):
+                 f"in {named(values, 'UNC_MARGIN3')[0][6].value:.1%}", f"USD {v('OMN_PARITY_CAPEX1'):.0f}/kWac",
+                 f"the share is {named(values, 'UNC_MARGIN3_OM')[0][6].value:.0%} (",
+                 *(f"| {v(n):.3f} | `{n}` |" for n in ("OMN_CASE3_OM", "OMN_CASE1_OM", "DRV_OMN1_NOW", "DRV_OMN3_NOW_OM"))):
         assert text in guide, text
 
 
