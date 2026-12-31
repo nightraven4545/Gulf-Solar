@@ -315,5 +315,24 @@ def test_model_guide_quotes_the_workbook(values):
         assert text in guide, text
 
 
+def test_readme_quotes_the_workbook(values):
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    v = lambda n: named(values, n).value
+    unc = lambda n: [c.value for c in named(values, f"UNC_{n}")[0]]
+    count = lambda f: len(list(csv.DictReader((ROOT / "data" / f).read_text(encoding="utf-8").splitlines())))
+    for text in (f"| {v('IRR_NAJRAN'):.1%} a year before leverage, against an assumed {v('KD_KSA_AWARD'):.1%} cost",
+                 f"| {v('VC_PRE_FIN'):.2f} ¢/kWh, so the bid leaves {v('VC_LEFT'):.2f} ¢", f"| {v('BT_REV_C'):.2f} ¢ and {v('BT_MODEL_PPA'):.2f} ¢ |",
+                 f"| {v('BT_IRR_PPA'):.1%} and {v('BT_IRR_LIFE'):.1%} |".replace("-", "−"),
+                 f"| {v('OMN_CASE1'):.2f} ¢ (P10 to P90: {unc('OMN_CASE1')[1]:.2f} to {unc('OMN_CASE1')[3]:.2f}) |",
+                 f"| {v('OMN_CASE3'):.2f} ¢ ({unc('OMN_CASE3')[1]:.2f} to {unc('OMN_CASE3')[3]:.2f}) |",
+                 f"| {v('OMN_CASE3_OM'):.2f} ¢; {v('DRV_OMN3_NOW_OM'):.2f} ¢ at today's", f"| {v('OMN_AVOIDED_GAS'):.2f} ¢ ({unc('GAS')[1]:.2f} to {unc('GAS')[3]:.2f}) |",
+                 f"| {unc('MARGIN1')[6]:.0%} today, {unc('MARGIN3')[6]:.1%} with the design, {unc('MARGIN3_OM')[6]:.0%} if",
+                 f"USD {unc('SAVE_DESIGN')[0]:.0f}m a year by 2031 (P10 to P90: {unc('SAVE_DESIGN')[1]:.0f} to {unc('SAVE_DESIGN')[3]:.0f})",
+                 f"| {v('DRV_R8_NOW'):.2f} ¢ (", f"| {v('IMP_OP_KBD'):.0f} kb/d ({unc('KBD')[1]:.0f} to {unc('KBD')[3]:.0f}), worth USD {v('IMP_OP_VALUE'):.1f}bn",
+                 f"{len(values.sheetnames)} tabs, {v('N_CHECKS')} checks]", f"| {count('assumptions.csv')} inputs", f"| {count('sources.csv')} sources",
+                 f"| {count('tracker.csv')} rows"):
+        assert text in readme, text
+
+
 def test_check_count(values):
     assert named(values, "N_CHECKS").value == 33

@@ -134,7 +134,7 @@ def test_the_value_chain_title_matches_the_supply_chain():
 
 def test_the_retired_headline_is_gone():
     web = DATA.parent / "web"
-    for f in ("app/page.tsx", "app/layout.tsx", "public/llms.txt"):
+    for f in ("app/page.tsx", "app/layout.tsx", "public/llms.txt", "../README.md"):
         assert not re.search(r"not the returns|still beats? gas|most likely", (web / f).read_text(encoding="utf-8")), f
 
 

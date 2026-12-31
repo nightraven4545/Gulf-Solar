@@ -366,7 +366,7 @@ Thirty-three tests, all of which must show TRUE. Rows 5 to 19: engine and cash-f
 
 - The Omani back-test is one plant, awarded in 2019. Its price is implied from accounts, and its O&M may include fees paid to the sponsor's own company.
 - The fall in O&M from USD 17 to 8 at GW scale rests on two plants in two countries. It is two thirds of the scale step.
-- Al Sadawi is about 440 km out of place in `data/tracker.csv`, so its yield is wrong. It feeds the average Saudi yield behind the oil figures. The PVGIS service is offline until 4 January 2027; the fix follows in v1.1.1.
+- Al Sadawi is about 440 km out of place in `data/tracker.csv`, so its yield belongs to another place. It feeds the average Saudi yield behind the oil figures. The nearest grid point to the true site gives 2,380 kWh/kWp against the 2,390 used, so the effect is small. The PVGIS service is offline until 4 January 2027; the fix follows in v1.1.1.
 - Saudi yields rest on planned output, not meter readings. Omani yields rest on one full year from each of two plants, one of them probably not clean.
 - No merchant tail after the PPA in the engine. `Backtest` shows what 30 years would add.
 - Disclosed "total investment cost" may include development fees and EPC margins paid to sponsor affiliates. If so, the true build cost is lower, and part of the return sits outside the project company.

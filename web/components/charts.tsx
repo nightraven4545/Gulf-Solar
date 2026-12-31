@@ -491,7 +491,7 @@ function RiskGrid({ rows, markets }: { rows: Risk[]; markets: Market[] }) {
   const risks = [...new Set(rows.map((r) => r.risk))];
   const get = (risk: string, m: string) => rows.find((r) => r.risk === risk && r.market === m);
   return (
-    <div className="table-wrap">
+    <div className="table-wrap" role="region" aria-label="Who carries each risk" tabIndex={0}>
       <table className="risk-grid">
         <caption className="sr">Who carries each risk under the solar PPAs of {markets.map((m) => m.label).join(" and ")}</caption>
         <colgroup><col /></colgroup>

@@ -13,7 +13,7 @@ export function CaseChart({ cases, gas, spot }: { cases: Case[]; gas: Span; spot
   return (
     <Chart minHeight={430} render={(w, C) => {
       const n = cases.length, sm = narrow(w);
-      const [ml, mr] = [44, sm ? 8 : 150];
+      const [ml, mr] = [44, sm ? 22 : 150];
       const sx = (w - ml - mr) / n;
       const names = cases.map((c) => wrap(c.label, Math.max(8, Math.floor(sx / 6.8))));
       const pts = cases.map((c, i) => ({ ...c, i }));
@@ -29,9 +29,9 @@ export function CaseChart({ cases, gas, spot }: { cases: Case[]; gas: Span; spot
           Plot.rect([gas], { x1: -0.5, x2: n - 0.5, y1: "low", y2: "high", fill: C.sun1, fillOpacity: 0.38 }),
           Plot.ruleY([gas.base], { stroke: C.amber, strokeWidth: 2 }),
           Plot.ruleY([spot], { stroke: C.ink2, strokeWidth: 1.5, strokeDasharray: "6,4" }),
-          Plot.text(sm ? [] : [{ y: gas.base, t: `Gas fuel cost ${c2(gas.base)}` }, { y: spot, t: `Spot price 2025 ${c2(spot)}` }],
+          Plot.text(sm ? [] : [{ y: gas.base, t: `Gas, fuel only ${c2(gas.base)}` }, { y: spot, t: `Spot price 2025 ${c2(spot)}` }],
             { x: n - 0.5, y: "y", text: "t", dx: 6, textAnchor: "start", fill: C.ink }),
-          Plot.text(sm ? [{ y: gas.high, t: `Gas fuel cost ${c2(gas.base)}` }] : [], { x: n - 0.5, y: "y", text: "t", dy: -8, textAnchor: "end", fill: C.ink, fontWeight: 600 }),
+          Plot.text(sm ? [{ y: gas.high, t: `Gas, fuel only ${c2(gas.base)}` }] : [], { x: n - 0.5, y: "y", text: "t", dy: -8, textAnchor: "end", fill: C.ink, fontWeight: 600 }),
           Plot.text(sm ? [{ y: spot, t: `Spot price 2025 ${c2(spot)}` }] : [], { x: -0.5, y: "y", text: "t", dx: 4, dy: 11, textAnchor: "start", fill: C.ink }),
           Plot.link(pts.filter((p) => p.low !== undefined), { x1: "i", x2: "i", y1: "low", y2: "high", stroke: (p: P) => (p.kind === "focus" ? C.teal : C.ink2), strokeWidth: 3, strokeLinecap: "round" }),
           ...[true, false].map((focus) => Plot.dot(pts.filter((p) => (p.kind === "focus") === focus), {
@@ -88,6 +88,8 @@ export function PaidChart({ rows, gaps }: { rows: Pay[]; gaps: Record<string, st
 type Ret = { plant: string; short: number; long: number; irrShort: number; irrLong: number; iso: "om" | "sa" };
 export function ReturnSlope({ rows, left, right }: { rows: Ret[]; left: string; right: string }) {
   const pc = (v: number) => `${(v * 100).toFixed(1).replace("-", "−")}%`;
+  const tag = (p: { plant: string; y: number; irr: number }, sm: boolean) => `${p.plant}${sm ? "\n" : " "}${gap(p.y)}\n${sm ? "earns " + pc(p.irr) : `(earns ${pc(p.irr)})`}`;
+  const gap = (v: number) => `${v > 0 ? "+" : "−"}${Math.abs(v).toFixed(1)} points`; // height is the gap to the Treasury, so that is what the label says first
   return (
     <Chart minHeight={360} render={(w, C) => {
       const sm = narrow(w), m = sm ? 96 : 150;
@@ -106,10 +108,10 @@ export function ReturnSlope({ rows, left, right }: { rows: Ret[]; left: string; 
           Plot.text([0], { x: 0, y: 0, text: () => wrap("US 10-year Treasury when each was awarded", sm ? 14 : 60), dx: 8, dy: -6, lineAnchor: "bottom", textAnchor: "start", fill: C.ink2 }),
           Plot.line(pts, { x: "x", y: "y", z: "plant", stroke: col, strokeWidth: 2.5 }),
           Plot.dot(pts, { x: "x", y: "y", r: 6.5, fill: col, stroke: C.paper, strokeWidth: 2,
-            channels: { Plant: "plant", Return: (p: P) => pc(p.irr), "Against the Treasury": (p: P) => `${p.y > 0 ? "+" : "−"}${Math.abs(p.y).toFixed(1)} points` },
+            channels: { Plant: "plant", Return: (p: P) => pc(p.irr), "Against the Treasury": (p: P) => gap(p.y) },
             tip: { format: { x: false, y: false, z: false, fill: false, stroke: false, Plant: true, Return: true, "Against the Treasury": true } } }),
-          ...left0.map((p, i) => Plot.text([p], { x: "x", y: "y", text: () => `${p.plant}\nreturns ${pc(p.irr)}`, dx: -12, dy: i ? 18 : -18, textAnchor: "end", fill: C.ink, fontWeight: 600 })),
-          Plot.text(pts.filter((p) => p.x === 1), { x: "x", y: "y", text: (p: P) => `${p.plant}\nreturns ${pc(p.irr)}`, dx: 12, textAnchor: "start", fill: C.ink, fontWeight: 600 }),
+          ...left0.map((p, i) => Plot.text([p], { x: "x", y: "y", text: () => tag(p, sm), dx: -12, dy: i ? (sm ? 26 : 18) : sm ? -26 : -18, textAnchor: "end", fill: C.ink, fontWeight: 600 })),
+          Plot.text(pts.filter((p) => p.x === 1), { x: "x", y: "y", text: (p: P) => tag(p, sm), dx: 12, textAnchor: "start", fill: C.ink, fontWeight: 600 }),
           Plot.text([[0, left], [1, right]], { x: "0", y: 2, text: "1", dy: -16, fill: C.ink, fontWeight: 650 }),
         ],
       });

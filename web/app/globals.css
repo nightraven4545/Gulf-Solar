@@ -123,7 +123,7 @@ img { max-width: 100%; }
 @media (min-width: 900px) { .hero-credit { top: auto; bottom: 0; } }
 .award {
   font-family: var(--sans); font-weight: 700; font-stretch: 68%; font-variant-numeric: tabular-nums;
-  font-size: clamp(84px, 9.5vw, 148px); line-height: 0.88; letter-spacing: -0.02em; margin: 0;
+  font-size: clamp(56px, 6vw, 92px); line-height: 0.9; letter-spacing: -0.02em; margin: 0;
 }
 .award .unit { display: block; font-size: 16px; font-weight: 500; font-stretch: 100%; letter-spacing: 0; line-height: 1.4; color: var(--on-night-2); margin-top: 14px; }
 h1 {
@@ -131,6 +131,8 @@ h1 {
   font-size: clamp(30px, 3.2vw, 48px); line-height: 1.1; letter-spacing: -0.015em;
   margin: clamp(24px, 4vh, 40px) 0 16px;
 }
+.byline { font-family: var(--sans); font-size: 14px; color: var(--on-night-2); margin: 16px 0 0; }
+.byline a, .findings a { color: inherit; }
 .dek { font-size: 20px; line-height: 1.5; color: var(--on-night-2); max-width: 64ch; }
 .cta { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; margin: 24px 0 0; font-family: var(--sans); font-size: 15px; }
 .cta .primary { background: var(--sun-1); color: var(--night); font-weight: 650; text-decoration: none; padding: 10px 16px; border-radius: var(--radius); white-space: nowrap; }
@@ -380,7 +382,17 @@ main { counter-reset: exhibit; }
 .exhibit-foot { display: flex; flex-wrap: wrap; gap: 8px 24px; justify-content: space-between; align-items: baseline; margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--rule); font-family: var(--sans); font-size: 13px; color: var(--muted); }
 .exhibit-foot .actions { display: flex; gap: 16px; }
 .ex-notes { margin-top: 8px; font-family: var(--sans); font-size: 13px; color: var(--muted); }
-.ex-notes summary { cursor: pointer; width: fit-content; }
+.ex-notes summary { cursor: pointer; width: fit-content; padding: 3px 0; }
+/* A folded exhibit keeps its number and finding; the chart, notes and sources open on demand */
+.ex-fold { margin-top: 6px; font-family: var(--sans); }
+.ex-fold > summary { width: fit-content; font-size: 14px; padding: 4px 0; text-decoration: underline; text-underline-offset: 3px; }
+.ex-fold[open] > summary { margin-bottom: 10px; }
+.ex-sources { font-size: 13px; margin-top: 2px; }
+.ex-sources summary { width: fit-content; padding: 3px 0; font-weight: 400; text-decoration: underline; text-underline-offset: 3px; }
+.ex-sources ul { margin: 6px 0 0; padding-left: 18px; }
+.ex-sources li { padding: 4px 0; }
+.map-side { position: relative; }
+.map-wait { position: absolute; inset: 40% 0 auto; text-align: center; font-family: var(--sans); font-size: 14px; color: var(--ink-2); z-index: 1; }
 .ex-notes p { margin: 6px 0 0; max-width: 110ch; line-height: 1.5; }
 .textbtn { font: inherit; color: var(--ink); background: none; border: 0; padding: 4px 0; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 .legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-family: var(--sans); font-size: 13px; color: var(--ink-2); margin: 0 0 8px; }
@@ -519,7 +531,7 @@ fieldset { border: 0; margin: 0 0 16px; padding: 0; min-width: 0; }
 legend { font-weight: 650; font-size: 15px; margin-bottom: 4px; }
 .field { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; align-items: baseline; padding: 6px 0; font-size: 14px; }
 .field output { font-variant-numeric: tabular-nums; font-weight: 600; }
-.field input[type="range"] { grid-column: 1 / -1; width: 100%; accent-color: var(--ink); }
+.field input[type="range"] { grid-column: 1 / -1; width: 100%; min-height: 28px; accent-color: var(--ink); }
 .field select { grid-column: 1 / -1; font: inherit; padding: 4px; }
 .result-n { font-weight: 700; font-stretch: 75%; font-variant-numeric: tabular-nums; font-size: 72px; line-height: 1; margin: 4px 0 6px; }
 .result-sub { color: var(--ink-2); font-size: 15px; margin: 0 0 16px; }
@@ -563,6 +575,15 @@ code { font-size: 14px; }
 .risk-grid td { font-size: 13px; white-space: nowrap; border-left: 2px solid var(--paper); }
 .risk-grid td.carries { font-weight: 650; color: var(--ink); }
 .risk-grid td.shares { color: var(--ink); }
+/* Phones: tighter cells, symbol over word, so all four parties fit without a sideways scroll */
+@media (max-width: 480px) {
+  .risk-grid th, .risk-grid td { padding: 6px 3px; }
+  .risk-grid thead th { font-size: 11px; }
+  .risk-grid td { font-size: 11px; text-align: center; }
+  .risk-grid td svg { display: block; margin: 0 auto 2px; }
+  .risk-grid th[scope="row"] { font-size: 13px; padding-right: 4px; max-width: 9em; }
+  .risk-grid summary { white-space: normal; }
+}
 .risk-grid td.none { color: var(--muted); }
 .risk-grid td.carries.sa { background: color-mix(in srgb, var(--amber) 30%, var(--paper)); }
 .risk-grid td.shares.sa { background: color-mix(in srgb, var(--amber) 12%, var(--paper)); }

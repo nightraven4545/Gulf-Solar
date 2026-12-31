@@ -402,6 +402,7 @@ export default function GulfMap() {
         )}
       </div>
       <div className="map-side">
+        {state === "waiting" && <p className="map-wait" role="status">Loading the map</p>}
         <div ref={box} className="map-canvas" role="region" aria-label="Map of solar yield, tendered plants, factories and export routes. The list below it opens any plant; the table view lists them all." />
         {data && (
           <div className="map-foot">
