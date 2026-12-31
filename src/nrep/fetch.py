@@ -130,7 +130,7 @@ S2_BBOX = "https://planetarycomputer.microsoft.com/api/data/v1/item/bbox/"
 # sand to flat yellow, so the bands are stretched here instead (2026 L2A values carry a +1000 offset).
 S2_STYLE = ("collection=sentinel-2-l2a&assets=B04&assets=B03&assets=B02&rescale=1000,6000"
             "&color_formula=Gamma+RGB+1.4&resampling=bilinear")
-S2_CREDIT = ("Contains modified Copernicus Sentinel data 2026", "Copernicus Sentinel data terms",
+S2_CREDIT = ("Contains modified Copernicus Sentinel data", "Copernicus Sentinel data terms",
              "https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice")
 # Centres come from OpenStreetMap power=plant outlines; tracker.csv only has town-level points.
 # Scenes were picked by eye from a Planetary Computer STAC search (2026-01-01 to 2026-11-15,
@@ -177,6 +177,21 @@ SCENES = [  # file, subject, title, lat, lon, width km, height km, pixel width, 
     ("s2-RAS_TANURA.jpg", "RAS_TANURA", "Ras Tanura terminal", 26.6552, 50.1462, 10, 10, 640,
      "S2B_MSIL2A_20261127T072239_R006_T39RVK_20261127T093224",
      "Satellite view of the Ras Tanura terminal: a sand spit packed with round storage tanks and two loading piers, the Sea Island berths offshore and the refinery at the top left, between shallow turquoise flats and the open Gulf"),
+    # Wide views for the Oman chapters. Centres measured on the Ibri and Manah scenes above.
+    ("s2-IBRI2-wide.jpg", "ibri2-wide", "Ibri II solar plant", 23.3685, 56.2363, 8, 4.5, 1280,
+     "S2C_MSIL2A_20261213T065301_R020_T40QDL_20261213T101013",
+     "Satellite view of the Ibri II solar plant: a pale block of panel rows with a stepped eastern edge, alone on a brown gravel plain"),
+    ("s2-MANAH-wide.jpg", "manah-wide", "Manah I and II solar plants", 22.6085, 57.6714, 8, 4.5, 1280,
+     "S2B_MSIL2A_20261215T064259_R120_T40QEL_20261215T101109",
+     "Satellite view of the Manah I and II solar plants: two dark blocks of tracker rows of similar size, side by side with one service road between them"),
+    # No published address was found for the Sohar polysilicon plant. This is the one large process plant that
+    # rose inside the Sohar free zone between the two dates, which fits the reported 22-month build (S207).
+    ("s2-SOHAR-2023.jpg", "sohar-before", "Sohar free zone before the polysilicon plant", 24.4398, 56.5363, 4, 3, 640,
+     "S2B_MSIL2A_20230329T064629_R020_T40RDN_20240823T165234",
+     "Satellite view of the Sohar free zone in March 2023: a small solar field beside empty gravel ground"),
+    ("s2-SOHAR.jpg", "sohar-after", "Sohar free zone with the polysilicon plant", 24.4398, 56.5363, 4, 3, 640,
+     "S2C_MSIL2A_20261213T065301_R020_T40RDN_20261213T101013",
+     "The same ground in December 2026: a dense block of long process buildings about a kilometre wide beside the solar field"),
 ]
 COMMONS = [  # slug, kind, file page, alt text
     ("kapsarc-pv", "photo", "File:Kapsarc_Phoenix_Solar_AG.jpg",
@@ -234,7 +249,7 @@ def fetch_images():
                        "bbox": [round(v, 6) for v in bbox], "render_url": url})
         rows.append({"file": file, "kind": "satellite", "subject": subject, "alt": alt, "lat": lat,
                      "lon": lon, "half_km": w_km / 2, "width": width, "height": height,
-                     "credit": S2_CREDIT[0], "license": S2_CREDIT[1], "license_url": S2_CREDIT[2],
+                     "credit": f"{S2_CREDIT[0]} {day[:4]}", "license": S2_CREDIT[1], "license_url": S2_CREDIT[2],
                      "source_url": S2_ITEM + item_id, "title": f"{title}, Sentinel-2, {day}"})
         print(file, item_id, width, height)
     (DATA / "raw" / "sentinel_scenes.json").write_text(json.dumps(scenes, indent=1) + "\n",
