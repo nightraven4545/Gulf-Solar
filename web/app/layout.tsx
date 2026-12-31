@@ -10,12 +10,14 @@ const REPO = "https://github.com/nightraven4545/Gulf-Solar";
 const h = data.headline;
 const dr = data.drivers;
 const cr = data.credit;
+const bt = data.backtest;
+const u = data.uncertainty;
 const ppa = data.presets[1].years;
 const pct = (v: number) => `${(v * 100).toFixed(1)}%`;
 const wf = Object.fromEntries(data.bridge.map((b) => [b.name, b.value]));
 
 const title = "Saudi Arabia's record solar tariffs, and what Oman can copy";
-const description = `What drives Saudi Arabia's ${h.tariff.toFixed(1)} cent solar bids, and which parts of the design Oman's single buyer can copy. An outside-in LCOE and project-finance case on public data.`;
+const description = `Oman already got a Saudi-style thin return at its first large solar plant. What it lacks is Saudi contract design: 1 GW lots with ${ppa}-year contracts would take its solar from ${h.omanCommercial.toFixed(2)} to ${h.omanDesign.toFixed(2)} US cents, clearly below gas.`;
 const authors = [
   { name: "Shreshtha", url: "https://github.com/nightraven4545" },
   { name: "Anklesh", url: "https://github.com/DogInfantry" },
@@ -48,9 +50,11 @@ const faq: [string, string][] = [
   ["What would a Saudi solar bid cost today?",
     `About ${dr.r8Now.toFixed(2)} US cents per kWh at Najran's own return: ${dr.scenarios[0].tariff.toFixed(2)} with normal shipping through the Strait of Hormuz and ${dr.scenarios[dr.scenarios.length - 1].tariff.toFixed(2)} with the strait closed for the whole build.`],
   ["Can Oman match Saudi solar prices?",
-    `Oman can copy the design, not the returns. A ${data.omanRecord.mw} MW plant at Ibri needs about ${h.omanCommercial.toFixed(2)} cents at commercial returns; credit support, GW-scale tenders and ${ppa}-year PPAs bring it to about ${h.omanMoves.toFixed(2)} cents, below the ${h.gas.toFixed(1)} cent fuel cost of gas power at Oman's regulated price.`],
+    `Not at commercial returns, but it can beat gas. A ${data.omanRecord.mw} MW Omani plant needs ${h.omanCommercial.toFixed(2)} cents today (P10 to P90 ${u.today.low.toFixed(2)} to ${u.today.high.toFixed(2)}) against ${h.gas.toFixed(2)} cents of gas fuel; 1 GW lots with ${ppa}-year contracts bring it to ${h.omanDesign.toFixed(2)} cents (${u.design.low.toFixed(2)} to ${u.design.high.toFixed(2)}).`],
+  ["Has Oman already bought solar at a thin return?",
+    `At its first large solar plant, yes. Filed accounts imply Ibri II is paid ${bt.implied.toFixed(2)} cents per kWh, ${(-bt.gapPpa * 100).toFixed(0)}% below what a commercial return needs there. That is one plant awarded in 2019, priced from its owner's accounts; if it runs 30 years it returns ${pct(u.ibriIrr30.base)} a year.`],
   ["What does Oman's credit rating cost its solar tariffs?",
-    `Each Moody's notch between Saudi Arabia's and Oman's sovereign ratings adds about ${cr.perNotch.toFixed(3)} cents per kWh to a GW-scale Omani solar tariff. Saudi-grade credit support saves ${cr.support.toFixed(3)} cents, about USD ${cr.supportUsdm.toFixed(0)}m a year.`],
+    `Each Moody's notch between Saudi Arabia's and Oman's sovereign ratings adds about ${cr.perNotch.toFixed(3)} cents per kWh to a GW-scale Omani solar tariff. Closing the whole gap saves ${cr.support.toFixed(2)} cents before a guarantor's fee and ${cr.supportNet.toFixed(2)} cents after an illustrative one.`],
 ];
 const ld = [
   {

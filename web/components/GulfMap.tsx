@@ -6,9 +6,11 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 
 type Project = {
   id: string; project: string; country: string; track: string; status: string; round: string;
-  mw: number; lat: number; lon: number; sponsor: string; tariff: number | null; yield: number | null;
+  mw: number; lat: number; lon: number; sponsor: string; tariff: number | null; implied: number | null; yield: number | null;
   image?: string | null; credit?: string | null;
+  exact: boolean; // checked on a satellite image; otherwise near the closest town
 };
+type Factory = { place: string; lat: number; lon: number; plants: { stage: string; plant: string; owner: string; gw: number; status: string }[] };
 type Route = {
   id: string; kind: "crude" | "lng" | "power" | "port" | "chokepoint"; name: string; via: string;
   status: "operating" | "planned" | "disrupted"; capacity: number | null; capacityUnit: string | null;
@@ -17,6 +19,7 @@ type MapData = {
   borders: GeoJSON.FeatureCollection<GeoJSON.Polygon | GeoJSON.MultiPolygon, { iso: string; name: string }>;
   grid: { lon: number; lat: number; y: number }[];
   projects: Project[];
+  factories: Factory[];
   routes?: GeoJSON.FeatureCollection<GeoJSON.Geometry, Route>; // optional: every route layer is skipped when it is absent
 };
 
@@ -28,6 +31,7 @@ type Group = (typeof GROUPS)[number][0];
 const NAME: Record<string, string> = {
   KSA: "Saudi Arabia", SPPC: "SPPC tender", PIF: "PIF bilateral", "IPP tender": "Nama PWP tender",
   operating: "Operating", construction: "Under construction", development: "In development", bidding: "Bidding, no award yet",
+  unconfirmed: "Not confirmed", qualified: "Bidders qualified", awarded: "Awarded", announced: "Announced only",
   crude: "Crude route", lng: "LNG route", power: "Power link", port: "Port", chokepoint: "Chokepoint", planned: "Planned", disrupted: "Disrupted",
 };
 const SWATCH: Record<string, string> = { SPPC: "amber", PIF: "blue", "IPP tender": "teal" };
@@ -35,8 +39,8 @@ const ROUTE_LAYERS = ["routes", "routes-planned", "route-points", "route-labels"
 const H = 0.25; // half the 0.5° display cell
 
 const fmt = (v: number) => Math.round(v).toLocaleString("en-US");
-const tariffOf = (p: Project) => (p.tariff ? `${p.tariff.toFixed(3)}¢/kWh` : p.status === "bidding" ? "Bids in, no award yet" : "Not published");
-const summary = (p: Project) => `${p.project}: ${fmt(p.mw)} MWac, tariff ${tariffOf(p)}${p.sponsor ? `, led by ${p.sponsor}` : ""}.`;
+const tariffOf = (p: Project) => (p.tariff ? `${p.tariff.toFixed(3)}¢/kWh` : p.implied ? `${p.implied.toFixed(2)}¢/kWh, implied by filed accounts` : p.status === "bidding" || p.status === "qualified" ? "No award yet" : "Not published");
+const summary = (p: Project) => `${p.project}: ${fmt(p.mw)} MWac${p.sponsor ? `, led by ${p.sponsor}` : ""}. Tariff: ${tariffOf(p)}.`;
 
 // Even-odd point-in-polygon over every ring, so a cell shows only if its centre is in Saudi Arabia or Oman
 function inside(x: number, y: number, rings: GeoJSON.Position[][]) {
@@ -60,7 +64,7 @@ function facts(rows: [string, string][]) {
   return dl;
 }
 /** Popup body, built node by node: data never reaches innerHTML. */
-function card(ps: Project[], rs: Route[]) {
+function card(ps: Project[], rs: Route[], fs: Factory[] = []) {
   const root = el("div");
   root.className = "pop";
   for (const p of ps) {
@@ -77,7 +81,13 @@ function card(ps: Project[], rs: Route[]) {
     sec.append(el("h4", p.project), facts([
       ["Country", NAME[p.country] ?? p.country], ["Lead sponsor", p.sponsor || "Not yet awarded"], ["Capacity", `${fmt(p.mw)} MWac`],
       ["Tariff", tariffOf(p)], ["PVGIS yield", p.yield ? `${fmt(p.yield)} kWh/kWp` : "n/a"], ["Status", NAME[p.status] ?? p.status],
+      ["Position", p.exact ? "Checked on a satellite image" : "Approximate, near the closest town"],
     ]));
+    root.append(sec);
+  }
+  for (const f of fs.flatMap((x) => x.plants)) {
+    const sec = el("section");
+    sec.append(el("h4", f.plant), facts([["Makes", f.stage], ["Owner", f.owner], ["Capacity", `${f.gw} GW a year`], ["Status", NAME[f.status] ?? f.status]]));
     root.append(sec);
   }
   for (const r of rs) {
@@ -98,7 +108,7 @@ export default function GulfMap() {
   const [data, setData] = useState<MapData | null>(null);
   const [state, setState] = useState<"waiting" | "ready" | "fallback">("waiting");
   const [off, setOff] = useState<Record<Group, string[]>>({ country: [], track: [], status: [] });
-  const [show, setShow] = useState({ yield: true, routes: true });
+  const [show, setShow] = useState({ yield: true, routes: true, factories: true });
   const [picked, setPicked] = useState("");
 
   // Fetch the data, the library and the base map only once the map is within ~600px of the viewport
@@ -203,7 +213,7 @@ export default function GulfMap() {
             data: {
               type: "FeatureCollection",
               features: d.projects.map((p) => ({
-                type: "Feature", properties: { id: p.id, country: p.country, track: p.track, status: p.status, mw: p.mw, label: `${p.project}${p.tariff ? ` ${p.tariff.toFixed(2)}¢` : ""}` },
+                type: "Feature", properties: { id: p.id, exact: p.exact, country: p.country, track: p.track, status: p.status, mw: p.mw, label: `${p.project}${p.tariff ? ` ${p.tariff.toFixed(2)}¢` : ""}` },
                 geometry: { type: "Point", coordinates: [p.lon, p.lat] },
               })),
             },
@@ -211,17 +221,17 @@ export default function GulfMap() {
           // Circle area tracks MW; radius and label offset grow together with zoom
           const r = (k: number): ExpressionSpecification => ["*", k, ["sqrt", ["get", "mw"]]];
           const zoomed = (f: (k: number) => ExpressionSpecification): ExpressionSpecification => ["interpolate", ["linear"], ["zoom"], 3, f(0.16), 5, f(0.28), 8, f(0.6)];
-          const bidding: ExpressionSpecification = ["==", ["get", "status"], "bidding"];
+          const bidding: ExpressionSpecification = ["in", ["get", "status"], ["literal", ["bidding", "qualified"]]];
           m.addLayer({
             id: "projects", type: "circle", source: "projects",
             layout: { "circle-sort-key": ["-", 0, ["get", "mw"]] },
             paint: {
               "circle-radius": zoomed(r),
               "circle-color": ["match", ["get", "track"], "PIF", c("blue"), "IPP tender", c("teal"), c("amber")],
-              "circle-opacity": ["case", bidding, 0, 0.95],
-              // An ink edge keeps amber plants visible on the amber end of the yield ramp
-              "circle-stroke-color": c("ink"),
-              "circle-stroke-width": ["case", bidding, 2.5, 1.25],
+              "circle-opacity": ["case", bidding, 0, 1],
+              // The edge says how sure the position is, and keeps amber plants visible on the amber end of the yield ramp
+              "circle-stroke-color": ["case", ["any", bidding, ["get", "exact"]], c("ink"), c("paper")],
+              "circle-stroke-width": ["case", bidding, 2.5, ["get", "exact"], 2.5, 1.5],
             },
           });
           m.addLayer({
@@ -232,6 +242,25 @@ export default function GulfMap() {
             },
             paint: { "text-color": c("ink"), "text-halo-color": c("paper"), "text-halo-width": 1.6 },
           });
+
+          // Factories are squares, so shape tells them from plants; the icon is drawn here because the base style has none
+          const [side, px] = [30, new Uint8ClampedArray(30 * 30 * 4)];
+          const ink = [15, 25, 35], paper = [255, 255, 255];
+          for (let i = 0; i < side * side; i++) {
+            const edge = Math.min(i % side, side - 1 - (i % side), Math.floor(i / side), side - 1 - Math.floor(i / side));
+            px.set([...(edge < 4 ? paper : ink), 255], i * 4);
+          }
+          m.addImage("factory", { width: side, height: side, data: px }, { pixelRatio: 2 });
+          m.addSource("factories", {
+            type: "geojson",
+            data: { type: "FeatureCollection", features: d.factories.map((f) => ({ type: "Feature", properties: { place: f.place, label: `${f.place}: ${[...new Set(f.plants.filter((x) => x.status === "operating").map((x) => x.stage.toLowerCase()))].join(", ")}` }, geometry: { type: "Point", coordinates: [f.lon, f.lat] } })) },
+          });
+          m.addLayer({
+            id: "factories", type: "symbol", source: "factories",
+            layout: { "icon-image": "factory", "icon-allow-overlap": true, "text-field": ["get", "label"], "text-font": ["Noto Sans Regular"], "text-size": 12, "text-optional": true, "text-variable-anchor": ["right", "top", "bottom", "left"], "text-radial-offset": 0.9 },
+            paint: { "text-color": c("ink"), "text-halo-color": c("paper"), "text-halo-width": 1.6 },
+          });
+          clickable.push("factories");
 
           const pop = new ml.Popup({ maxWidth: "290px", focusAfterOpen: false });
           popRef.current = pop;
@@ -244,8 +273,9 @@ export default function GulfMap() {
             const hits = m.queryRenderedFeatures(ev.point, { layers: clickable });
             if (!hits.length) return;
             const ps = [...new Set(hits.filter((f) => f.layer.id === "projects").map((f) => byId.get(f.properties.id)!))];
-            const rs = hits.filter((f) => f.layer.id !== "projects").map((f) => f.properties as Route);
-            pop.setLngLat(ev.lngLat).setDOMContent(card(ps, rs)).addTo(m);
+            const fs = hits.filter((f) => f.layer.id === "factories").map((f) => d.factories.find((x) => x.place === f.properties.place)!);
+            const rs = hits.filter((f) => !["projects", "factories"].includes(f.layer.id)).map((f) => f.properties as Route);
+            pop.setLngLat(ev.lngLat).setDOMContent(card(ps, rs, fs)).addTo(m);
           });
           setState("ready");
         });
@@ -274,6 +304,7 @@ export default function GulfMap() {
     const m = mapRef.current;
     if (state !== "ready" || !m) return;
     m.setLayoutProperty("yield", "visibility", show.yield ? "visible" : "none");
+    m.setLayoutProperty("factories", "visibility", show.factories ? "visible" : "none");
     for (const id of ROUTE_LAYERS) if (m.getLayer(id)) m.setLayoutProperty(id, "visibility", show.routes ? "visible" : "none");
   }, [show, state]);
 
@@ -295,11 +326,11 @@ export default function GulfMap() {
         {data && (
           <div className="table-wrap">
             <table>
-              <thead><tr><th>Project</th><th>Country</th><th>Track</th><th>Status</th><th className="n">MWac</th><th className="n">US¢/kWh</th><th className="n">kWh/kWp</th></tr></thead>
+              <thead><tr><th scope="col">Project</th><th scope="col">Country</th><th scope="col">Track</th><th scope="col">Status</th><th scope="col" className="n">MWac</th><th scope="col" className="n">US¢/kWh</th><th scope="col" className="n">kWh/kWp</th></tr></thead>
               <tbody>
                 {data.projects.map((p) => (
                   <tr key={p.id}>
-                    <td>{p.project}</td><td>{NAME[p.country] ?? p.country}</td><td>{NAME[p.track] ?? p.track}</td><td>{NAME[p.status] ?? p.status}</td>
+                    <th scope="row">{p.project}</th><td>{NAME[p.country] ?? p.country}</td><td>{NAME[p.track] ?? p.track}</td><td>{NAME[p.status] ?? p.status}</td>
                     <td className="n">{fmt(p.mw)}</td><td className="n">{p.tariff ? p.tariff.toFixed(3) : ""}</td><td className="n">{p.yield ? fmt(p.yield) : ""}</td>
                   </tr>
                 ))}
@@ -328,7 +359,7 @@ export default function GulfMap() {
                   {[...new Set(data.projects.map((p) => p[g]))].map((v) => (
                     <button key={v} type="button" className="chip" aria-pressed={!off[g].includes(v)} onClick={() => toggle(g, v)}>
                       {g === "track" && <i className="dot" style={{ "--c": `var(--${SWATCH[v] ?? "grey"})` } as CSSProperties} />}
-                      {g === "status" && <i className={v === "bidding" ? "dot ring" : "dot"} style={{ "--c": "var(--ink-2)" } as CSSProperties} />}
+                      {g === "status" && <i className={v === "bidding" || v === "qualified" ? "dot ring" : "dot"} style={{ "--c": "var(--ink-2)" } as CSSProperties} />}
                       {NAME[v] ?? v}
                       <span className="n">{data.projects.filter((p) => p[g] === v).length}</span>
                     </button>
@@ -344,6 +375,10 @@ export default function GulfMap() {
               </label>
               <div className="ramp" aria-hidden="true" />
               <div className="ramp-scale"><span>{fmt(Math.min(...yv))}</span><span>{fmt(Math.max(...yv))}</span></div>
+              <label className="check" style={{ marginTop: 12 }}>
+                <input type="checkbox" checked={show.factories} onChange={(e) => setShow((s) => ({ ...s, factories: e.target.checked }))} />
+                <i className="dot square" /> Solar factories
+              </label>
               {kinds.length > 0 && (
                 <>
                   <label className="check" style={{ marginTop: 12 }}>
@@ -363,6 +398,13 @@ export default function GulfMap() {
                 </>
               )}
             </fieldset>
+          </>
+        )}
+      </div>
+      <div className="map-side">
+        <div ref={box} className="map-canvas" role="region" aria-label="Map of solar yield, tendered plants, factories and export routes. The list below it opens any plant; the table view lists them all." />
+        {data && (
+          <div className="map-foot">
             <div>
               <label className="lbl" htmlFor="goto">Go to plant</label>
               <select id="goto" value={picked} disabled={state !== "ready"} onChange={(e) => goTo(e.target.value)}>
@@ -373,11 +415,10 @@ export default function GulfMap() {
             <p className="map-status" aria-live="polite">
               Showing {shown} of {data.projects.length} projects. {choice && summary(choice)}
             </p>
-            <p className="map-note">Circle area shows capacity. A ring marks a site still bidding.</p>
-          </>
+            <p className="map-note">Circle area shows capacity. A dark edge marks a position checked on a satellite image, a white edge one near the closest town. A hollow ring has no award yet.</p>
+          </div>
         )}
       </div>
-      <div ref={box} className="map-canvas" />
     </div>
   );
 }

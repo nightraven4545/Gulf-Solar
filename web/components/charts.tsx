@@ -2,13 +2,14 @@
 
 import { Plot } from "@/lib/plot";
 import dynamic from "next/dynamic";
-import { useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
+import { ChartLabel } from "./Exhibit";
 import { Flag, Icon, type IconName } from "./Icon";
 
 // Colours live only in globals.css :root; each chart reads them when it draws.
 const TOKENS = {
   ink: "ink", ink2: "ink-2", paper: "paper", rule: "rule", amber: "amber", blue: "blue", teal: "teal", grey: "grey", sun1: "sun-1",
-  oil1: "oil-1", oil3: "oil-3",
+  oil1: "oil-1", oil3: "oil-3", alert: "alert", teal0: "teal-0", teal2: "teal-2",
 } as const;
 export type Palette = Record<keyof typeof TOKENS, string>;
 const palette = (): Palette => {
@@ -24,6 +25,7 @@ export const GulfMap = dynamic(() => import("./GulfMap"), { ssr: false, loading:
 /** Draws a Plot figure into a div and redraws it when the div's width changes. */
 export function Chart({ render, minHeight = 240 }: { render: (width: number, C: Palette) => Element; minHeight?: number }) {
   const ref = useRef<HTMLDivElement>(null);
+  const label = useContext(ChartLabel); // the exhibit's title, so every chart has a name for screen readers
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
@@ -39,14 +41,14 @@ export function Chart({ render, minHeight = 240 }: { render: (width: number, C: 
     ro.observe(el);
     return () => ro.disconnect();
   }, [render]);
-  return <div className="chart" ref={ref} style={{ minHeight }} />;
+  return <div className="chart" role="img" aria-label={label} ref={ref} style={{ minHeight }} />;
 }
 
 export const narrow = (w: number) => w < 640;
 // ponytail: text width is estimated at CH px a character of the 13px sans; measuring would need a second render pass
 const CH = 7;
 /** Greedy word wrap to lines of at most n characters (a longer word keeps a line to itself); Plot draws each "\n" line. */
-const wrap = (s: string, n: number) =>
+export const wrap = (s: string, n: number) =>
   s.split(" ").reduce<string[]>((ls, word) => {
     const i = ls.length - 1;
     if (i >= 0 && ls[i].length + 1 + word.length <= n) ls[i] += ` ${word}`;
@@ -77,8 +79,8 @@ export const monthOf = (d: Date) => d.toLocaleDateString("en-GB", { month: "shor
 
 // Exhibit 1 -------------------------------------------------------------------------------------------
 type Award = { id: string; project: string; country: string; track: string; date: string; t: number; mw: number; tariff: number };
-export function HistoryChart({ points, irena, irenaKsa }: { points: Award[]; irena: number; irenaKsa: number }) {
-  const show = new Set(["NAJRAN", "SHUAIBAH1", "SAKAKA"]);
+export function HistoryChart({ points, implied, irena, irenaKsa }: { points: Award[]; implied: { project: string; t: number; tariff: number }; irena: number; irenaKsa: number }) {
+  const show = new Set(["NAJRAN", "SHUAIBAH1"]);
   const late = Math.max(...points.map((d) => d.t)) - 1;
   return (
     <Chart
@@ -90,14 +92,18 @@ export function HistoryChart({ points, irena, irenaKsa }: { points: Award[]; ire
           marks: [
             Plot.ruleY([irena, irenaKsa], { stroke: C.grey, strokeDasharray: "4,3" }),
             ...([[irena, "IRENA global", -7], [irenaKsa, "IRENA Saudi", 7]] as const).map(([v, name, dy]) =>
-              Plot.text([v], { y: (d: number) => d, frameAnchor: "right", dx: 6, dy, textAnchor: "start", fill: C.ink2, text: (d: number) => `${name} ${d.toFixed(1)}¢`, filter: () => !narrow(w) }),
+              Plot.text([v], { y: (d: number) => d, frameAnchor: "right", dx: 6, dy, textAnchor: "start", fill: C.ink2, text: (d: number) => `${name} ${d.toFixed(1)}¢`, ...(narrow(w) ? { textAnchor: "end", dx: 0, dy: dy > 0 ? 10 : -8 } : {}) }),
             ),
             Plot.dot(points, {
               x: "t", y: "tariff", r: 5.5, fill: (d: Award) => track(C, d.track, d.country), stroke: C.paper, strokeWidth: 1.5,
               channels: { Project: "project", Awarded: "date", "US¢/kWh": "tariff", MWac: "mw" },
               tip: { format: { x: false, y: false, fill: false, Project: true, Awarded: true, "US¢/kWh": (v: number) => v.toFixed(3), MWac: true } },
             }),
+            Plot.dot([implied], { x: "t", y: "tariff", r: 6.5, fill: C.paper, stroke: C.teal, strokeWidth: 3 }),
+            Plot.text([implied], { x: "t", y: "tariff", text: (d: { project: string; tariff: number }) => `${d.project} ${d.tariff.toFixed(2)}¢, implied`, dx: 11, dy: 6, textAnchor: "start", fill: C.ink, stroke: C.paper, strokeWidth: 3 }),
             // On phones the right margin is too thin for a label right of a late dot, so those sit below-left instead
+            // Sakaka's label sits below its dot, clear of Ibri II a year later
+            Plot.text(points.filter((d) => d.id === "SAKAKA"), { x: "t", y: "tariff", text: (d: Award) => `${d.project} ${d.tariff.toFixed(2)}¢`, dy: 15, fill: C.ink, stroke: C.paper, strokeWidth: 3 }),
             ...[false, true].map((flip) =>
               Plot.text(points.filter((d) => show.has(d.id) && flip === (narrow(w) && d.t > late)), {
                 x: "t", y: "tariff", text: (d: Award) => `${d.project} ${d.tariff.toFixed(2)}¢`,
@@ -144,68 +150,39 @@ export function WhtbtChart({ points, disclosed, hurdle }: { points: Pt[]; disclo
   );
 }
 
-// Exhibit 6 -------------------------------------------------------------------------------------------
-type Range = { name: string; low: number; mid?: number; high: number; kind: "site" | "actual" };
-export function RangeChart({ rows }: { rows: Range[] }) {
-  return (
-    <Chart
-      render={(w, C) =>
-        Plot.plot({
-          width: w, height: 56 * rows.length + 40, marginLeft: narrow(w) ? 120 : 200, marginRight: narrow(w) ? 20 : 180, style,
-          x: { label: null, grid: true, nice: true, inset: 8, ticks: narrow(w) ? 3 : 5, tickFormat: (d: number) => `${d.toFixed(1)}¢` },
-          y: { domain: rows.map((r) => r.name), label: null, axis: null },
-          marks: [
-            Plot.axisY({ tickSize: 0, lineWidth: narrow(w) ? 9 : 16, fill: C.ink, fontSize: 13 }),
-            Plot.barX(rows, {
-              y: "name", x1: "low", x2: "high", fill: (d: Range) => (d.kind === "site" ? C.sun1 : C.grey), insetTop: 10, insetBottom: 10, rx: 2,
-              tip: { format: { y: true, x1: (v: number) => `${v.toFixed(3)}¢`, x2: (v: number) => `${v.toFixed(3)}¢`, fill: false } },
-            }),
-            Plot.tickX(rows.filter((r) => r.mid !== undefined), { y: "name", x: "mid", stroke: C.ink, strokeWidth: 2.5, insetTop: 6, insetBottom: 6 }),
-            Plot.text(rows, {
-              y: "name", x: "high", dx: 8, textAnchor: "start", fill: C.ink,
-              text: (d: Range) => (d.mid !== undefined ? `${d.low.toFixed(2)}-${d.high.toFixed(2)}, mid ${d.mid.toFixed(2)}` : `${d.low.toFixed(2)}-${d.high.toFixed(2)} actual`),
-              filter: () => !narrow(w),
-            }),
-          ],
-        })
-      }
-    />
-  );
-}
-
-// Najran to a bid priced today, and Oman's case: floating steps between two end markers ----------------
-// Both bridges share one x span so equal steps read as equal lengths side by side
+// A price then and now: floating steps climb from the first marker to the last ---------------------------
+// Both bridges share one y span, so equal steps read as equal heights side by side
 type BStep = { step: string; value: number; delta: number | null };
 export function StepBridge({ steps, start, end, span, kind }: { steps: BStep[]; start: string; end: string; span: number; kind: "ksa" | "oman" }) {
   const v0 = steps[0].value;
   const last = steps[steps.length - 1].value;
-  const rows = [
-    { name: start, x1: v0, x2: v0, end: true, label: `${v0.toFixed(3)}¢` },
-    ...steps.slice(1).map((s, i) => ({ name: s.step, x1: steps[i].value, x2: s.value, end: false, label: `+${(s.delta ?? 0).toFixed(3)}` })),
-    { name: end, x1: last, x2: last, end: true, label: `${last.toFixed(3)}¢` },
-  ];
-  type Row = (typeof rows)[number];
-  const links = rows.slice(0, -1).map((r, i) => ({ x: r.x2, a: r.name, b: rows[i + 1].name }));
+  const moved = steps.slice(1).map((s, i) => ({ name: s.step, y1: steps[i].value, y2: s.value, end: false, label: `+${(s.delta ?? 0).toFixed(3)}` })).filter((s) => s.y2 !== s.y1);
+  const cols = [{ name: start, y1: v0, y2: v0, end: true, label: `${v0.toFixed(2)}¢` }, ...moved, { name: end, y1: last, y2: last, end: true, label: `${last.toFixed(2)}¢` }]
+    .map((c, i) => ({ ...c, i }));
+  type Col = (typeof cols)[number];
   return (
     <Chart
-      render={(w, C) =>
-        Plot.plot({
-          width: w, height: 46 * rows.length + 44, marginLeft: narrow(w) ? 118 : 150, marginRight: 64, style,
-          x: { label: "US¢/kWh", domain: [v0 - span * 0.06, v0 + span * 1.06], grid: true, ticks: narrow(w) ? 3 : 5, tickFormat: (d: number) => d.toFixed(2) },
-          y: { domain: rows.map((r) => r.name), label: null, axis: null },
+      minHeight={360}
+      render={(w, C) => {
+        const sx = (w - 52) / cols.length;
+        const names = cols.map((c) => wrap(c.name, Math.max(7, Math.floor(sx / CH))));
+        const mb = Math.max(...names.map((s) => lines(s).length)) * 15 + 12;
+        return Plot.plot({
+          width: w, height: 310 + mb, marginLeft: 44, marginRight: 8, marginTop: 24, marginBottom: mb, style,
+          x: { domain: [-0.5, cols.length - 0.5], axis: null },
+          y: { domain: [v0 - span * 0.08, v0 + span * 1.08], grid: true, ticks: 5, label: null, tickFormat: (d: number) => `${d.toFixed(2)}¢` },
           marks: [
-            Plot.axisY({ tickSize: 0, lineWidth: narrow(w) ? 9 : 12, fill: C.ink, fontSize: 13 }),
-            // Dotted leaders carry each level down to the next row
-            Plot.link(links, { x1: "x", x2: "x", y1: "a", y2: "b", stroke: C.ink2, strokeDasharray: "2,3" }),
-            Plot.barX(rows.filter((r) => !r.end), {
-              y: "name", x1: "x1", x2: "x2", fill: kind === "ksa" ? C.amber : C.teal, insetTop: 10, insetBottom: 10,
-              channels: { Adds: "label" }, tip: { format: { y: true, x1: false, x2: (v: number) => `${v.toFixed(3)}¢`, fill: false, Adds: true } },
+            Plot.link(cols.slice(0, -1), { x1: "i", x2: (c: Col) => c.i + 1, y1: "y2", y2: "y2", stroke: C.ink2, strokeDasharray: "2,3" }),
+            Plot.rectY(cols.filter((c) => !c.end), {
+              x1: (c: Col) => c.i - 0.3, x2: (c: Col) => c.i + 0.3, y1: "y1", y2: "y2", fill: kind === "ksa" ? C.amber : C.teal,
+              channels: { Step: "name", Adds: "label" }, tip: { format: { x1: false, x2: false, y1: false, y2: (v: number) => `${v.toFixed(3)}¢`, fill: false, Step: true, Adds: true } },
             }),
-            Plot.dot(rows.filter((r) => r.end), { y: "name", x: "x2", r: 6, fill: C.ink, stroke: C.paper, strokeWidth: 2 }),
-            ...[true, false].map((e) => Plot.text(rows.filter((r: Row) => r.end === e), { y: "name", x: "x2", text: "label", dx: 10, textAnchor: "start", fill: C.ink, fontWeight: e ? 650 : 400 })),
+            Plot.dot(cols.filter((c) => c.end), { x: "i", y: "y2", r: 7, fill: C.ink, stroke: C.paper, strokeWidth: 2 }),
+            ...[true, false].map((e) => Plot.text(cols.filter((c) => c.end === e), { x: "i", y: "y2", text: "label", dy: -14, fill: C.ink, fontWeight: e ? 700 : 500, fontSize: e ? 15 : 13, stroke: C.paper, strokeWidth: 3 })),
+            Plot.axisX({ ticks: cols.map((c) => c.i), tickFormat: (i: number) => names[i], tickSize: 0, fill: C.ink, label: null }),
           ],
-        })
-      }
+        });
+      }}
     />
   );
 }
@@ -287,13 +264,13 @@ export function RoadmapChart({ events, streams, today }: { events: Ev[]; streams
 }
 
 // Vertical waterfall: totals and the bid stand on zero, steps float, thin rules carry each level across ---
-type WStep = { name: string; from: number; to: number; kind: "total" | "step" | "hurdle" | "bid" };
+type WStep = { name: string; from: number; to: number; kind: "total" | "step" | "hurdle" | "bid" | "design" };
 export function Waterfall({ steps, unit = "¢", digits = 2, bracket }: {
   steps: WStep[]; unit?: string; digits?: number; bracket?: { from: string; to: string; label: string };
 }) {
   const sym = unit.length <= 1; // a symbol such as ¢ rides on each value; a word such as USD/MWh labels the axis instead
   const cols = steps.map((s, i) => {
-    const floats = s.kind === "step" || s.kind === "hurdle";
+    const floats = s.kind === "step" || s.kind === "hurdle" || s.kind === "design";
     const y1 = floats ? s.from : 0;
     const say = (d: number) => (floats ? signed(s.to - s.from, d) : `${s.to.toFixed(d)}${sym ? unit : ""}`);
     return { ...s, i, y1, top: Math.max(y1, s.to), text: say(digits), exact: say(digits + 1), bold: !floats };
@@ -305,7 +282,7 @@ export function Waterfall({ steps, unit = "¢", digits = 2, bracket }: {
   const [lo, hi] = [Math.min(0, ...cols.map((c) => Math.min(c.y1, c.to))), Math.max(...cols.map((c) => c.top))];
   const [a, b] = [steps.findIndex((s) => s.name === bracket?.from), steps.findIndex((s) => s.name === bracket?.to)].sort((p, q) => p - q);
   const brk = a >= 0 ? bracket : undefined; // a bracket naming a missing step is dropped
-  const fill = (C: Palette, c: Col) => ({ total: C.ink, step: C.grey, hurdle: C.amber, bid: C.blue })[c.kind];
+  const fill = (C: Palette, c: Col) => ({ total: C.ink, step: C.grey, hurdle: C.amber, bid: C.blue, design: C.teal })[c.kind];
   return (
     <Chart
       minHeight={400}
@@ -314,7 +291,7 @@ export function Waterfall({ steps, unit = "¢", digits = 2, bracket }: {
         const [ml, mr, ih] = [sym ? 44 : 40, 8, narrow(w) ? 250 : 290];
         const sx = (w - ml - mr) / n;
         // Names wrap under their column; where columns are too thin for that they turn upright, two lines at most
-        const turn = sx < 46;
+        const turn = sx < 46 || Math.max(...steps.flatMap((s) => s.name.split(" ").map((x) => x.length))) * 6.4 > sx;
         const per = Math.max(1, Math.floor(sx / 13));
         const names = steps.map(({ name }) => {
           if (!turn) return wrap(name, Math.max(6, Math.floor(sx / CH)));
@@ -487,59 +464,6 @@ export function ArrowChart({ rows, unit = "USD bn" }: { rows: Flow[]; unit?: str
         });
       }}
     />
-  );
-}
-
-// Waffle: one square per unit, labels beside the grid level with the part they name -------------------------
-type Part = { label: string; value: number; kind: "accent" | "base" | "muted" };
-export function Waffle({ parts, unit, cols = 10, caption, show = "share" }: {
-  parts: Part[]; unit: number; cols?: number; caption?: string; show?: "share" | "count";
-}) {
-  const total = parts.reduce((s, p) => s + p.value, 0);
-  const rowsOf = Math.ceil(total / unit / cols - 1e-9);
-  let run = 0;
-  const lab = parts.map((p) => {
-    const [c0, c1] = [run / unit, (run += p.value) / unit];
-    const cells = c1 - c0;
-    const share = p.value / total;
-    const fig = show === "count" ? `${+cells.toFixed(1)} ${cells === 1 ? "square" : "squares"}` : `${(share * 100).toFixed(share < 0.1 ? 1 : 0)}%`;
-    // The middle of the rows this part fills, counted up from the bottom row
-    return { ...p, fig, mid: (Math.floor(c0 / cols) + Math.floor((c1 - 1e-9) / cols)) / 2 + 0.5 };
-  });
-  type Lab = (typeof lab)[number];
-  return (
-    <>
-      {caption && <p className="legend">{caption}</p>}
-      <Chart
-        minHeight={120}
-        render={(w, C) => {
-          const s = narrow(w) ? Math.max(12, Math.min(22, Math.floor((w - 180) / cols))) : 26; // cell size, px
-          const gw = s * cols;
-          const chars = Math.max(10, Math.floor((w - gw - 40) / CH));
-          const texts = lab.map((l) => wrap(l.label, chars));
-          const size = texts.map((t) => 22 + lines(t).length * 16 + 10); // figure line, name lines, gap
-          const ih = Math.max(rowsOf * s, size.reduce((x, y) => x + y, 0));
-          const ys = spread(lab.map((l) => l.mid * s), size, 0, ih);
-          const v = (unit * cols) / s; // value per px: one row of cells is cols units
-          // Block tops in px up from the bottom, as values; the name starts 22px under the figure's top
-          const pts = lab.map((l, i) => ({ ...l, top: (ys[i] + (size[i] - 10) / 2) * v, sub: (ys[i] + (size[i] - 10) / 2 - 22) * v, text: texts[i] }));
-          const col = (d: Lab) => ({ accent: C.amber, base: C.grey, muted: C.rule })[d.kind];
-          return Plot.plot({
-            width: w, height: ih + 12, marginLeft: 0, marginRight: w - gw, marginTop: 6, marginBottom: 6, style,
-            y: { domain: [0, ih * v], axis: null },
-            marks: [
-              Plot.waffleY(parts, {
-                y: "value", unit, multiple: cols, gap: 3, rx: 2, fill: col,
-                channels: { Part: "label" }, tip: { format: { y: false, fill: false, Part: true } },
-              }),
-              Plot.dot(pts, { frameAnchor: "right", dx: 20, y: "top", dy: 10, symbol: "square", r: 6, fill: col }),
-              Plot.text(pts, { frameAnchor: "right", dx: 32, y: "top", text: "fig", lineAnchor: "top", textAnchor: "start", fill: C.ink, fontSize: 18, fontWeight: 700 }),
-              Plot.text(pts, { frameAnchor: "right", dx: 32, y: "sub", text: "text", lineAnchor: "top", textAnchor: "start", fill: C.ink2 }),
-            ],
-          });
-        }}
-      />
-    </>
   );
 }
 

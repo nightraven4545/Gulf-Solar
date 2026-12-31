@@ -1,8 +1,10 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { createContext, useState, type ReactNode } from "react";
 
 export type Source = { id: string; url: string; title: string };
+/** The name a chart inside an exhibit gives to screen readers. */
+export const ChartLabel = createContext<string | undefined>(undefined);
 export type TableData = { columns: string[]; rows: (string | number)[][] };
 
 function TableView({ table }: { table: TableData }) {
@@ -12,14 +14,14 @@ function TableView({ table }: { table: TableData }) {
         <thead>
           <tr>
             {table.columns.map((c, j) => (
-              <th key={c} className={typeof table.rows[0]?.[j] === "number" ? "n" : undefined}>{c}</th>
+              <th key={c} scope="col" className={typeof table.rows[0]?.[j] === "number" ? "n" : undefined}>{c}</th>
             ))}
           </tr>
         </thead>
         <tbody>
           {table.rows.map((r, i) => (
             <tr key={i}>
-              {r.map((v, j) => (
+              {r.map((v, j) => (j === 0 ? <th key={j} scope="row">{v}</th> :
                 <td key={j} className={typeof v === "number" ? "n" : undefined}>{typeof v === "number" ? v.toLocaleString("en-US") : v}</td>
               ))}
             </tr>
@@ -66,7 +68,7 @@ export default function Exhibit({ id, title, sub, badge, note, sources, table, f
       <h3 id={`${id}-t`}>{title}</h3>
       {lead && <p className="sub">{lead}</p>}
       {badge && <p className="badge">{badge}</p>}
-      {asTable ? <TableView table={table} /> : children}
+      {asTable ? <TableView table={table} /> : <ChartLabel value={`Chart: ${title}. The numbers are in the table view.`}>{children}</ChartLabel>}
       {more && <details className="ex-notes"><summary>Notes on this exhibit</summary><p>{more}</p></details>}
       <figcaption className="exhibit-foot">
         <span>

@@ -91,7 +91,8 @@ def case(m):
     # so they come from the same engine and the workbook's own inputs.
     om_small, om_large = scen[0][3], scen[2][3]
     stress = {"designNoOmGain": omn_tariff(scen[2], om_small), "todayLowOm": omn_tariff(scen[0], om_large),
-              "omSmall": om_small, "omLarge": om_large}
+              "omSmall": om_small, "omLarge": om_large,
+              "todayIbriYield": next(x[2] for x in m.rows("OMN_TORNADO") if x[0] == "Yield factor")}
     for key, label, s, om, want in (
             ("oman_today", "Oman today", scen[0], om_small, scen[0][16]),
             ("oman_design", "Oman, 1 GW and 25 years", scen[2], om_large, scen[2][16]),
@@ -200,8 +201,8 @@ def case(m):
                  "parityCapex": m["OMN_PARITY_CAPEX1"], "tenderedGw": m["OMN_TENDERED_GW"],
                  "gasValue": m["OMN_IMP_GAS_2031"], "lngValue": m["OMN_IMP_LNG_2031"], "designValue": sum(x[2] for x in m.rows("OMN_MOVES")[:2]),
                  "wacc": [w for (w,) in m.rows("OMN_WACC")],
-                 "moves": [{"move": a, "what": b, "cents": c, "usdm": c * open31 * 10, "saudi": d, "oman": e}
-                           for a, b, c, d, e in moves]},
+                 "moves": [{"move": a, "what": b, "cents": c, "usdm": c * open31 * 10, "saudi": d, "oman": e, "who": w[3]}
+                           for (a, b, c, d, e), w in zip(moves, m.rows("OMN_MOVES"), strict=True)]},
         "backtest": {
             "implied": m["BT_REV_C"], "needPpa": m["BT_MODEL_PPA"], "needLife": m["BT_MODEL_LIFE"], "gapPpa": m["BT_GAP_PPA"],
             "energy": m["BT_E"], "gwh": m["IBRI2_GWH_2025"], "ppa": m["BT_PPA"], "depLife": m["BT_LIFE"], "dscr": m["BT_DSCR"],
@@ -284,7 +285,7 @@ def case(m):
         "sites": sorted(({"id": y["ID"], "project": y["Project"].split(" (")[0], "energy": y["AC energy kWh/kWac-yr"]}
                          for y in m.table("Yield", 4) if country.get(y["ID"]) in ("KSA", "Oman")), key=lambda x: x["project"]),
         "images": [{k: (int(i[k]) if k in ("width", "height") else i[k]) for k in (
-            "file", "kind", "subject", "alt", "credit", "license", "license_url", "source_url", "width", "height")}
+            "file", "kind", "subject", "alt", "title", "credit", "license", "license_url", "source_url", "width", "height")}
             for i in rows("images.csv")],
         "sponsors": {r["sponsor"]: r["iso2"] for r in rows("sponsors.csv")},
         "sources": {s["id"]: {k: s[k] for k in ("publisher", "title", "date", "url")} for s in rows("sources.csv")},
@@ -339,6 +340,7 @@ def site_map(m):
     projects = [{"id": t["ID"], "project": t["Project"], "country": t["Country"], "track": t["Track"] or "",
                  "status": t["Status"] or "", "round": t["Round"] or "", "mw": float(t["MWac"]), "lat": round(where[t["ID"]][0], 4),
                  "lon": round(where[t["ID"]][1], 4), "exact": t["ID"] in seen, "sponsor": t["Lead sponsor"] or "", "tariff": r(tariffs.get(t["ID"]), 5),
+                 "implied": r(m["BT_REV_C"], 2) if t["ID"] == "IBRI2" else None,
                  "yield": y_by.get(t["ID"]), "image": img[t["ID"]]["file"] if t["ID"] in img else None,
                  "credit": img[t["ID"]]["credit"] if t["ID"] in img else None}
                 for t in pv]

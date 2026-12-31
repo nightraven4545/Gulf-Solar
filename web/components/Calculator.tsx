@@ -41,9 +41,10 @@ function Scale({ value, marks }: { value: number; marks: Mark[] }) {
   );
 }
 
-export default function Calculator({ presets, sites, marks, heatRate }: { presets: Preset[]; sites: Site[]; marks: Mark[]; heatRate: number }) {
-  const [active, setActive] = useState(presets[0].key);
-  const [v, setV] = useState<Inputs>(presets[0]);
+export default function Calculator({ presets, start, sites, marks, heatRate }: { presets: Preset[]; start: string; sites: Site[]; marks: Mark[]; heatRate: number }) {
+  const first = presets.find((p) => p.key === start) ?? presets[0];
+  const [active, setActive] = useState(first.key);
+  const [v, setV] = useState<Inputs>(first);
   const set = (k: keyof Inputs) => (x: number) => {
     setActive("");
     setV((o) => ({ ...o, [k]: x, ...(k === "years" ? { dep: x } : {}) }));
@@ -66,7 +67,7 @@ export default function Calculator({ presets, sites, marks, heatRate }: { preset
           <fieldset>
             <legend>Cost</legend>
             <Field label="Capex, USD per kWac" value={v.capex} shown={`${Math.round(v.capex)}`} min={250} max={900} step={5} onChange={set("capex")} />
-            <Field label="O&M, USD per kWac a year" value={v.opex} shown={v.opex.toFixed(1)} min={4} max={16} step={0.5} onChange={set("opex")} />
+            <Field label="O&M, USD per kWac a year" value={v.opex} shown={v.opex.toFixed(1)} min={4} max={20} step={0.5} onChange={set("opex")} />
           </fieldset>
           <fieldset>
             <legend>Performance</legend>
