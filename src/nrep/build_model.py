@@ -3,8 +3,19 @@
 import csv
 from datetime import date
 from pathlib import Path
+from textwrap import wrap
 
 from openpyxl import Workbook
+from openpyxl.chart import BarChart, LineChart, Reference, Series
+from openpyxl.chart.data_source import AxDataSource, StrRef
+from openpyxl.chart.label import DataLabelList
+from openpyxl.chart.legend import LegendEntry
+from openpyxl.chart.series import SeriesLabel
+from openpyxl.chart.shapes import GraphicalProperties
+from openpyxl.chart.text import RichText
+from openpyxl.drawing.line import LineProperties
+from openpyxl.drawing.text import CharacterProperties, Paragraph, ParagraphProperties
+from openpyxl.drawing.text import Font as DrawingFont
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter as col
 from openpyxl.workbook.defined_name import DefinedName
@@ -90,6 +101,81 @@ def pvf(r, n, g):
 
 def annuity(r, n):
     return f"((1-(1+{r})^-{n})/{r})"
+
+
+# ---------------------------------------------------------------- charts
+C_INK, C_AMBER, C_AMBER_PALE, C_BLUE, C_TEAL, C_GREY = "1F2A36", "C2780B", "E8BF7A", "3A5FA8", "1A9A8A", "A3ACB5"
+
+
+def helper(ws, first_col, top, labels, rows, fmt):
+    """Chart feeder cells, right of the tab's tables. They only read other cells; nothing reads them but the chart.
+    Labels take the cells' number format, the one thing that survives LibreOffice into Excel; ";;" hides a zero."""
+    c0 = col(first_col)
+    put(ws, f"{c0}{top - 1}", "Chart helper: feeds the chart only", F_NOTE)
+    header(ws, top, labels, start=first_col)
+    for j in range(len(labels)):
+        ws.column_dimensions[col(first_col + j)].width = 14 if j else 28
+    for i, row in enumerate(rows):
+        for j, v in enumerate(row):
+            put(ws, f"{col(first_col + j)}{top + 1 + i}", v, fmt=fmt.get(j, "0.00") if j else None)
+
+
+def add_chart(ws, anchor, title, cats, series, size=(19, 7.5), kind="col", stacked=False, axis_fmt="0.0", gap=60, legend=True,
+              low_labels=False, zero=True):
+    """series = [(cell with the name, value range, colour or None for an invisible base, show labels)].
+    Titles describe the data and do not state a finding, because the numbers move when an input does."""
+    ch = LineChart() if kind == "line" else BarChart()
+    if kind != "line":
+        ch.type, ch.gapWidth, ch.overlap = kind, gap, 100 if stacked else 0
+        ch.grouping = "stacked" if stacked else "clustered"
+    small = lambda size_=900, bold=False, color="52514E": CharacterProperties(sz=size_, b=bold, latin=DrawingFont(typeface=ARIAL), solidFill=color)
+    rich = lambda **k: RichText(p=[Paragraph(pPr=ParagraphProperties(defRPr=small(**k)), endParaRPr=small(**k))])
+    for name, rng, colour, label in series:
+        x = Series(Reference(ws, range_string=f"'{ws.title}'!{rng}"))
+        x.tx = SeriesLabel(strRef=StrRef(f"'{ws.title}'!{name}"))
+        x.cat = AxDataSource(strRef=StrRef(f"'{ws.title}'!{cats}"))
+        if kind == "line":
+            x.smooth = False
+            x.graphicalProperties = GraphicalProperties(ln=LineProperties(solidFill=colour, w=28575))
+            x.marker.symbol, x.marker.size = "circle", 7
+            x.marker.graphicalProperties = GraphicalProperties(solidFill=colour)
+        else:
+            x.graphicalProperties = GraphicalProperties(noFill=True) if colour is None else GraphicalProperties(solidFill=colour)
+            x.graphicalProperties.line.noFill = True
+            x.invertIfNegative = False
+        if label:
+            x.dLbls = DataLabelList(showVal=True, showSerName=False, showCatName=False, showLegendKey=False, showPercent=False,
+                                    txPr=rich(color=C_INK), dLblPos="t" if kind == "line" else "ctr" if stacked else "outEnd")
+        ch.series.append(x)
+    ch.title = title
+    ch.title.tx.rich.p[0].pPr = ParagraphProperties(defRPr=small(1100, True, C_INK))
+    for run in ch.title.tx.rich.p[0].r:
+        run.rPr = small(1100, True, C_INK)
+    ch.title.overlay = False
+    for ax in (ch.x_axis, ch.y_axis):
+        ax.delete, ax.txPr = False, rich()
+    ch.y_axis.number_format, ch.y_axis.majorTickMark = axis_fmt, "none"
+    ch.y_axis.majorGridlines.spPr = GraphicalProperties(ln=LineProperties(solidFill="D9DEE3", w=9525))
+    ch.y_axis.graphicalProperties = GraphicalProperties(ln=LineProperties(noFill=True))
+    ch.x_axis.graphicalProperties = GraphicalProperties(ln=LineProperties(solidFill="A3ACB5", w=9525))
+    if zero:
+        ch.y_axis.scaling.min = 0
+    if low_labels:
+        ch.x_axis.tickLblPos = "low"
+    if kind == "bar":  # Excel draws the first category at the bottom; flip it so the chart reads like the table
+        ch.x_axis.scaling.orientation = "maxMin"
+        ch.y_axis.crosses = "max"
+    if legend:
+        ch.legend.position, ch.legend.overlay, ch.legend.txPr = "b", False, rich()
+        ch.legend.legendEntry = [LegendEntry(idx=i, delete=True) for i, x in enumerate(series) if x[2] is None]
+    else:
+        ch.legend = None
+    ch.width, ch.height = size
+    for row in ws.iter_rows():  # fix wrapped header rows now: LibreOffice grows them after placing the chart, which would then sit too high
+        lines = [len(wrap(str(c.value), int(0.85 * ws.column_dimensions[c.column_letter].width))) for c in row if c.value and c.alignment.wrap_text]
+        if lines:
+            ws.row_dimensions[row[0].row].height = 13 * max(lines) + 3
+    ws.add_chart(ch, anchor)
 
 
 # ---------------------------------------------------------------- scenario rows
@@ -621,6 +707,14 @@ def build(out=OUT):
         put(ws, f"C{rr}", f"={sens[d + ' hi']}", F_LINK, CENTS)
         put(ws, f"D{rr}", f"=ABS(C{rr}-B{rr})", fmt=CENTS)
     bk.name("TORNADO", f"Sensitivity!$A${r + 2}:$D${r + 1 + len(drivers)}")
+    t1, t9 = r + 2, r + 1 + len(drivers)
+    plain = ["Capex", "Yield factor", "O&M", "Degradation", "Swap rate at award", "Debt margin", "Equity hurdle", "Tax", "PPA length"]
+    at = lambda c, i: f"INDEX(${c}${t1}:${c}${t9},MATCH(LARGE($D${t1}:$D${t9},$T{t1 + i}),$D${t1}:$D${t9},0))"
+    helper(ws, 19, r + 1, ["Driver", "Rank", "Driver, by swing", "Low input", "High input"],
+           [(p, i + 1, f"={at('S', i)}", f"={at('B', i)}-SENS_BASE", f"={at('C', i)}-SENS_BASE") for i, p in enumerate(plain)], {1: "0"})
+    add_chart(ws, f"F{r}", "Change in Najran's required tariff at each input's low and high value (USc/kWh)", f"$U${t1}:$U${t9}",
+              [(f"$V${r + 1}", f"$V${t1}:$V${t9}", C_TEAL, False), (f"$W${r + 1}", f"$W${t1}:$W${t9}", C_AMBER, False)],
+              size=(20, 7), kind="bar", stacked=True, axis_fmt="+0.0;-0.0;0", gap=40, low_labels=True, zero=False)
 
     r = r + 2 + len(drivers) + 2
     put(ws, f"A{r}", "Required tariff (USc/kWh) at Najran's yield: capex (rows) x after-tax WACC (columns)", bold=True)
@@ -693,6 +787,17 @@ def build(out=OUT):
         put(ws, f"A{33 + i}", label)
         put(ws, f"B{33 + i}", f, fmt=NUM1, fill=FILL_OUT if i in (0, 5, 7) else None)
     bk.name("WATERFALL", "Bridge!$A$33:$B$40")
+    rows = []
+    for i, (label, _) in enumerate(steps):
+        q, total = 33 + i, i in (0, 5, 7)
+        rows.append((f"=A{q}", f"=B{q}" if total else f"=P{q - 1}+B{q}", None if total else f"=MIN(P{q - 1},P{q})",
+                     f"=B{q}" if total else None, None if total else f"=MAX(-B{q},0)", None if total else f"=MAX(B{q},0)"))
+    helper(ws, 15, 32, ["Step", "Level", "Base", "Total", "Lower", "Higher"], rows,
+           {1: "0.0", 2: "0.0", 3: "0.0", 4: "-0.0;;", 5: "+0.0;;"})
+    add_chart(ws, "D31", "From IRENA's global average to Najran's tariff (USD/MWh)", "$O$33:$O$40",
+              [("$Q$32", "$Q$33:$Q$40", None, False), ("$R$32", "$R$33:$R$40", C_GREY, True),
+               ("$S$32", "$S$33:$S$40", C_AMBER, True), ("$T$32", "$T$33:$T$40", C_TEAL, True)],
+              size=(21, 9), stacked=True, axis_fmt="0", gap=45)
 
     # Oman -------------------------------------------------------------
     ws = bk.sheet("Oman", "Replicability: could Nama PWP (Oman) reach a Saudi-style tariff?",
@@ -817,6 +922,14 @@ def build(out=OUT):
         put(ws, f"A{68 + i}", label)
         put(ws, f"B{68 + i}", f"=OMN_CASE{k}*10/OMN_HR", fmt="0.00", fill=FILL_OUT)
         bk.name(f"OMN_BE_GAS{k}", f"Oman!$B${68 + i}")
+
+    helper(ws, 19, 30, ["Case or benchmark", "Solar", "What it is compared with"],
+           [(t, f"=OMN_CASE{i}", None) for i, t in enumerate(("1. As today", "2. Plus GW-scale tenders", "3. Plus 25-year PPAs",
+                                                              "4. Plus credit cover, net", "5. Plus a Najran-style return"), 1)]
+           + [("Gas fuel, regulated price", None, "=OMN_AVOIDED_GAS"), ("Spot price 2025", None, "=OMN_SPOT")], {})
+    add_chart(ws, "D66", "Oman's solar tariff by case, beside gas fuel and the spot price (USc/kWh)", "$S$31:$S$37",
+              [("$T$30", "$T$31:$T$37", C_TEAL, True), ("$U$30", "$U$31:$U$37", C_GREY, True)],
+              size=(21, 9), kind="bar", stacked=True, gap=40)
 
     # Impact -----------------------------------------------------------
     ws = bk.sheet("Impact", "Economic impact: what solar is worth to Saudi Arabia, and to Oman",
@@ -1181,6 +1294,8 @@ def build(out=OUT):
         put(ws, f"B{r + i}", f, fmt=fmt, fill=FILL_OUT)
         bk.name(name, f"Credit!$B${r + i}")
     extents["Credit"] = f"A1:R{r + len(cr)}"
+    add_chart(ws, f"D{l_bot + 2}", "Oman case 3 re-priced at each rating of the buyer (USc/kWh)", f"$A${l_top}:$A${l_bot}",
+              [(f"$Q${lt}", f"$Q${l_top}:$Q${l_bot}", C_BLUE, True)], size=(21, 8), kind="line", axis_fmt="0.00", legend=False, zero=False)
 
     # Drivers ----------------------------------------------------------
     ws = bk.sheet("Drivers", "Drivers: dearer modules, war risk and higher rates lift the next Saudi round above Najran",
@@ -1508,6 +1623,13 @@ def build(out=OUT):
     for k, c_ in zip(("BT_THIN_500", "BT_THIN_GW", "BT_THIN_500_NOW", "BT_THIN_GW_NOW"), des.values()):
         bk.name(k, c_)
     extents["Backtest"] = f"A1:{cf_end}{r + 5}"
+    helper(ws, 20, 4, ["Case", "Return", "US 10-year Treasury, award year"],
+           [(t, f"=H{q}", f"=I{q}") for t, q in (("Ibri II, 15-year contract", 25), ("Ibri II, 30-year life", 26),
+                                                 ("Najran, 25-year contract", 29), ("Najran, 30-year life", 30))], {1: PCT, 2: PCT})
+    add_chart(ws, "D4", "Return each plant earns at its own price, beside the US 10-year Treasury", "$T$5:$T$8",
+              [("$U$4", "$U$5:$U$8", C_AMBER, True), ("$V$4", "$V$5:$V$8", C_GREY, True)], size=(21, 5.7), axis_fmt="0%", low_labels=True, zero=False)
+    add_chart(ws, "I47", "Round 6: actual tariff and the one predicted from Round 5 returns (USc/kWh)", f"$A${b}:$A${e_}",
+              [("$C$48", f"$C${b}:$C${e_}", C_AMBER, True), ("$D$48", f"$D${b}:$D${e_}", C_BLUE, True)], size=(20, 6))
 
     # Supply_chain -----------------------------------------------------
     ws = bk.sheet("Supply_chain", "Supply chain, polysilicon to grid: the Gulf makes polysilicon and trackers today; wafers, cells and modules are still only announced",
@@ -1647,6 +1769,14 @@ def build(out=OUT):
         put(ws, f"B{r + 1 + i}", f"=(1-TAX_OMN)*(OMN_AVOIDED_GAS/100*{o_('C')}*{o_('N')}-{o_('D')}*{o_('O')})/(1-{o_('P')})", fmt=NUM0, fill=FILL_OUT)
         bk.name(f"OMN_PARITY_CAPEX{k}", f"Uncertainty!$B${r + 1 + i}")
     extents["Uncertainty"] = f"A1:Q{r + 2}"
+    top_u = u_bot + 4
+    pick = [(t, next(5 + i for i, u in enumerate(unc) if u["id"] == k)) for t, k in (
+        ("Oman today", "OMN_CASE1"), ("Scale and tenor", "OMN_CASE3"), ("Plus credit cover", "OMN_CASE4"), ("Gas fuel, regulated", "GAS"))]
+    helper(ws, 19, top_u, ["Tariff or cost", "P10", "P10 to P50", "P50 to P90"],
+           [(t, f"=D{q}", f"=E{q}-D{q}", f"=F{q}-E{q}") for t, q in pick], {})
+    add_chart(ws, f"I{u_bot + 3}", "10,000 simulated draws (USc/kWh): pale is P10 to P50, dark is P50 to P90", f"$S${top_u + 1}:$S${top_u + len(pick)}",
+              [(f"$T${top_u}", f"$T${top_u + 1}:$T${top_u + 4}", None, False), (f"$U${top_u}", f"$U${top_u + 1}:$U${top_u + 4}", C_AMBER_PALE, False),
+               (f"$V${top_u}", f"$V${top_u + 1}:$V${top_u + 4}", C_AMBER, False)], size=(20, 5.7), kind="bar", stacked=True, gap=50, legend=False)
 
     # Plans ------------------------------------------------------------
     ws = bk.sheet("Plans", "Government plans against delivery: Saudi Arabia builds well below the pace its 2030 goal needs; Oman's plan is flat until 2028",
