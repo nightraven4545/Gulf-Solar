@@ -8,6 +8,7 @@ import shutil
 from pathlib import Path
 
 from nrep.build_deck import DECK, MODEL, ONEPAGER, Model
+from nrep.lcoe import lcoe
 
 ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / "data"
@@ -29,6 +30,35 @@ def r(x, n=6):
 
 def keyed(m, name, keys):
     return [dict(zip(keys, row)) for row in m.rows(name)]
+
+
+# Short keys for the rows of the Uncertainty table; a renamed row fails the export.
+UNCERTAINTY = {
+    "najranIrr": "Najran's return over its contract",
+    "ibriIrr": "Ibri II's return over its 15-year contract",
+    "ibriIrr30": "Ibri II's return if it runs 30 years",
+    "today": "Oman today, commercial returns",
+    "design": "Oman with GW-scale tenders and 25-yr PPAs",
+    "credit": "The same with credit cover, net of its fee",
+    "gas": "Gas fuel cost, regulated price",
+    "todayBeatsGas": "Gas fuel cost less Oman today",
+    "designBeatsGas": "Gas fuel cost less Oman with scale and tenor",
+    "designBeatsSpot": "2025 spot price less Oman with scale and tenor",
+    "saveDesign": "Saving from scale and tenor on uncontracted 2031 solar",
+    "saveCredit": "Saving from credit cover, net of its fee",
+    "oilKbd": "Oil freed by the Saudi solar fleet now installed",
+}
+
+
+def uncertainty(m):
+    by = {x[0]: x for x in m.rows("UNC_TABLE")}
+    return {k: {"base": by[n][2], "low": by[n][3], "mid": by[n][4], "high": by[n][5], "above0": by[n][8]}
+            for k, n in UNCERTAINTY.items()}
+
+
+def omn_tariff(s, opex=None):
+    """US cents per kWh of a row of OMN_CASES, optionally at another O&M cost."""
+    return 100 * lcoe(s[1], s[2], s[3] if opex is None else opex, s[12], int(s[10]), s[4], s[5], s[9], int(s[11]))
 
 
 def case(m):
@@ -57,10 +87,18 @@ def case(m):
          "energy": najran["Energy kWh/kWac"], "tax": m["TAX_KSA"], "years": int(najran["PPA yrs"]),
          "dep": int(m["DEP_YEARS"]), "wacc": m["IRR_NAJRAN"], "expected": m["T_NAJRAN"]},
     ]
-    for key, label, s in (("oman_today", "Oman as today", scen[0]), ("oman_moves", "Oman with moves 1 to 3", scen[3])):
-        presets.append({"key": key, "label": label, "capex": s[1], "energy": s[2], "opex": s[3], "degr": s[4],
+    # The two stress cases swap O&M between today's plant size and GW scale. The workbook has no cell for them,
+    # so they come from the same engine and the workbook's own inputs.
+    om_small, om_large = scen[0][3], scen[2][3]
+    stress = {"designNoOmGain": omn_tariff(scen[2], om_small), "todayLowOm": omn_tariff(scen[0], om_large),
+              "omSmall": om_small, "omLarge": om_large}
+    for key, label, s, om, want in (
+            ("oman_today", "Oman today", scen[0], om_small, scen[0][16]),
+            ("oman_design", "Oman, 1 GW and 25 years", scen[2], om_large, scen[2][16]),
+            ("oman_stress", f"The same, O&M still USD {om_small:.0f}", scen[2], om_small, stress["designNoOmGain"])):
+        presets.append({"key": key, "label": label, "capex": s[1], "energy": s[2], "opex": om, "degr": s[4],
                         "esc": s[5], "tax": s[9], "years": int(s[10]), "dep": int(s[11]), "wacc": s[12],
-                        "expected": s[16]})
+                        "expected": want})
 
     moves = [("GW-scale, state-prepared sites", "Capex and O&M per kW; land and grid outside the bid", cases[0] - cases[1],
               f"Najran {najran['MWac'] / 1000:.1f} GW; PIF sites of {min(pif25):.0f}-{max(pif25):.0f} GW",
@@ -114,11 +152,13 @@ def case(m):
             "kdToday": m["KD_KSA"], "requiredToday": m["KSA_COMMERCIAL"],
             "wacc": m["WACC_KSA_AWARD"], "capexDisclosed": m["CX_DISCLOSED_2025"], "capexImplied": m["IMPL_NAJRAN"],
             "irena": m["IRENA_LCOE"] / 10, "irenaKsa": m["IRENA_LCOE_KSA"] / 10, "contractedGw": m["KSA_PV_AWARDED_GW"],
-            "omanCommercial": cases[0], "omanDesign": cases[2], "omanMoves": cases[3], "gas": m["OMN_AVOIDED_GAS"], "lng": m["OMN_AVOIDED_LNG"],
+            "omanCommercial": cases[0], "omanScale": cases[1], "omanDesign": cases[2], "omanCredit": cases[3], "gas": m["OMN_AVOIDED_GAS"], "lng": m["OMN_AVOIDED_LNG"],
             "spot": m["OMN_SPOT"], "gasIndustry": m["OMN_AVOIDED_IND"],
             "preFin": m["VC_PRE_FIN"], "left": m["VC_LEFT"], "required": m["VC_TOTAL"],
             "najran": {"mw": najran["MWac"], "round": najran["Round"], "date": str(najran["Date"])},
         },
+        "uncertainty": uncertainty(m),
+        "stress": stress,
         "tariffBand": {"low": min(band), "high": max(band), "year": ksa_vintage, "count": len(band)},
         "omanRecord": {"gw": sum(t["MWac"] for t in omn_pv) / 1000, "mw": min(t["MWac"] for t in omn_pv),
                        "projects": len(omn_pv), "ppaMin": min(ppa), "ppaMax": max(ppa), "since": int(str(omn_pv[0]["Date"])[:4])},
@@ -147,17 +187,50 @@ def case(m):
                    "midAvg": m["R7_MID_AVG"], "r6": [min(r6), max(r6)],
                    "bidsClosed": next(e["date"] for e in road if e["id"] == "R7_BIDS"),
                    "made": str(next(x[7] for x in m.rows("SCORECARD") if x[8] == "R7")), "capex": m["R7_CAPEX"],
+                   "r6Error": {"average": m["BT_R6_ERR"], "site": m["BT_R6_MAE"], "worst": max(abs(x[4]) for x in m.rows("BT_R6"))},
                    # The frozen method rerun on today's inputs, so the calculator can be tested against it. Not the forecast.
                    "live": {"rates": {"low": m["R7_LIVE_RATE_LO"], "mid": m["R7_LIVE_RATE_MID"], "high": m["R7_LIVE_RATE_HI"]},
                             "sites": [{"id": x[0], "energy": x[3], "low": x[4], "mid": x[5], "high": x[6]} for x in m.rows("R7_LIVE")]},
                    "sites": [{"id": x[0], "project": x[1], "region": region[x[0]], "mw": x[2], "energy": x[3],
                               "low": x[4], "mid": x[5], "high": x[6]} for x in r7]},
         "oman": {"cases": [{"label": s[0], "value": s[16]} for s in scen], "gasPrice": m["OMN_GAS"], "heatRate": m["OMN_HR"],
-                 "breakeven": [m["OMN_BE_GAS1"], m["OMN_BE_GAS4"]], "twh2031": twh31, "openTwh2031": open31, "per01": m["OMN_IMP_PER01_2031"],
-                 "gasValue": m["OMN_IMP_GAS_2031"], "lngValue": m["OMN_IMP_LNG_2031"], "movesValue": m["OMN_IMP_MOVES_2031"],
+                 "breakeven": [m["OMN_BE_GAS1"], m["OMN_BE_GAS3"]], "twh2031": twh31, "openTwh2031": open31, "per01": m["OMN_IMP_PER01_2031"],
+                 # From one plant's needs in Saudi Arabia to the same plant's in Oman, both at commercial returns
+                 "gap": [{"name": a, "value": b, "who": c} for a, b, c in m.rows("OMN_BRIDGE")],
+                 "parityCapex": m["OMN_PARITY_CAPEX1"], "tenderedGw": m["OMN_TENDERED_GW"],
+                 "gasValue": m["OMN_IMP_GAS_2031"], "lngValue": m["OMN_IMP_LNG_2031"], "designValue": sum(x[2] for x in m.rows("OMN_MOVES")[:2]),
                  "wacc": [w for (w,) in m.rows("OMN_WACC")],
                  "moves": [{"move": a, "what": b, "cents": c, "usdm": c * open31 * 10, "saudi": d, "oman": e}
                            for a, b, c, d, e in moves]},
+        "backtest": {
+            "implied": m["BT_REV_C"], "needPpa": m["BT_MODEL_PPA"], "needLife": m["BT_MODEL_LIFE"], "gapPpa": m["BT_GAP_PPA"],
+            "energy": m["BT_E"], "gwh": m["IBRI2_GWH_2025"], "ppa": m["BT_PPA"], "depLife": m["BT_LIFE"], "dscr": m["BT_DSCR"],
+            "returns": keyed(m, "BT_RETURNS", ("case", "price", "energy", "opex", "capex", "tax", "years", "irr", "ust", "spread")),
+            "thinToday": [m["BT_THIN_500"], m["BT_THIN_500_NOW"]], "thinGw": [m["BT_THIN_GW"], m["BT_THIN_GW_NOW"]],
+            "round6": [{"site": x[0], "mw": x[1], "actual": x[2], "predicted": x[3], "error": x[4]} for x in m.rows("BT_R6")],
+        },
+        "system": {
+            "curve": [dict(zip(("cut", "today", "design", "credit", "gas", "spot", "industry", "lng"), x)) for x in m.rows("SYS_CURVE")],
+            "gasLimit": m["SYS_BE_GAS3"], "spotLimit": m["SYS_BE_SPOT3"],
+            "firm": [m["SYS_FIRM_LO"], m["SYS_FIRM_HI"]], "firmX": m["SYS_FIRM_X"], "mbr7": m["SYS_MBR7"],
+        },
+        "supply": {
+            "rows": keyed(m, "SUPPLY_CHAIN", ("step", "stage", "plant", "place", "country", "owner", "gw", "status", "date",
+                                              "line", "share", "sources", "note")),
+            "byStage": keyed(m, "SC_BY_STATUS", ("stage", "operating", "construction", "announced")),
+        },
+        "scorecard": keyed(m, "SCORECARD", ("id", "project", "mw", "energy", "low", "mid", "high", "made", "round", "actual",
+                                            "winner", "status", "overMid", "inside", "capex", "retLow", "retMid", "retHigh",
+                                            "basis", "scoreBy")),
+        "plans": {
+            "targets": keyed(m, "TARGETS", ("id", "country", "theme", "document", "target", "value", "unit", "year", "base",
+                                            "baseYear", "actual", "actualYear", "needed", "achieved", "status", "page",
+                                            "targetFrom", "actualFrom", "sources", "note")),
+            "mix": keyed(m, "OMN_MIX", ("year", "solar", "wind", "rtc", "gas", "printed", "counted")),
+            "bst": {"bands": [{"name": n, "hours": h} for n, h in zip(*(x[2:] for x in m.rows("OMN_BST")[:2]))],
+                    "months": [x[2:] for x in m.rows("OMN_BST")[2:]]},
+            "ksaBuilt": m["KSA_RE_INSTALLED"], "ksaBuilding": m["KSA_RE_DEV"],
+        },
         "credit": {
             "matrix": keyed(m, "RISK_MATRIX", ("risk", "market", "buyer", "sponsor", "lender", "government", "mechanism")),
             "ratings": ratings,
@@ -231,6 +304,12 @@ def arc(a, b, n=32):
     return out
 
 
+# Plants identified on the satellite scenes in images.csv, beside those whose own scene gives the position
+SEEN = {"IBRI2": (23.3685, 56.2363), "IBRI3": (23.323, 56.197), "MANAH2": (22.6085, 57.6714)}
+# Where factories in supply_chain.csv sit: Sohar as seen on s2-SOHAR.jpg, Jeddah at the city's industrial area (OpenStreetMap)
+PLACES = {"Sohar": (24.4398, 56.5363), "Jeddah": (21.4201, 39.2299)}
+
+
 def site_map(m):
     tariffs = {e["ID"]: e["Tariff USc/kWh"] for e in m.table("Engine", 4)}
     y_by = {e["ID"]: e["PVGIS yield kWh/kWp-yr"] for e in m.table("Yield", 4)}
@@ -249,13 +328,24 @@ def site_map(m):
             if d <= 1.6**2:
                 lattice.append({"lon": x, "lat": y, "y": z})
     img = {i["subject"]: i for i in rows("images.csv")}
+    seen = {t["ID"]: (float(img[t["ID"]]["lat"]), float(img[t["ID"]]["lon"])) for t in m.table("Tracker", 4) if t["ID"] in img} | SEEN
+    # Plants placed at the same town are drawn side by side; their positions are marked approximate either way
+    pv = [t for t in m.table("Tracker", 4) if t["Lat"] is not None and t["Tech"] in ("PV", "PV+BESS") and t["Country"] in ("KSA", "Oman")]
+    at = {}
+    for t in pv:
+        if t["ID"] not in seen:
+            at.setdefault((t["Lat"], t["Lon"]), []).append(t["ID"])
+    where = {i: (la, lo + 0.2 * (k - (len(ids) - 1) / 2)) for (la, lo), ids in at.items() for k, i in enumerate(ids)} | seen
     projects = [{"id": t["ID"], "project": t["Project"], "country": t["Country"], "track": t["Track"] or "",
-                 "status": t["Status"] or "", "round": t["Round"] or "", "mw": float(t["MWac"]), "lat": float(t["Lat"]),
-                 "lon": float(t["Lon"]), "sponsor": t["Lead sponsor"] or "", "tariff": r(tariffs.get(t["ID"]), 5),
+                 "status": t["Status"] or "", "round": t["Round"] or "", "mw": float(t["MWac"]), "lat": round(where[t["ID"]][0], 4),
+                 "lon": round(where[t["ID"]][1], 4), "exact": t["ID"] in seen, "sponsor": t["Lead sponsor"] or "", "tariff": r(tariffs.get(t["ID"]), 5),
                  "yield": y_by.get(t["ID"]), "image": img[t["ID"]]["file"] if t["ID"] in img else None,
                  "credit": img[t["ID"]]["credit"] if t["ID"] in img else None}
-                for t in m.table("Tracker", 4)
-                if t["Lat"] is not None and t["Tech"] in ("PV", "PV+BESS") and t["Country"] in ("KSA", "Oman")]
+                for t in pv]
+    made = [dict(zip(("stage", "plant", "place", "owner", "gw", "status"), (x[1], x[2], x[3], x[5], x[6], x[7])))
+            for x in m.rows("SUPPLY_CHAIN") if x[3] in PLACES and x[6]]
+    factories = [{"place": p, "lat": PLACES[p][0], "lon": PLACES[p][1], "plants": [f for f in made if f["place"] == p]}
+                 for p in PLACES]
     stats = {"sauMin": m["GRID_SAU_MIN"], "sauMax": m["GRID_SAU_MAX"], "omnMax": m["GRID_OMN_MAX"], "najran": y_by["NAJRAN"],
              "samtah": y_by["SAMTAH"], "ibri": y_by["IBRI3"], "najranBeats": m["GRID_NAJRAN_BEATS"],
              "samtahBeats": m["GRID_SAMTAH_BEATS"], "ibriBeatsSau": m["GRID_IBRI_BEATS_SAU"],
@@ -270,7 +360,7 @@ def site_map(m):
                                       "capacity": cap, "capacityUnit": unit}})
     return {"stats": stats, "borders": {"type": "FeatureCollection", "features": feats},
             "grid": lattice,
-            "projects": projects,
+            "projects": projects, "factories": factories,
             "routes": {"type": "FeatureCollection", "features": routes}}
 
 
@@ -281,12 +371,14 @@ REPO = "https://github.com/nightraven4545/Gulf-Solar"
 def llms(c):
     """A plain-text brief for LLM crawlers (llms.txt), from the same workbook values as case.json."""
     h, dr, cr, o, op, nama = c["headline"], c["drivers"], c["credit"], c["oman"], c["impact"]["operating"], c["trade"]["nama"]
+    u, bt, st = c["uncertainty"], c["backtest"], c["stress"]
+    ksa = next(t for t in c["plans"]["targets"] if t["id"] == "KSA_GW100")
     calm, shut = dr["scenarios"][0]["tariff"], dr["scenarios"][-1]["tariff"]
     lower = max((p for p in c["history"] if p["country"] == "KSA" and p["tariff"] < h["tariff"]), key=lambda p: p["t"])
     return f"""# Gulf solar tariffs
 
-> Why Saudi Arabia's solar bids reach about {h['tariff']:.1f} US cents per kWh, and which parts of the tender design
-> Oman's single buyer, Nama PWP, can copy. An outside-in case built from public data by Shreshtha and Anklesh.
+> Why Saudi Arabia's solar bids reach about {h['tariff']:.1f} US cents per kWh, and what Oman's single buyer, Nama PWP,
+> can copy. An outside-in case built from public data by Shreshtha and Anklesh.
 > Every figure comes from a recalculated {c['meta']['tabs']}-tab Excel model with {c['meta']['checks']} checks. Figures as of {c['meta']['asOf']}.
 
 ## Key findings
@@ -294,9 +386,12 @@ def llms(c):
 - Najran ({h['najran']['mw'] / 1000:.1f} GW, Saudi Arabia) was awarded at {h['tariff']:.5f} US cents per kWh, the lowest Saudi solar award since {lower['project']} at {lower['tariff']:.2f} cents in {int(lower['t'])}. In constant real terms that is {h['real']:.2f} cents, against IRENA's average cost of {h['irenaKsa']:.1f} cents for Saudi solar and {h['irena']:.1f} cents worldwide.
 - Najran costs about {h['preFin']:.2f} cents per kWh to build and run before any return. The bid leaves {h['left']:.2f} cents for lenders, equity and tax, against {h['required'] - h['preFin']:.2f} cents at a commercial hurdle. At the average disclosed 2025 cost the project returns {h['irr']:.1%} a year before leverage.
 - Priced today, a Saudi bid at Najran's return needs about {dr['r8Now']:.2f} cents: {calm:.2f} with normal shipping through the Strait of Hormuz and {shut:.2f} with the strait closed for the whole build.
-- Oman's solar needs about {h['omanCommercial']:.2f} cents at commercial returns and about {h['omanMoves']:.2f} cents with GW-scale tenders, longer PPAs and multilateral credit cover, below the {h['gas']:.1f} cent fuel cost of gas power at Oman's regulated price and the {h['lng']:.1f} cent value of that gas as LNG.
-- The first three design moves are worth about USD {o['movesValue']:.0f}m a year on the {o['openTwh2031']:.0f} TWh of 2031 solar that Nama PWP has not yet contracted.
-- Each Moody's notch between Saudi Arabia's and Oman's sovereign ratings adds about {cr['perNotch']:.3f} cents to Oman's solar tariff; Saudi-grade credit saves {cr['support']:.3f} cents before a guarantee fee and {cr['supportNet']:.3f} cents after it.
+- At its first large solar plant, Ibri II, Oman already got a Saudi-style thin return. Filed accounts imply {bt['implied']:.2f} cents per kWh, {-bt['gapPpa']:.0%} below what a commercial return needs there. That is one plant awarded in 2019; if it runs 30 years it returns {u['ibriIrr30']['base']:.1%}.
+- What Oman lacks is Saudi contract design. At commercial returns its solar needs {h['omanCommercial']:.2f} cents today (P10 to P90 {u['today']['low']:.2f} to {u['today']['high']:.2f}) against {h['gas']:.2f} cents of gas fuel. 1 GW lots with 25-year contracts take it to {h['omanDesign']:.2f} cents ({u['design']['low']:.2f} to {u['design']['high']:.2f}), and to {st['designNoOmGain']:.2f} cents even if large plants save nothing on O&M.
+- Scale and contract length are worth about USD {o['designValue']:.0f}m a year ({u['saveDesign']['low']:.0f} to {u['saveDesign']['high']:.0f}) on the {o['openTwh2031']:.0f} TWh of 2031 solar that Nama PWP has not yet contracted. It has already begun 1 GW lots; contract length alone is worth about USD {o['moves'][1]['usdm']:.0f}m.
+- With scale and tenor, Oman's solar stays under gas fuel until {c['system']['gasLimit']:.0%} of its output is curtailed.
+- Each Moody's notch between Saudi Arabia's and Oman's sovereign ratings adds about {cr['perNotch']:.3f} cents to Oman's solar tariff. Multilateral credit cover would save {cr['supportNet']:.2f} cents after an illustrative fee.
+- Saudi Arabia added {ksa['achieved']:.1f} GW of renewables in 2025 and needs {ksa['needed']:.1f} GW a year to reach {ksa['value']:.0f} GW by {ksa['year']}.
 - Nama PWP paid an average {nama['avgC']:.2f} cents per kWh for power in its latest annual report, {nama['xNajran']:.1f} times Najran's tariff.
 - The {op['gw']:.1f} GW of Saudi solar now running frees about {op['kbd']:.0f} thousand barrels a day of crude and fuel oil, worth USD {op['value']:.1f}bn a year against USD {op['cost']:.2f}bn of tariffs.
 
