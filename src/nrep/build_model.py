@@ -29,7 +29,6 @@ ARIAL = "Arial"
 F_BASE = Font(name=ARIAL, size=10)
 F_INPUT = Font(name=ARIAL, size=10, color="0000FF")
 F_LINK = Font(name=ARIAL, size=10, color="008000")
-F_BOLD = Font(name=ARIAL, size=10, bold=True)
 F_HEAD = Font(name=ARIAL, size=10, bold=True, color="1F2A36")
 F_TITLE = Font(name=ARIAL, size=14, bold=True, color="1F2A36")
 F_NOTE = Font(name=ARIAL, size=9, italic=True, color="595959")

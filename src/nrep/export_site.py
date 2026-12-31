@@ -44,9 +44,7 @@ UNCERTAINTY = {
     "designBeatsGas": "Gas fuel cost less Oman with scale and tenor",
     "noOmGain": "Oman with scale and tenor, if O&M stays at the 500 MW level",
     "noOmGainBeatsGas": "Gas fuel cost less that",
-    "designBeatsSpot": "2025 spot price less Oman with scale and tenor",
     "saveDesign": "Saving from scale and tenor on uncontracted 2031 solar",
-    "saveCredit": "Saving from credit cover, net of its fee",
     "oilKbd": "Oil freed by the Saudi solar fleet now installed",
 }
 
@@ -116,8 +114,7 @@ def case(m):
     src_date = lambda aid: srcs[next(a for a in rows("assumptions.csv") if a["id"] == aid)["source_id"].split(";")[0]]["date"]
     region = {t["ID"]: t["Region"] for t in tr}
     country = {t["ID"]: t["Country"] for t in tr}
-    r6 = [e["Tariff USc/kWh"] for e in eng if e["Round"] == "R6"]
-    imp = lambda p: {k.lower(): m[f"IMP_{p}_{k}"] for k in ("GW", "TWH", "KBD", "SHARE", "VALUE", "VALUE_HI", "COST", "RATIO", "CO2")}
+    imp = lambda p: {k.lower(): m[f"IMP_{p}_{k}"] for k in ("GW", "TWH", "KBD", "SHARE", "VALUE", "COST", "RATIO", "CO2")}
     ksa_vintage = max(e["Vintage"] for e in eng if e["Country"] == "KSA")
     band = [e["Tariff USc/kWh"] for e in eng if e["Country"] == "KSA" and e["Vintage"] == ksa_vintage]
     mk = dict(zip(("ksa", "oman"), m.rows("OMN_MARKETS")))
@@ -146,11 +143,10 @@ def case(m):
         "meta": {"asOf": m["ASOF"], "tabs": len(m.wb.sheetnames), "checks": m["N_CHECKS"]},
         "headline": {
             "tariff": m["T_NAJRAN"], "real": m["REAL_NAJRAN"], "irr": m["IRR_NAJRAN"], "kd": m["KD_KSA_AWARD"],
-            "kdToday": m["KD_KSA"], "requiredToday": m["KSA_COMMERCIAL"],
-            "wacc": m["WACC_KSA_AWARD"], "capexDisclosed": m["CX_DISCLOSED_2025"], "capexImplied": m["IMPL_NAJRAN"],
+            "wacc": m["WACC_KSA_AWARD"], "capexDisclosed": m["CX_DISCLOSED_2025"],
             "irena": m["IRENA_LCOE"] / 10, "irenaKsa": m["IRENA_LCOE_KSA"] / 10, "contractedGw": m["KSA_PV_AWARDED_GW"],
             "omanCommercial": cases[0], "omanScale": cases[1], "omanDesign": cases[2], "omanCredit": cases[3], "gas": m["OMN_AVOIDED_GAS"], "lng": m["OMN_AVOIDED_LNG"],
-            "spot": m["OMN_SPOT"], "gasIndustry": m["OMN_AVOIDED_IND"],
+            "spot": m["OMN_SPOT"],
             "preFin": m["VC_PRE_FIN"], "left": m["VC_LEFT"], "required": m["VC_TOTAL"],
             "najran": {"mw": najran["MWac"], "round": najran["Round"], "date": str(najran["Date"])},
         },
@@ -158,14 +154,14 @@ def case(m):
         "stress": stress,
         "tariffBand": {"low": min(band), "high": max(band), "year": ksa_vintage, "count": len(band)},
         "omanRecord": {"gw": sum(t["MWac"] for t in omn_pv) / 1000, "mw": min(t["MWac"] for t in omn_pv),
-                       "projects": len(omn_pv), "ppaMin": min(ppa), "ppaMax": max(ppa), "since": int(str(omn_pv[0]["Date"])[:4])},
+                       "projects": len(omn_pv), "since": int(str(omn_pv[0]["Date"])[:4])},
         "compare": [{"label": a, "ksa": b, "oman": c, "unit": u} for a, b, c, u in cmp_rows],
         "history": [{"id": e["ID"], "project": e["Project"], "country": e["Country"], "track": e["Track"],
                      "round": e["Round"], "date": str(e["Date"]), "t": r(year(e["Date"]), 4), "mw": e["MWac"],
                      "tariff": e["Tariff USc/kWh"]} for e in eng],
-        "impact": {"operating": imp("OP"), "contracted": imp("CT"), "brent": m["BRENT"], "brentHi": m["BRENT_HI"],
+        "impact": {"operating": imp("OP"), "contracted": imp("CT"), "brent": m["BRENT"],
                    "burn": m["KSA_OIL_BURN_2025"], "liquidsShare": m["LIQ_SHARE"],
-                   "avgShare": [m["IMP_OP_AVG_SHARE"], m["IMP_CT_AVG_SHARE"]], "ceilingKbd": m["IMP_POOL"], "upperKbd": m["IMP_CT_KBD_SE"]},
+                   "avgShare": [m["IMP_OP_AVG_SHARE"], m["IMP_CT_AVG_SHARE"]]},
         "valueChain": {
             "parts": [{"name": n, "value": sum(vcd[k] for k in ks)} for n, ks in (
                 ("Modules", ["Modules"]), ("Single-axis trackers", ["Single-axis trackers"]),
@@ -181,7 +177,7 @@ def case(m):
                   "hurdle": m["WACC_KSA_AWARD"], "mw": najran["MWac"]},
         "bridge": [{"name": k, "value": v} for k, v in wf.items()],
         "round7": {"round": round_of[r7[0][0]], "rates": {"low": m["RND7_RATE_LO"], "mid": m["RND7_RATE_MID"], "high": m["RND7_RATE_HI"]},
-                   "midAvg": m["RND7_MID_AVG"], "r6": [min(r6), max(r6)],
+                   "midAvg": m["RND7_MID_AVG"],
                    "bidsClosed": next(e["date"] for e in road if e["id"] == "R7_BIDS"),
                    "made": str(next(x[7] for x in m.rows("SCORECARD") if x[8] == "R7")), "capex": m["RND7_CAPEX"],
                    "r6Error": {"average": m["BT_R6_ERR"], "site": m["BT_R6_MAE"], "worst": max(abs(x[4]) for x in m.rows("BT_R6"))},
@@ -190,18 +186,17 @@ def case(m):
                             "sites": [{"id": x[0], "energy": x[3], "low": x[4], "mid": x[5], "high": x[6]} for x in m.rows("RND7_LIVE")]},
                    "sites": [{"id": x[0], "project": x[1], "region": region[x[0]], "mw": x[2], "energy": x[3],
                               "low": x[4], "mid": x[5], "high": x[6]} for x in r7]},
-        "oman": {"cases": [{"label": s[0], "value": s[16]} for s in scen], "gasPrice": m["OMN_GAS"], "heatRate": m["OMN_HR"],
-                 "breakeven": [m["OMN_BE_GAS1"], m["OMN_BE_GAS3"]], "twh2031": twh31, "openTwh2031": open31, "per01": m["OMN_IMP_PER01_2031"],
+        "oman": {"cases": [{"label": s[0], "value": s[16]} for s in scen], "heatRate": m["OMN_HR"],
+                 "twh2031": twh31, "openTwh2031": open31, "per01": m["OMN_IMP_PER01_2031"],
                  # From one plant's needs in Saudi Arabia to the same plant's in Oman, both at commercial returns
                  "gap": [{"name": a, "value": b, "who": c} for a, b, c in m.rows("OMN_BRIDGE")],
-                 "parityCapex": m["OMN_PARITY_CAPEX1"], "tenderedGw": m["OMN_TENDERED_GW"],
-                 "gasValue": m["OMN_IMP_GAS_2031"], "lngValue": m["OMN_IMP_LNG_2031"], "designValue": sum(x[2] for x in m.rows("OMN_MOVES")[:2]),
+                 "designValue": sum(x[2] for x in m.rows("OMN_MOVES")[:2]),
                  "wacc": [w for (w,) in m.rows("OMN_WACC")],
                  "moves": [{"move": a, "what": b, "cents": c, "usdm": c * open31 * 10, "saudi": d, "oman": e, "who": w[3]}
                            for (a, b, c, d, e), w in zip(moves, m.rows("OMN_MOVES"), strict=True)]},
         "backtest": {
             "implied": m["BT_REV_C"], "needPpa": m["BT_MODEL_PPA"], "needLife": m["BT_MODEL_LIFE"], "gapPpa": m["BT_GAP_PPA"],
-            "energy": m["BT_E"], "gwh": m["IBRI2_GWH_2025"], "ppa": m["BT_PPA"], "depLife": m["BT_LIFE"], "dscr": m["BT_DSCR"],
+            "energy": m["BT_E"], "gwh": m["IBRI2_GWH_2025"], "ppa": m["BT_PPA"], "depLife": m["BT_LIFE"],
             "returns": keyed(m, "BT_RETURNS", ("case", "price", "energy", "opex", "capex", "tax", "years", "irr", "ust", "spread")),
             "thinToday": [m["BT_THIN_500"], m["BT_THIN_500_NOW"]], "thinGw": [m["BT_THIN_GW"], m["BT_THIN_GW_NOW"]],
             "round6": [{"site": x[0], "mw": x[1], "actual": x[2], "predicted": x[3], "error": x[4]} for x in m.rows("BT_R6")],
@@ -209,7 +204,7 @@ def case(m):
         "system": {
             "curve": [dict(zip(("cut", "today", "design", "credit", "gas", "spot", "industry", "lng"), x)) for x in m.rows("SYS_CURVE")],
             "gasLimit": m["SYS_BE_GAS3"], "spotLimit": m["SYS_BE_SPOT3"],
-            "firm": [m["SYS_FIRM_LO"], m["SYS_FIRM_HI"]], "firmX": m["SYS_FIRM_X"], "mbr7": m["SYS_MBR7"],
+            "firm": [m["SYS_FIRM_LO"], m["SYS_FIRM_HI"]], "firmX": m["SYS_FIRM_X"],
         },
         "supply": {
             "rows": keyed(m, "SUPPLY_CHAIN", ("step", "stage", "plant", "place", "country", "owner", "gw", "status", "date",
@@ -234,31 +229,23 @@ def case(m):
             "ladder": [{"rating": x[0], "spread": s, "kd": x[6], "ke": x[7], "wacc": x[12], "tariff": x[16]}
                        for x, s in zip(m.rows("CR_LADDER"), spreads)],
             "notches": m["CR_NOTCHES"], "perNotch": m["CR_PER_NOTCH"], "support": m["CR_SUPPORT"],
-            "supportUsdm": m["CR_SUPPORT_USDM"], "supportNet": m["CR_SUPPORT_NET"],
+            "supportNet": m["CR_SUPPORT_NET"],
             "supportNetUsdm": m["CR_SUPPORT_NET_USDM"], "fee": m["GUAR_FEE"], "feeMax": m["CR_FEE_MAX"], "downgrade": m["CR_DOWNGRADE"],
         },
         "drivers": {
             "bridge": step("DRV_BRIDGE", 1), "omanBridge": step("DRV_BRIDGE", 3),
             "scenarios": [{"name": a, "warRisk": b, "tariff": c} for a, b, c in m.rows("DRV_SCEN")],
-            "rates": {"fedUpper": m["FED_UPPER"], "fedLower": m["FED_LOWER"], "sama": m["SAMA_REPO"], "cbo": m["OMN_REPO"],
-                      "ust2025": m["UST10_2025"], "ust2026": m["UST10_2026"], "move": m["DRV_RATE_MOVE"],
-                      "ustAward": m["UST10_OCT25"], "ustNow": m["UST10_DEC26"],
-                      "toReturn": m["DRV_RATE_ADD"]},
-            "inputs": {"moduleStep": m["DRV_MOD_STEP"], "modMar26": m["MOD_MAR26"],
+            "rates": {"move": m["DRV_RATE_MOVE"], "ustAward": m["UST10_OCT25"], "ustNow": m["UST10_DEC26"]},
+            "inputs": {
                        # Both ends of the module step, one index; the page still reads them under their old names.
-                       "moduleBuild": m["MOD_OCT25_OPIS"], "modNov26": m["MODULE_PRICE"], "warRisk": m["WAR_RISK"], "warRiskHi": m["WAR_RISK_HI"],
-                       "r7Energy": m["DRV_R7_E"], "najranEnergy": najran["Energy kWh/kWac"]},
+                       "moduleBuild": m["MOD_OCT25_OPIS"], "modNov26": m["MODULE_PRICE"], "warRisk": m["WAR_RISK"]},
             "r8Now": m["DRV_R8_NOW"], "omanNow": m["DRV_OMN_NOW"],
         },
         "roadmap": {
             "events": [{**e, "t": r(year(e["date"]), 4)} for e in road if e["id"] != "ASOF"],
             "grid": {k: m[n] for k, n in (
-                ("peak2024", "OMN_PEAK_2024"), ("peak2025", "OMN_PEAK_2025"), ("peak2031", "OMN_PEAK_2031"),
-                ("cagr", "OMN_PEAK_CAGR_CALC"), ("cagrReported", "OMN_PEAK_CAGR"), ("growth2025", "OMN_PEAK_GROWTH_2025"),
-                ("solarTwh2031", "OMN_SOLAR_TWH_2031"), ("demandTwh2031", "OMN_DEMAND_NAT_2031"),
-                ("solarShare2031", "OMN_SOLAR_SHARE_2031"), ("reShare2031", "OMN_RE_SHARE_2031"),
-                ("solarGw2031", "OMN_SOLAR_GW_2031"), ("solarPeakShare", "OMN_SOLAR_PEAK_SHARE"),
-                ("linkMw", "GCCIA_OMN_MW"), ("linkPeakShare", "OMN_LINK_PEAK_SHARE"),
+                ("peak2031", "OMN_PEAK_2031"), ("cagr", "OMN_PEAK_CAGR_CALC"), ("solarShare2031", "OMN_SOLAR_SHARE_2031"),
+                ("solarGw2031", "OMN_SOLAR_GW_2031"), ("linkMw", "GCCIA_OMN_MW"),
                 ("bessHours", "KSA_BESS_HOURS"), ("bessGwhPerSolarGw", "KSA_BESS_PER_SOLAR"))},
         },
         "trade": {
@@ -268,14 +255,13 @@ def case(m):
                               "nov26Date": src_date("BRENT_NOV26")},
                     "discount": m["OIL_DISC"], "hormuzMbd": m["HORMUZ_MBD"], "bypassMbd": m["HORMUZ_BYPASS_MBD"],
                     "pipelineMbd": m["EW_PIPE_MBD"], "bypassShare": m["TR_BYPASS_SHARE"]},
-            "gas": {"lngMt2025": m["OMN_LNG_MT_2025"], "lngMmbtu": m["TR_LNG_MMBTU"], "savedMmbtu": m["TR_GAS_SAVED"],
+            "gas": {"lngMt2025": m["OMN_LNG_MT_2025"],
                     "share": m["TR_LNG_SHARE"], "base": m["TR_GAS_BASE"], "nov26": m["TR_GAS_NOV26"], "jkm": m["TR_GAS_JKM"],
-                    "jkmPrice": m["JKM_OCT26"], "jkmNow": m["JKM_DEC26"], "industry": m["TR_GAS_IND"]},
-            "nama": {"avgC": m["NAMA_AVG_C"], "xNajran": m["NAMA_X_NAJRAN"], "xOman3": m["NAMA_X_OMN3"],
+                    "jkmPrice": m["JKM_OCT26"], "jkmNow": m["JKM_DEC26"]},
+            "nama": {"avgC": m["NAMA_AVG_C"], "xNajran": m["NAMA_X_NAJRAN"],
                      "costOmrM": m["NAMA_COST_OMR_M"], "gwh": m["NAMA_GWH_2025"]},
             "hydrom": {"gw": m["HYDROM_GW"], "mtpa": m["HYDROM_MTPA"], "x": m["HYDROM_X"]},
-            "link": {"mw": m["GCCIA_OMN_MW"], "loadFactor": m["LINK_LF"], "twh": m["LINK_TWH"], "valueUsdm": m["LINK_VALUE_USDM"],
-                     "ceiling": True},
+            "link": {"mw": m["GCCIA_OMN_MW"], "loadFactor": m["LINK_LF"], "twh": m["LINK_TWH"], "valueUsdm": m["LINK_VALUE_USDM"]},
         },
         "presets": presets,
         "sites": sorted(({"id": y["ID"], "project": y["Project"].split(" (")[0], "energy": y["AC energy kWh/kWac-yr"]}
@@ -283,7 +269,6 @@ def case(m):
         "images": [{k: (int(i[k]) if k in ("width", "height") else i[k]) for k in (
             "file", "kind", "subject", "alt", "title", "credit", "license", "license_url", "source_url", "width", "height")}
             for i in rows("images.csv")],
-        "sponsors": {r["sponsor"]: r["iso2"] for r in rows("sponsors.csv")},
         "sources": {s["id"]: {k: s[k] for k in ("publisher", "title", "date", "url")} for s in rows("sources.csv")},
     }
 
@@ -344,10 +329,10 @@ def site_map(m):
             for x in m.rows("SUPPLY_CHAIN") if x[3] in PLACES and x[6]]
     factories = [{"place": p, "lat": PLACES[p][0], "lon": PLACES[p][1], "plants": [f for f in made if f["place"] == p]}
                  for p in PLACES]
-    stats = {"sauMin": m["GRID_SAU_MIN"], "sauMax": m["GRID_SAU_MAX"], "omnMax": m["GRID_OMN_MAX"], "najran": y_by["NAJRAN"],
-             "samtah": y_by["SAMTAH"], "ibri": y_by["IBRI3"], "najranBeats": m["GRID_NAJRAN_BEATS"],
-             "samtahBeats": m["GRID_SAMTAH_BEATS"], "ibriBeatsSau": m["GRID_IBRI_BEATS_SAU"],
-             "ibriBeatsOmn": m["GRID_IBRI_BEATS_OMN"], "cells": m["GRID_CELLS"]}
+    stats = {"najran": y_by["NAJRAN"],
+             "ibri": y_by["IBRI3"], "najranBeats": m["GRID_NAJRAN_BEATS"],
+             "ibriBeatsSau": m["GRID_IBRI_BEATS_SAU"],
+             "cells": m["GRID_CELLS"]}
     routes = []
     for rid, name, kind, status, cap, unit, via, *_, path, _src in m.rows("ROUTES"):
         way = [[float(v) for v in p.split()] for p in path.split(";")]

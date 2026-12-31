@@ -340,7 +340,8 @@ export default function Page() {
   const hero = heroes[0];
   const sat = data.images.flatMap((i) => {
     const p = map.projects.find((q) => q.id === i.subject);
-    return p ? [{ i, p }] : [];
+    // The Manah picture shows both plants, and no source says which block is which
+    return p ? [{ i, p: p.id === "MANAH1" ? { ...p, project: "Manah I and II", mw: 2 * p.mw } : p }] : [];
   });
 
   return (
@@ -500,7 +501,8 @@ export default function Page() {
               </Exhibit>
             </div>
 
-            <Working title={`From space: ${sat.length} of the ${map.projects.length} plants on the map`}>
+            <Working title={`From space: ${sat.length} of the sites on the map`}>
+              <div className="space">
               <div className="space-scroll" role="region" aria-label="Satellite views of the plants" tabIndex={0}>
                 <ul>
                   {sat.map(({ i, p }) => (
@@ -517,6 +519,7 @@ export default function Page() {
                 </ul>
               </div>
               <p className="credit">{sat[0].i.credit}</p>
+              </div>
             </Working>
           </div>
         </section>
@@ -667,7 +670,7 @@ export default function Page() {
             </div>
 
             <Exhibit fold id="deal-timeline" file="solar-deals.csv"
-              title={`Closing speed is not the gap either: tenders in both countries take a median ${mOman} months from award to financial close`}
+              title={`Closing speed is not the gap: from award to financial close, tenders take a median ${mKsa} months in Saudi Arabia and ${mOman} in Oman`}
               sub={`Award, financial close and commercial operation for each deal with a published date; the medians rest on ${closed("KSA").length} Saudi and ${closed("Oman").length} Omani tenders. The thick segment is the time to financial close.`}
               note="model Deals data, from the lender and sponsor announcements cited"
               sources={src(...dealSources)}

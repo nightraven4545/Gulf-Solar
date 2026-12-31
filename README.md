@@ -154,7 +154,7 @@ Weighted by capacity, the central case is 1.23 ¢. The `Forecast` tab holds this
 | `data/supply_chain.csv` | Twelve steps from polysilicon to grid, with plants, owners, status and sources |
 | `data/roadmap.csv` | Dated tender, regulation, credit, grid, storage and trade events; each quantity is an input ID, never typed into the event text |
 | `data/routes.csv` | Crude, LNG and power routes for the map as lon/lat waypoints, with capacity linked to an input |
-| `data/sponsors.csv` | Each lead sponsor's home country, for the flags on the case page |
+| `data/sponsors.csv` | Each lead sponsor's home country, with sources |
 | `data/images.csv` | Every picture on the case page (Sentinel-2 views in `web/public/img/` and Wikimedia Commons photos) with its credit, licence and source URL |
 | `data/milestones.csv`, `data/value_chain.csv`, `data/rates.csv` | Project milestones, named value-chain participants, US 10-year rates |
 | `data/yield.csv`, `data/yield_grid.csv`, `data/raw/` | PVGIS site and grid yields and the raw API responses they came from |

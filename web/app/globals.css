@@ -212,7 +212,6 @@ h1 {
 .intro.after { margin-top: clamp(56px, 6vw, 88px); }
 .intro.after .photo { margin: 0; }
 .takeaways + .pair { margin-top: clamp(40px, 4vw, 56px); }
-.shell { margin-top: clamp(56px, 6vw, 88px); }
 
 /* Text and figure together: narrative 5fr, figure 7fr held in view while the text scrolls */
 /* minmax(0, 1fr) on every one-column grid: a wide table must scroll in its frame, never widen the track */
@@ -434,7 +433,6 @@ td.n, th.n { text-align: right; }
 table.wide { min-width: 860px; }
 td small, th small { display: block; font-weight: 400; font-size: 13px; color: var(--muted); }
 td b { font-weight: 650; color: var(--ink); }
-.cap { text-align: left; font-weight: 650; font-size: 17px; color: var(--ink); padding-bottom: 6px; }
 .moves th[scope="row"], .targets th[scope="row"] { color: var(--ink); }
 .moves th[scope="row"] { width: 22%; } .moves td:nth-child(4) { width: 24%; }
 .moves td.n, .targets td.n { white-space: nowrap; }
