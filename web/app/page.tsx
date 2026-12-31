@@ -226,7 +226,6 @@ export default function Page() {
     { name: "Najran awarded tariff", x1: 0, x2: h.tariff, kind: "bid" as const },
   ];
   const gulf = data.supply.byStage;
-  const made = (k: "operating" | "announced") => gulf.filter((s) => s[k] > 0 && (k === "operating" || s.operating === 0)).map((s) => s.stage.toLowerCase());
 
   // What has to be true
   const lives = data.whtbt.lives;
@@ -579,7 +578,7 @@ export default function Page() {
             </div>
 
             <Exhibit id="value-chain" file="value-chain.csv"
-              title={`The Gulf makes ${words(made("operating"))} today; ${words(made("announced"))} are announced but not running, and most of the tariff is earned after the hardware lands`}
+              title={"The Gulf makes polysilicon and trackers today; wafers, cells and modules are only announced, and most of the tariff is earned after the hardware lands"}
               sub={`Share of the tariff Najran needs at commercial returns, by who earns it, with the plants and owners behind each step. Polysilicon and wafers are paid for inside the module price. ${data.supply.rows.filter((r) => r.note && r.gw).map((r) => `${r.plant}: ${r.note}`).join(". ")}.`}
               note="model Supply_chain and Value_chain tabs"
               sources={src(...data.supply.rows.flatMap((r) => r.sources?.split(";") ?? []))}
@@ -619,7 +618,7 @@ export default function Page() {
                   note="model Backtest and Value_chain tabs, from ACWA Power's audited accounts and Nama PWP's annual report"
                   sources={src("S115", "S114", "S84", "S14", "S43")}
                   table={{ columns: ["Plant", "Measure", "US¢/kWh"], rows: paid.map((p) => [p.plant, p.name, fix(p.value, 3)]) }}>
-                  <PaidChart rows={paid} gaps={{ "Ibri II, Oman": `${pct(-bt.gapPpa, 0)} below its contract-length need`, "Najran, Saudi Arabia": `${pct(-najranGap, 0)} below its contract-length need` }} />
+                  <PaidChart rows={paid} gaps={{ "Ibri II, Oman": `${pct(-bt.gapPpa, 0)} below need`, "Najran, Saudi Arabia": `${pct(-najranGap, 0)} below need` }} />
                 </Exhibit>
               </div>
             </div>
@@ -665,7 +664,7 @@ export default function Page() {
 
             <Exhibit id="deal-timeline" file="solar-deals.csv"
               title={`Closing speed is not the gap either: tenders in both countries take a median ${mOman} months from award to financial close`}
-              sub={`Award, financial close and commercial operation for each deal with a published date. The thick segment is the time to financial close. The medians cover ${closed("KSA").length} Saudi and ${closed("Oman").length} Omani tenders with both dates.`}
+              sub={`Award, financial close and commercial operation for each deal with a published date; the medians rest on ${closed("KSA").length} Saudi and ${closed("Oman").length} Omani tenders. The thick segment is the time to financial close.`}
               note="model Deals data, from the lender and sponsor announcements cited"
               sources={src(...dealSources)}
               table={{
@@ -702,13 +701,17 @@ export default function Page() {
                   Nama PWP has already begun 1 GW lots, so most of this gain is under way. The part still open to it is contract length, worth
                   about USD {Math.round(o.moves[1].usdm)}m a year.
                 </p>
+                <p className="prose">
+                  Today&apos;s loss to gas rests on Ibri II&apos;s O&amp;M of USD {st.omSmall}/kWac. At the USD {st.omLarge} assumed for large plants, today&apos;s
+                  terms would already cost {cents(st.todayLowOm)}.
+                </p>
                 <Photo file="s2-MANAH-wide.jpg"
                   caption={`Manah I and II: two 500 MW plants, awarded to two groups in ${month(tr.deals.find((d) => d.id === "MANAH1")!.award)}, side by side. Together they are the size of one lot in the new plan.`} />
               </div>
               <div className="fig">
                 <Exhibit id="oman-cases" file="oman-cases.csv"
                   title={`Today's loss to gas is fragile; the design's win is not, holding at ${cents(st.designNoOmGain)} even if large plants save nothing on O&M`}
-                  sub={`US cents per kWh at commercial returns: dots are base cases, lines the P10 to P90 of simulated draws, the band gas fuel. Today's result depends on Ibri II's O&M of USD ${st.omSmall}/kWac: at the USD ${st.omLarge} used for large plants, today's terms cost ${cents(st.todayLowOm)}, and on Ibri II's yield alone they tie with gas at ${cents(st.todayIbriYield)}. Gas is fuel only, before any capacity value. None of these cases carries a war-risk premium; chapter ${CH.findIndex((c) => c.id === "cost") + 1} adds one.`}
+                  sub={`US cents per kWh at commercial returns: dots are base cases, lines the P10 to P90 of simulated draws, the band gas fuel. On Ibri II's yield alone, today's terms tie with gas at ${cents(st.todayIbriYield)}. Gas is fuel only, before any capacity value. None of these cases carries a war-risk premium; chapter ${CH.findIndex((c) => c.id === "cost") + 1} adds one.`}
                   note="model Oman, Uncertainty and System tabs; the no-O&M-saving case is recalculated from the same inputs and can be loaded in the calculator"
                   sources={src("S125", "S126", "S127", "S22", "S115")}
                   table={{ columns: ["Case", "US¢/kWh", "P10", "P90"], rows: [
@@ -748,7 +751,7 @@ export default function Page() {
 
             <Exhibit id="four-moves" file="four-moves.csv" toggle={false}
               title={`Nama PWP sets the first two terms itself, worth about USD ${Math.round(o.designValue)}m a year; credit cover needs a guarantor and thin returns need willing bidders`}
-              sub={`Savings count only the ${o.openTwh2031.toFixed(0)} TWh of ${planYear} solar not yet contracted, out of ${o.twh2031.toFixed(0)} TWh planned. Every tenth of a cent on that solar is worth USD ${o.per01.toFixed(0)}m a year. Credit cover is an illustration: the fee is the average on MIGA's portfolio, not a quote for Oman, and Oman's eligibility was not checked.`}
+              sub={`Savings count only the ${o.openTwh2031.toFixed(0)} TWh of ${planYear} solar not yet contracted, out of ${o.twh2031.toFixed(0)} TWh planned; the credit fee is an average across MIGA's portfolio, and Oman's eligibility was not checked. Every tenth of a cent on that solar is worth USD ${o.per01.toFixed(0)}m a year. The fee is an illustration, not a quote for Oman.`}
               note={`model Oman tab; ${cite("S140")}; Oman's record from the Tracker tab`}
               sources={src("S140", "S60", "S62", "S64", "S22", "S200")}
               table={{ columns: ["Move", "What it changes", "Effect on tariff (¢)", "USD m a year", "Who decides", "Saudi precedent", "Oman so far"],
@@ -867,7 +870,7 @@ export default function Page() {
                   ["trend", cents(dr.r8Now), `what Najran's bid would need if priced today, ${pct(dr.r8Now / h.tariff - 1, 0)} above the record`],
                 ]} />
                 <p className="lead prose">
-                  Each forecast is dated before the award it predicts. {words(pending)} wait for yield data, due on 4 January 2027.
+                  From Round {bidRound} on, each forecast is dated before the award it predicts. {words(pending)} wait for yield data, due on 4 January 2027.
                 </p>
                 <Working>
                   <p>
@@ -952,10 +955,10 @@ export default function Page() {
                 sites={data.sites}
                 heatRate={o.heatRate}
                 marks={[
-                  { label: "Najran bid", value: h.tariff, color: "amber" },
-                  { label: "Oman gas fuel", value: h.gas, color: "muted" },
-                  { label: "IRENA global", value: h.irena, color: "grey" },
-                  { label: "LNG value", value: h.lng, color: "grey" },
+                  { label: "Najran", value: h.tariff, color: "amber" },
+                  { label: "Gas fuel", value: h.gas, color: "muted" },
+                  { label: "IRENA", value: h.irena, color: "grey" },
+                  { label: "LNG", value: h.lng, color: "grey" },
                 ]}
               />
             </div>
@@ -1217,7 +1220,7 @@ export default function Page() {
                   tracker, calibrated to seven Saudi plants and, for Oman, to what Nama PWP bought from Ibri II and Manah II. Capex is triangulated from
                   company disclosures, a bottom-up build and IRENA. The engine is a closed-form after-tax levelised cost; attribution uses Shapley values;
                   Oman&apos;s financing adds Damodaran&apos;s sovereign spreads. The workbook has {meta.tabs} tabs and {meta.checks} integrity checks, and
-                  the repository tests every output against an independent Python calculation.
+                  the repository tests its main outputs against an independent Python calculation.
                 </p>
                 <h3 className="block">What could be wrong</h3>
                 <ul>

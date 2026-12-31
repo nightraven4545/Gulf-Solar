@@ -103,7 +103,7 @@ export function HistoryChart({ points, implied, irena, irenaKsa }: { points: Awa
             Plot.text([implied], { x: "t", y: "tariff", text: (d: { project: string; tariff: number }) => `${d.project} ${d.tariff.toFixed(2)}¢, implied`, dx: 11, dy: 6, textAnchor: "start", fill: C.ink, stroke: C.paper, strokeWidth: 3 }),
             // On phones the right margin is too thin for a label right of a late dot, so those sit below-left instead
             // Sakaka's label sits below its dot, clear of Ibri II a year later
-            Plot.text(points.filter((d) => d.id === "SAKAKA"), { x: "t", y: "tariff", text: (d: Award) => `${d.project} ${d.tariff.toFixed(2)}¢`, dy: 15, fill: C.ink, stroke: C.paper, strokeWidth: 3 }),
+            Plot.text(points.filter((d) => d.id === "SAKAKA"), { x: "t", y: "tariff", text: (d: Award) => `${d.project} ${d.tariff.toFixed(2)}¢`, dy: 15, dx: -8, textAnchor: "start", fill: C.ink, stroke: C.paper, strokeWidth: 3 }),
             ...[false, true].map((flip) =>
               Plot.text(points.filter((d) => show.has(d.id) && flip === (narrow(w) && d.t > late)), {
                 x: "t", y: "tariff", text: (d: Award) => `${d.project} ${d.tariff.toFixed(2)}¢`,

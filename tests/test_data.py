@@ -103,6 +103,52 @@ def test_llms_txt_carries_the_case_figures():
     assert f"{c['headline']['tariff']:.5f}" in txt and f"{c['drivers']['r8Now']:.2f}" in txt
 
 
+def test_the_page_headline_holds_in_its_own_numbers():
+    import json
+
+    c = json.loads((DATA.parent / "web" / "public" / "data" / "case.json").read_text(encoding="utf-8"))
+    h, u, bt = c["headline"], c["uncertainty"], c["backtest"]
+    p = {x["key"]: x for x in c["presets"]}
+    # Slightly dearer than gas today, clearly cheaper with scale and tenor, and still cheaper with no O&M saving
+    assert h["omanDesign"] < p["oman_stress"]["expected"] < h["gas"] < h["omanCommercial"] < 1.1 * h["gas"]
+    assert p["oman_stress"]["opex"] == p["oman_today"]["opex"] > p["oman_design"]["opex"]
+    skip = ("key", "label", "opex", "expected")
+    assert all(v == p["oman_design"][k] for k, v in p["oman_stress"].items() if k not in skip)
+    # A thin return on both plants over their contracts
+    ibri, najran = bt["returns"][0], bt["returns"][4]
+    assert ibri["case"].startswith("Ibri II, 15") and najran["case"].startswith("Najran, 25")
+    assert ibri["spread"] < 0 and najran["spread"] < 0 and bt["implied"] < bt["needLife"] < bt["needPpa"]
+    for k in ("today", "design", "gas", "saveDesign", "najranIrr", "ibriIrr30", "oilKbd"):
+        assert u[k]["low"] <= u[k]["base"] <= u[k]["high"], k
+
+
+def test_the_value_chain_title_matches_the_supply_chain():
+    # The page says the Gulf makes polysilicon and trackers, while wafers, cells and modules are only announced
+    status = {}
+    for r in load("supply_chain.csv"):
+        if r["gw_per_year"]:
+            status.setdefault(r["stage"], set()).add(r["status"])
+    assert {s for s, v in status.items() if "operating" in v} == {"Polysilicon", "Trackers"}
+    assert {s for s, v in status.items() if v == {"announced"}} == {"Ingots and wafers", "Cells and modules"}
+
+
+def test_the_retired_headline_is_gone():
+    web = DATA.parent / "web"
+    for f in ("app/page.tsx", "app/layout.tsx", "public/llms.txt"):
+        assert not re.search(r"not the returns|still beats? gas|most likely", (web / f).read_text(encoding="utf-8")), f
+
+
+def test_map_marks_which_positions_were_checked():
+    import json
+
+    m = json.loads((DATA.parent / "web" / "public" / "data" / "map.json").read_text(encoding="utf-8"))
+    ids = {r["id"] for r in load("tracker.csv") if r["country"] in ("KSA", "Oman") and r["tech"] in ("PV", "PV+BESS")}
+    assert {p["id"] for p in m["projects"]} == ids  # no plant is dropped for want of a position
+    seen = {r["subject"] for r in load("images.csv")} & ids | {"IBRI3", "MANAH2"}
+    assert {p["id"] for p in m["projects"] if p["exact"]} == seen
+    assert {f["place"] for f in m["factories"]} == {"Sohar", "Jeddah"} and all(f["plants"] for f in m["factories"])
+
+
 def test_no_text_calls_najran_the_lowest_tariff():
     root = DATA.parent
     usc = {r["id"]: float(r["tariff_usc"]) for r in load("tracker.csv") if r["country"] == "KSA" and r["tariff_usc"]}
